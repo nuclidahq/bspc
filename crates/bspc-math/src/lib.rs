@@ -1,4 +1,21 @@
-//! Mathematical primitives: complex Gamma, Dirac-Coulomb wavefunctions, Wigner 3j/6j/9j, and quadrature.
+//! Mathematical primitives: complex Gamma, Dirac-Coulomb wavefunctions, Wigner 3j/6j/9j,
+//! Gauss-Legendre/adaptive quadrature, natural cubic splines, and Brent root finding.
+
+pub mod coulomb;
+pub mod error;
+pub mod gamma;
+pub mod quadrature;
+pub mod root;
+pub mod spline;
+pub mod wigner;
+
+pub use coulomb::{DiracCoulombPair, dirac_coulomb_asymptotic, dirac_coulomb_phase};
+pub use error::MathError;
+pub use gamma::{gamma_mod_sq, ln_factorial, ln_gamma_complex, ln_gamma_real};
+pub use quadrature::{gauss_legendre_16, integrate_adaptive, integrate_gl, integrate_trapezoid};
+pub use root::brent_root;
+pub use spline::CubicSpline;
+pub use wigner::{wigner_3j, wigner_6j, wigner_9j};
 
 /// Package version string for `bspc-math`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
