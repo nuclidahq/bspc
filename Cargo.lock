@@ -152,7 +152,6 @@ dependencies = [
 name = "bspc-math"
 version = "0.1.0"
 dependencies = [
- "bspc-types",
  "num-complex",
  "proptest",
  "thiserror",
