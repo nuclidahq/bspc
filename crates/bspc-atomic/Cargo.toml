@@ -1,0 +1,17 @@
+[package]
+name = "bspc-atomic"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Nuclear charge distributions, DHFS/DHF atomic potentials, Salvat RADIAL Dirac solver, and atomic exchange."
+
+[dependencies]
+bspc-math.workspace = true
+bspc-types.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

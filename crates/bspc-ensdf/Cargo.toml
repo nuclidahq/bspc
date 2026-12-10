@@ -1,0 +1,20 @@
+[package]
+name = "bspc-ensdf"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Strict 80-column ENSDF parser, AME2020/Angeli-Marinova/binding-energy loaders, and transition classifier."
+
+[dependencies]
+bspc-types.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

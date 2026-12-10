@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust (fmt, clippy, test, 100% coverage)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy, llvm-tools-preview
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@cargo-llvm-cov
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Test & 100% Coverage
+        run: |
+          cargo llvm-cov --workspace --exclude bspc-py --all-targets \
+            --fail-under-lines 100 --fail-under-regions 100
+
+  python:
+    name: Python (maturin, ruff, mypy, pytest 100% branch coverage)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dev dependencies
+        run: pip install -e ".[dev]" --no-build-isolation || (pip install maturin pytest pytest-cov numpy hypothesis ruff mypy httpx && maturin develop)
+      - name: Ruff
+        run: |
+          ruff check python tools
+          ruff format --check python tools
+      - name: Mypy
+        run: mypy
+      - name: Pytest (100% branch coverage)
+        run: pytest

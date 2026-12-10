@@ -1,0 +1,19 @@
+[package]
+name = "bspc-nuclear"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Woods-Saxon nucleon solver, Behrens-Bühring NMEs, CVC, experimental shape factors, and custom NME adapters."
+
+[dependencies]
+bspc-math.workspace = true
+bspc-types.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

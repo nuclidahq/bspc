@@ -1,0 +1,20 @@
+[package]
+name = "bspc-math"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Special functions, Wigner 3j/6j/9j symbols, quadrature, and root finding for bspc."
+
+[dependencies]
+bspc-types.workspace = true
+num-complex.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

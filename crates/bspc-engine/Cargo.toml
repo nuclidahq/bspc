@@ -1,0 +1,22 @@
+[package]
+name = "bspc-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "High-level orchestration, composable physics presets, uncertainty propagation, and batch execution for bspc."
+
+[dependencies]
+bspc-atomic.workspace = true
+bspc-ensdf.workspace = true
+bspc-math.workspace = true
+bspc-nuclear.workspace = true
+bspc-physics.workspace = true
+bspc-types.workspace = true
+rayon.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

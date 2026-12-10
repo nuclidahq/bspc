@@ -1,0 +1,23 @@
+[package]
+name = "bspc-py"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "PyO3 Python bindings for bspc."
+
+[lib]
+name = "_bspc"
+crate-type = ["cdylib"]
+
+[dependencies]
+bspc-engine.workspace = true
+bspc-types.workspace = true
+numpy.workspace = true
+pyo3.workspace = true
+
+[lints.rust]
+missing_docs = "deny"
+unsafe_code = "allow"
