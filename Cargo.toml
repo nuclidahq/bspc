@@ -1,0 +1,60 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/bspc-types",
+    "crates/bspc-math",
+    "crates/bspc-ensdf",
+    "crates/bspc-atomic",
+    "crates/bspc-nuclear",
+    "crates/bspc-physics",
+    "crates/bspc-engine",
+    "crates/bspc-py",
+    "crates/bspc-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/nuclidahq/bspc"
+authors = ["nuclidahq"]
+
+[workspace.dependencies]
+bspc-types = { path = "crates/bspc-types" }
+bspc-math = { path = "crates/bspc-math" }
+bspc-ensdf = { path = "crates/bspc-ensdf" }
+bspc-atomic = { path = "crates/bspc-atomic" }
+bspc-nuclear = { path = "crates/bspc-nuclear" }
+bspc-physics = { path = "crates/bspc-physics" }
+bspc-engine = { path = "crates/bspc-engine" }
+
+thiserror = "2.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+num-complex = "0.4"
+rayon = "1.10"
+clap = { version = "4.5", features = ["derive"] }
+pyo3 = { version = "0.24", features = ["extension-module"] }
+numpy = "0.24"
+
+# Dev / test dependencies
+proptest = "1.6"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+nursery = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+cast_precision_loss = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+cast_possible_wrap = "allow"
+suboptimal_flops = "allow"
+doc_markdown = "allow"

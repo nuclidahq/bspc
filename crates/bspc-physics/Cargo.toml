@@ -1,0 +1,19 @@
+[package]
+name = "bspc-physics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+description = "Behrens-Bühring beta-decay spectrum calculations, radiative/recoil corrections, and electron capture for bspc."
+
+[dependencies]
+bspc-atomic.workspace = true
+bspc-math.workspace = true
+bspc-nuclear.workspace = true
+bspc-types.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

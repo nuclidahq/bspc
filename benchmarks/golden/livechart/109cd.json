@@ -1,0 +1,51 @@
+{
+  "nuclide": "Cd-109",
+  "iaea_id": "109cd",
+  "regime": "pure_ec",
+  "decay_rads": {
+    "bp": [
+      {
+        "mean_energy": "",
+        "unc_me": "",
+        "intensity_beta": "",
+        "unc_ib": "",
+        "daughter_level_hl": "39.79",
+        "daughter_level_energy": "88.0341",
+        "energy_ec": "127.5",
+        "unc_eec": "1.8",
+        "intensity_ec": "100",
+        "unc_ie": "0",
+        "log_ft": "5.987",
+        "unc_lf": "0.015",
+        "transition_type": "A",
+        "nu_mean_energy": "",
+        "unc_ame": "",
+        "p_z": "48",
+        "p_n": "61",
+        "p_symbol": "Cd",
+        "p_energy_shift": "",
+        "p_energy": "0",
+        "unc_pe": "",
+        "jp": "5/2+",
+        "half_life": "461.9",
+        "operator_hl": "",
+        "unc_hl": "4",
+        "unit_hl": "d",
+        "half_life_sec": "39908160",
+        "unc_hls": "34560",
+        "decay": "EC",
+        "decay_%": "100",
+        "unc_d": "",
+        "q": "215.1",
+        "unc_q": "20",
+        "d_z": "47",
+        "d_n": "62",
+        "d_symbol": "Ag",
+        "ensdf_publication_cut-off": "31-May-2016",
+        "ensdf_authors": "S. KUMAR(a) and  J. CHEN(b) AND F.G. KONDEV",
+        "Extraction_date": "2026-12-10"
+      }
+    ]
+  },
+  "bin_beta": {}
+}

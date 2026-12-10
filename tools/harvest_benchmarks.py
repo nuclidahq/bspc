@@ -1,0 +1,220 @@
+"""Harvest open nuclear decay benchmark datasets for bspc validation.
+
+Downloads and checksums:
+1. IAEA LiveChart ground states (AME2020 + NUBASE2020 + Angeli-Marinova 2013 RMS radii).
+2. DDEP ENSDF files from LNHB (https://www.lnhb.fr/nuclides/{Sym}-{A}.txt).
+3. IAEA LiveChart BetaShape-2.2 binned beta/neutrino spectra (`bin_beta`) and
+   branch observables (`decay_rads`) for the Golden Nuclide Matrix.
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+USER_AGENT = "bspc-benchmark-harvester/0.1 (+https://github.com/nuclidahq/bspc)"
+IAEA_BASE = "https://www-nds.iaea.org/relnsd/v1/data"
+LNHB_BASE = "https://www.lnhb.fr/nuclides"
+
+
+@dataclass(frozen=True)
+class GoldenNuclide:
+    """Descriptor for a nuclide in the Tier-3 validation matrix."""
+
+    mass: int
+    symbol: str
+    regime: str
+    rad_types: tuple[str, ...]
+
+    @property
+    def iaea_id(self) -> str:
+        """Return IAEA LiveChart nuclide identifier (e.g., '90sr')."""
+        return f"{self.mass}{self.symbol.lower()}"
+
+    @property
+    def lnhb_name(self) -> str:
+        """Return LNHB DDEP filename stem (e.g., 'Sr-90')."""
+        return f"{self.symbol}-{self.mass}"
+
+
+GOLDEN_MATRIX: tuple[GoldenNuclide, ...] = (
+    # Allowed beta- (low / mid / high Z)
+    GoldenNuclide(3, "H", "allowed_low_e", ("bm",)),
+    GoldenNuclide(14, "C", "allowed_low_e", ("bm",)),
+    GoldenNuclide(32, "P", "allowed", ("bm",)),
+    GoldenNuclide(35, "S", "allowed", ("bm",)),
+    GoldenNuclide(60, "Co", "allowed", ("bm",)),
+    GoldenNuclide(198, "Au", "allowed_high_z", ("bm",)),
+    # Low-E atomic-exchange-dominated beta-
+    GoldenNuclide(63, "Ni", "exchange_low_e", ("bm",)),
+    GoldenNuclide(106, "Ru", "exchange_low_e", ("bm",)),
+    GoldenNuclide(241, "Pu", "exchange_low_e_high_z", ("bm",)),
+    # Unique forbidden (1U, 2U, 3U)
+    GoldenNuclide(90, "Sr", "unique_1st", ("bm",)),
+    GoldenNuclide(90, "Y", "unique_1st", ("bm",)),
+    GoldenNuclide(85, "Kr", "unique_1st", ("bm",)),
+    GoldenNuclide(10, "Be", "unique_2nd", ("bm",)),
+    GoldenNuclide(40, "K", "unique_3rd", ("bm", "bp")),
+    # Non-unique forbidden
+    GoldenNuclide(210, "Bi", "non_unique_1st", ("bm",)),
+    GoldenNuclide(137, "Cs", "non_unique_1st", ("bm",)),
+    GoldenNuclide(99, "Tc", "non_unique_2nd", ("bm",)),
+    GoldenNuclide(151, "Sm", "non_unique_1st_low_e", ("bm",)),
+    GoldenNuclide(87, "Rb", "non_unique_3rd", ("bm",)),
+    # Positron & mixed EC/beta+
+    GoldenNuclide(18, "F", "beta_plus_allowed", ("bp",)),
+    GoldenNuclide(22, "Na", "beta_plus_ec", ("bp",)),
+    GoldenNuclide(64, "Cu", "mixed_bm_bp_ec", ("bm", "bp")),
+    GoldenNuclide(68, "Ga", "beta_plus_ec", ("bp",)),
+    # Pure Electron Capture (EC)
+    GoldenNuclide(55, "Fe", "pure_ec", ("bp",)),
+    GoldenNuclide(51, "Cr", "pure_ec", ("bp",)),
+    GoldenNuclide(109, "Cd", "pure_ec", ("bp",)),
+    GoldenNuclide(125, "I", "pure_ec", ("bp",)),
+    GoldenNuclide(133, "Ba", "pure_ec", ("bp",)),
+)
+
+
+def sha256_bytes(data: bytes) -> str:
+    """Compute hexadecimal SHA-256 digest of raw bytes."""
+    return hashlib.sha256(data).hexdigest()
+
+
+def parse_csv_rows(text: str) -> list[dict[str, str]]:
+    """Parse CSV text into a list of stripped-key row dictionaries."""
+    cleaned = text.strip()
+    if not cleaned or cleaned.startswith("<!DOCTYPE") or cleaned.startswith("<html"):
+        return []
+    reader = csv.DictReader(io.StringIO(cleaned))
+    return [dict(row) for row in reader]
+
+
+def fetch_text(client: httpx.Client, url: str) -> str | None:
+    """Fetch UTF-8 text from URL, returning None on HTTP 404 or non-200."""
+    resp = client.get(url, follow_redirects=True)
+    if resp.status_code != 200:
+        return None
+    return resp.text
+
+
+def harvest(output_dir: Path) -> dict[str, Any]:
+    """Harvest all Golden Nuclide benchmark datasets into output_dir."""
+    ensdf_dir = output_dir / "ensdf"
+    livechart_dir = output_dir / "livechart"
+    ensdf_dir.mkdir(parents=True, exist_ok=True)
+    livechart_dir.mkdir(parents=True, exist_ok=True)
+
+    manifest: dict[str, Any] = {
+        "schema_version": 1,
+        "sources": {
+            "iaea_livechart": IAEA_BASE,
+            "lnhb_ddep": LNHB_BASE,
+        },
+        "files": {},
+        "nuclides": [],
+    }
+
+    headers = {"User-Agent": USER_AGENT}
+    with httpx.Client(headers=headers, timeout=30.0) as client:
+        # 1. Ground states (AME2020 + NUBASE2020 + Angeli-Marinova 2013 charge radii)
+        gs_url = f"{IAEA_BASE}?fields=ground_states&nuclides=all"
+        gs_text = fetch_text(client, gs_url)
+        if gs_text is not None:
+            gs_path = output_dir / "ground_states_ame_am2013.csv"
+            gs_bytes = gs_text.encode("utf-8")
+            gs_path.write_bytes(gs_bytes)
+            manifest["files"]["ground_states_ame_am2013.csv"] = {
+                "url": gs_url,
+                "sha256": sha256_bytes(gs_bytes),
+                "bytes": len(gs_bytes),
+                "rows": len(parse_csv_rows(gs_text)),
+            }
+
+        # 2. Golden Nuclide Matrix
+        for nuc in GOLDEN_MATRIX:
+            entry: dict[str, Any] = {
+                "nuclide": nuc.lnhb_name,
+                "iaea_id": nuc.iaea_id,
+                "regime": nuc.regime,
+                "ensdf_file": None,
+                "livechart_file": None,
+                "spectra_bins": {},
+                "decay_branches": {},
+            }
+
+            # 2a. LNHB DDEP ENSDF file
+            ensdf_url = f"{LNHB_BASE}/{nuc.lnhb_name}.txt"
+            ensdf_text = fetch_text(client, ensdf_url)
+            if ensdf_text is not None and "Page non trouv" not in ensdf_text:
+                rel = f"ensdf/{nuc.lnhb_name}.ens"
+                raw = ensdf_text.encode("utf-8")
+                (output_dir / rel).write_bytes(raw)
+                entry["ensdf_file"] = rel
+                manifest["files"][rel] = {
+                    "url": ensdf_url,
+                    "sha256": sha256_bytes(raw),
+                    "bytes": len(raw),
+                }
+
+            # 2b. IAEA LiveChart decay_rads + bin_beta (BetaShape 2.2)
+            lc_payload: dict[str, Any] = {
+                "nuclide": nuc.lnhb_name,
+                "iaea_id": nuc.iaea_id,
+                "regime": nuc.regime,
+                "decay_rads": {},
+                "bin_beta": {},
+            }
+            for rt in nuc.rad_types:
+                dr_url = f"{IAEA_BASE}?fields=decay_rads&nuclides={nuc.iaea_id}&rad_types={rt}"
+                dr_text = fetch_text(client, dr_url)
+                dr_rows = parse_csv_rows(dr_text) if dr_text else []
+                if dr_rows:
+                    lc_payload["decay_rads"][rt] = dr_rows
+                    entry["decay_branches"][rt] = len(dr_rows)
+
+                bb_url = f"{IAEA_BASE}?fields=bin_beta&nuclides={nuc.iaea_id}&rad_types={rt}"
+                bb_text = fetch_text(client, bb_url)
+                bb_rows = parse_csv_rows(bb_text) if bb_text else []
+                if bb_rows:
+                    lc_payload["bin_beta"][rt] = bb_rows
+                    entry["spectra_bins"][rt] = len(bb_rows)
+
+            lc_rel = f"livechart/{nuc.iaea_id}.json"
+            lc_bytes = (json.dumps(lc_payload, indent=2) + "\n").encode("utf-8")
+            (output_dir / lc_rel).write_bytes(lc_bytes)
+            entry["livechart_file"] = lc_rel
+            manifest["files"][lc_rel] = {
+                "sha256": sha256_bytes(lc_bytes),
+                "bytes": len(lc_bytes),
+            }
+            manifest["nuclides"].append(entry)
+
+    manifest_path = output_dir / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    return manifest
+
+
+def main() -> None:
+    """CLI entry point for benchmark harvesting."""
+    repo_root = Path(__file__).resolve().parent.parent
+    out = repo_root / "benchmarks" / "golden"
+    manifest = harvest(out)
+    ensdf_count = sum(1 for n in manifest["nuclides"] if n["ensdf_file"])
+    spec_count = sum(1 for n in manifest["nuclides"] if n["spectra_bins"])
+    gs_rows = manifest["files"].get("ground_states_ame_am2013.csv", {}).get("rows", 0)
+    print(
+        f"Harvested {len(manifest['nuclides'])} nuclides: "
+        f"{ensdf_count} LNHB ENSDF files, {spec_count} BetaShape binned spectra, "
+        f"ground states rows={gs_rows}"
+    )
+
+
+if __name__ == "__main__":
+    main()
