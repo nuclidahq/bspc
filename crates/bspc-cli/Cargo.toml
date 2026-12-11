@@ -10,7 +10,11 @@ description = "Command-line interface and benchmark runner for bspc."
 
 [dependencies]
 bspc-engine.workspace = true
+bspc-ensdf.workspace = true
+bspc-types.workspace = true
 clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true
