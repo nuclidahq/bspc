@@ -4,8 +4,8 @@ pub mod config;
 pub mod engine;
 pub mod error;
 
-pub use config::PhysicsConfig;
-pub use engine::{BranchResult, DecayResult, SpectrumEngine};
+pub use config::{ExchangeKind, LeptonSolverKind, PhysicsConfig, RadiativeKind};
+pub use engine::{BranchResult, DecayResult, EcBranchOutput, SpectrumEngine};
 pub use error::EngineError;
 
 /// Package version string for `bspc-engine`.

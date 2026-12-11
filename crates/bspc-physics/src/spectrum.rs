@@ -10,7 +10,8 @@ use bspc_types::{
 use crate::corrections::recoil_correction;
 use crate::error::PhysicsError;
 use crate::traits::{
-    FermiFunctionModel, RadiativeModel, ScreeningModel, ShapeFactorModel, TransitionContext,
+    ExchangeModel, FermiFunctionModel, RadiativeModel, ScreeningModel, ShapeFactorModel,
+    TransitionContext,
 };
 
 /// Input parameters required to evaluate a single $\beta^-$ or $\beta^+$ transition spectrum.
@@ -51,7 +52,7 @@ pub struct BranchSpectrum {
     pub mean_energy_kev: f64,
     /// Mean neutrino/antineutrino energy $\langle E_\nu \rangle = E_0 - \langle E_\beta \rangle$ in keV.
     pub neutrino_mean_energy_kev: f64,
-    /// Dimensionless phase-space integral $f = \int_1^{W_0} p W (W_0 - W)^2 F_0 L_0 C S_{\text{scr}} (1+\delta_R) R_{\text{rec}}\,dW$.
+    /// Dimensionless phase-space integral $f = \int_1^{W_0} p W (W_0 - W)^2 F_0 L_0 C S_{\text{scr}} (1+\eta_T) (1+\delta_R) R_{\text{rec}}\,dW$.
     pub phase_space_f: f64,
     /// $\log_{10}(f t_{1/2}^{\text{partial}})$ when half-life and intensity are provided.
     pub log_ft: Option<f64>,
@@ -65,6 +66,8 @@ pub struct AnalyticalModels<'a> {
     pub fermi: &'a dyn FermiFunctionModel,
     /// Atomic screening model.
     pub screening: &'a dyn ScreeningModel,
+    /// Atomic exchange model $1 + \eta_T(W)$.
+    pub exchange: &'a dyn ExchangeModel,
     /// Radiative correction model.
     pub radiative: &'a dyn RadiativeModel,
     /// Nuclear shape-factor model.
@@ -113,6 +116,7 @@ pub fn compute_beta_branch(
         let scr = models
             .screening
             .evaluate(input.z_daughter, input.mode, r_nat, w);
+        let exch = models.exchange.evaluate(w);
         let rad = models
             .radiative
             .evaluate(input.z_daughter, input.mode, w, w0);
@@ -122,7 +126,7 @@ pub fn compute_beta_branch(
         } else {
             1.0
         };
-        phase_space * fl * scr * rad * shape * rec
+        phase_space * fl * scr * exch * rad * shape * rec
     };
 
     // High-order composite Gauss-Legendre quadrature in W (16 panels * 16 pts = 256 nodes)
@@ -158,7 +162,7 @@ pub fn compute_beta_branch(
     let mut provenance = PhysicsProvenance::new(
         input.nuclear_radius_source.clone(),
         format!("{} + {}", models.fermi.name(), models.screening.name()),
-        "None (analytical preset)",
+        models.exchange.name(),
         models.shape.describe(input.transition_class),
     );
     provenance.push_info("RADIATIVE_MODEL", models.radiative.name());
@@ -189,6 +193,7 @@ mod tests {
     use bspc_math::integrate_trapezoid;
 
     use crate::corrections::{NoRadiative, NoScreening, RoseScreeningModel, SirlinRadiativeModel};
+    use crate::exchange::NoExchange;
     use crate::fermi::AnalyticalFermiModel;
     use crate::shape::AnalyticalShapeModel;
 
@@ -197,6 +202,7 @@ mod tests {
     fn standard_models() -> (
         AnalyticalFermiModel,
         RoseScreeningModel,
+        NoExchange,
         SirlinRadiativeModel,
         AnalyticalShapeModel,
     ) {
@@ -205,6 +211,7 @@ mod tests {
                 include_finite_size: true,
             },
             RoseScreeningModel,
+            NoExchange,
             SirlinRadiativeModel,
             AnalyticalShapeModel,
         )
@@ -212,10 +219,11 @@ mod tests {
 
     #[test]
     fn rejects_ec_and_non_positive_endpoints() {
-        let (fermi, screening, radiative, shape) = standard_models();
+        let (fermi, screening, exchange, radiative, shape) = standard_models();
         let models = AnalyticalModels {
             fermi: &fermi,
             screening: &screening,
+            exchange: &exchange,
             radiative: &radiative,
             shape: &shape,
         };
@@ -242,10 +250,11 @@ mod tests {
 
     #[test]
     fn computes_normalized_p32_and_sr90_and_non_unique_warning() {
-        let (fermi, screening, radiative, shape) = standard_models();
+        let (fermi, screening, exchange, radiative, shape) = standard_models();
         let models = AnalyticalModels {
             fermi: &fermi,
             screening: &screening,
+            exchange: &exchange,
             radiative: &radiative,
             shape: &shape,
         };
@@ -286,6 +295,7 @@ mod tests {
         let bare = AnalyticalModels {
             fermi: &fermi,
             screening: &no_scr,
+            exchange: &exchange,
             radiative: &no_rad,
             shape: &shape,
         };

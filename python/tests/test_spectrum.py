@@ -1,4 +1,4 @@
-"""End-to-end Python tests for bspc ENSDF parsing, analytical spectra, and NumPy interop."""
+"""End-to-end Python tests for bspc ENSDF parsing, Dirac/exchange spectra, EC, and NumPy interop."""
 
 from pathlib import Path
 
@@ -46,6 +46,34 @@ def test_sr90_spectrum_and_numpy_arrays() -> None:
     assert b.log_ft is not None
     assert b.beta_pdf.shape == (561,)
     assert b.neutrino_pdf.shape == (561,)
+    assert res.ec_branches == []
+
+
+def test_dirac_presets_and_electron_capture() -> None:
+    """Verify standard_dirac, high_precision, and Electron Capture via Python bindings."""
+    ni63 = bspc.DecayDataset.from_ensdf_file(str(GOLDEN_DIR / "ensdf" / "Ni-63.ens"))[0]
+    grid_ni = bspc.EnergyGrid.linear_kev(0.0, 70.0, 141)
+    dirac_engine = bspc.SpectrumEngine(bspc.PhysicsConfig.standard_dirac())
+    ni_res = dirac_engine.compute(ni63, grid_ni)
+    assert abs(ni_res.mean_energy_kev - 17.44) < 0.5
+
+    h3 = bspc.DecayDataset.from_ensdf_file(str(GOLDEN_DIR / "ensdf" / "H-3.ens"))[0]
+    grid_h3 = bspc.EnergyGrid.linear_kev(0.0, 19.0, 96)
+    hp_engine = bspc.SpectrumEngine(bspc.PhysicsConfig.high_precision())
+    h3_res = hp_engine.compute(h3, grid_h3)
+    assert abs(h3_res.mean_energy_kev - 5.682) < 0.15
+
+    fe55 = bspc.DecayDataset.from_ensdf_file(str(GOLDEN_DIR / "ensdf" / "Fe-55.ens"))[0]
+    fe_res = dirac_engine.compute(fe55, grid_ni)
+    assert len(fe_res.ec_branches) >= 1
+    gs = max(fe_res.ec_branches, key=lambda br: br.intensity_percent)
+    assert abs(gs.p_k - 0.8804) < 0.02
+    assert abs(gs.p_l - 0.1024) < 0.02
+    assert gs.p_m > 0.0
+    assert gs.p_n_plus >= 0.0
+    assert gs.q_ec_star_kev > 200.0
+    assert gs.ec_to_beta_plus_ratio is None
+    assert gs.log_ft is not None
 
 
 def test_bare_fermi_and_error_handling() -> None:
@@ -60,6 +88,13 @@ def test_bare_fermi_and_error_handling() -> None:
         bspc.DecayDataset.from_ensdf_file("/nonexistent/file.ens")
 
     engine = bspc.SpectrumEngine(bspc.PhysicsConfig.bare_fermi())
-    fe55 = bspc.DecayDataset.from_ensdf_file(str(GOLDEN_DIR / "ensdf" / "Fe-55.ens"))[0]
+    empty_ec = (
+        " 55MN    55FE EC DECAY (2.75614 Y)                                              \n"
+        " 55FE  P 0.0         3/2-              2.75614 Y 41                             \n"
+        " 55MN  N 1.0         1.0       1         1.0                                    \n"
+        " 55MN  L 0           5/2-               STABLE                                  \n"
+        " 55MN  E                       100       5.988                                  \n"
+    )
+    ds = bspc.DecayDataset.parse_all(empty_ec)[0]
     with pytest.raises(ValueError):
-        engine.compute(fe55, grid)
+        engine.compute(ds, grid)

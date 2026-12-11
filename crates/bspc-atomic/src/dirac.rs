@@ -202,8 +202,8 @@ pub fn solve_continuum_dirac(
         .max(12.0 * y_inf.abs() + 8.0 * f64::from(kappa.abs()))
         .max(p_mom * 25.0);
     let r_match = (pr_target / p_mom).max(r_nuc * 50.0);
-    // Transition from logarithmic to linear grid where dr_log ~ 0.05 / p
-    let r_switch = (r_nuc * 20.0).min(r_match * 0.5).max(r_nuc * 2.0);
+    // Transition from logarithmic to linear grid once r ~ 1/p (weak-field outer region)
+    let r_switch = (1.0 / p_mom).clamp(r_nuc * 20.0, r_match * 0.4);
 
     let (mut p, mut q) = origin_boundary(r0, w, kappa, charge_sign, pot);
     let ode = DiracOde {
@@ -234,9 +234,9 @@ pub fn solve_continuum_dirac(
     }
     let idx_nuc = r_grid.len() - 1;
 
-    // Stage 1b: logarithmic integration from r_nuc to r_switch
+    // Stage 1b: logarithmic integration from r_nuc to r_switch (~40 steps per e-fold)
     let t_sw = r_switch.ln();
-    let n_mid = 120usize;
+    let n_mid = (((t_sw - t_nuc) * 40.0).ceil() as usize).clamp(120, 800);
     let dt_mid = (t_sw - t_nuc) / n_mid as f64;
     for i in 0..n_mid {
         let t = t_nuc + dt_mid * i as f64;
@@ -354,9 +354,22 @@ fn bound_shoot(pot: &dyn RadialPotential, w: f64, kappa: i32) -> ShootResult {
 
     let r_nuc = pot.nuclear_radius_nat();
     let r0 = r_nuc * 1.0e-4;
-    let r_match = (pot.z_asymptotic() * FINE_STRUCTURE_ALPHA / binding)
-        .max(r_nuc * 10.0)
+    // Locate exact classical turning point V(r_tp) = -(1 - W) via log-bisection
+    let mut t_lo = (r_nuc * 2.0).ln();
+    let r_hi = (pot.z_origin().max(pot.z_asymptotic()).max(1.0) * FINE_STRUCTURE_ALPHA / binding
+        * 2.0)
+        .max(r_nuc * 20.0)
         .min(25.0 / decay_k);
+    let mut t_hi = r_hi.max(r_nuc * 4.0).ln();
+    for _ in 0..24 {
+        let t_mid = f64::midpoint(t_lo, t_hi);
+        if pot.potential_electron(t_mid.exp()) < -binding {
+            t_lo = t_mid;
+        } else {
+            t_hi = t_mid;
+        }
+    }
+    let r_match = f64::midpoint(t_lo, t_hi).exp();
     let r_max = (r_match + 28.0 / decay_k).max(r_match * 4.0);
 
     let (t0, t_nuc, t_m, t_max) = (r0.ln(), r_nuc.ln(), r_match.ln(), r_max.ln());
@@ -528,6 +541,7 @@ mod tests {
             (1u8, 1u8, -1i32),
             (26, 1, -1),
             (26, 2, -1),
+            (26, 3, -1),
             (26, 2, 1),
             (26, 2, -2),
             (80, 1, -1),
@@ -617,6 +631,7 @@ mod tests {
             v_const: 0.0,
         };
         assert!(solve_bound_dirac(&no_bound, 1, -1).is_err());
+        assert!(solve_bound_dirac(&no_bound, 2, -1).is_err());
     }
 
     struct CustomPot {
