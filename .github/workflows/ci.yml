@@ -100,9 +100,9 @@ jobs:
           else
             VENV_BIN="$PWD/.venv/bin"
           fi
-          "$VENV_BIN/pip" install --upgrade pip maturin pytest pytest-cov numpy
+          "$VENV_BIN/python" -m pip install --upgrade pip maturin pytest pytest-cov numpy
           "$VENV_BIN/maturin" build --release -o dist
-          "$VENV_BIN/pip" install --force-reinstall dist/*.whl
+          "$VENV_BIN/python" -m pip install --force-reinstall dist/*.whl
           "$VENV_BIN/pytest" --no-cov
 
   packaging:
