@@ -1,0 +1,309 @@
+//! Single-branch beta-decay spectrum evaluation, normalization, phase-space integral $f$,
+//! mean energies $\langle E_\beta \rangle$ and $\langle E_\nu \rangle$, and $\log ft$.
+
+use bspc_math::integrate_gl;
+use bspc_types::constants::{ELECTRON_MASS_KEV, fm_to_natural, kev_to_total_w};
+use bspc_types::{
+    AtomicNumber, DecayMode, EnergyGrid, MassNumber, PhysicsProvenance, TransitionClass,
+};
+
+use crate::corrections::recoil_correction;
+use crate::error::PhysicsError;
+use crate::traits::{
+    FermiFunctionModel, RadiativeModel, ScreeningModel, ShapeFactorModel, TransitionContext,
+};
+
+/// Input parameters required to evaluate a single $\beta^-$ or $\beta^+$ transition spectrum.
+#[derive(Debug, Clone)]
+pub struct BetaTransitionInput {
+    /// Daughter atomic number $Z_d$.
+    pub z_daughter: AtomicNumber,
+    /// Mass number $A$.
+    pub mass_number: MassNumber,
+    /// Decay mode (`BetaMinus` or `BetaPlus`).
+    pub mode: DecayMode,
+    /// Transition forbiddenness classification.
+    pub transition_class: TransitionClass,
+    /// Maximum kinetic energy (endpoint) $E_0$ in keV.
+    pub endpoint_kev: f64,
+    /// Equivalent uniform nuclear charge radius $R$ in fm.
+    pub nuclear_radius_fm: f64,
+    /// Human-readable source of `nuclear_radius_fm` for provenance.
+    pub nuclear_radius_source: String,
+    /// Optional parent half-life in seconds (for $\log ft$).
+    pub half_life_sec: Option<f64>,
+    /// Optional branching intensity in percent `0..=100` (for partial half-life in $\log ft$).
+    pub intensity_percent: Option<f64>,
+    /// Whether to apply the leading-order kinematic nuclear recoil correction.
+    pub include_recoil: bool,
+}
+
+/// Computed observables and normalized energy distributions for a single beta branch.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BranchSpectrum {
+    /// Evaluation grid in keV.
+    pub energy_kev: Vec<f64>,
+    /// Normalized $\beta^\pm$ PDF $N_\beta(E)$ in $\text{keV}^{-1}$ ($\int_0^{E_0} N_\beta(E)\,dE = 1$).
+    pub beta_pdf: Vec<f64>,
+    /// Normalized neutrino/antineutrino PDF $N_\nu(E_\nu) = N_\beta(E_0 - E_\nu)$ in $\text{keV}^{-1}$.
+    pub neutrino_pdf: Vec<f64>,
+    /// Mean $\beta^\pm$ kinetic energy $\langle E_\beta \rangle$ in keV.
+    pub mean_energy_kev: f64,
+    /// Mean neutrino/antineutrino energy $\langle E_\nu \rangle = E_0 - \langle E_\beta \rangle$ in keV.
+    pub neutrino_mean_energy_kev: f64,
+    /// Dimensionless phase-space integral $f = \int_1^{W_0} p W (W_0 - W)^2 F_0 L_0 C S_{\text{scr}} (1+\delta_R) R_{\text{rec}}\,dW$.
+    pub phase_space_f: f64,
+    /// $\log_{10}(f t_{1/2}^{\text{partial}})$ when half-life and intensity are provided.
+    pub log_ft: Option<f64>,
+    /// Explicit provenance and diagnostics for this branch.
+    pub provenance: PhysicsProvenance,
+}
+
+/// Trait bundle of physics sub-models injected into `compute_beta_branch` (Dependency Inversion).
+pub struct AnalyticalModels<'a> {
+    /// Fermi + finite nuclear size model.
+    pub fermi: &'a dyn FermiFunctionModel,
+    /// Atomic screening model.
+    pub screening: &'a dyn ScreeningModel,
+    /// Radiative correction model.
+    pub radiative: &'a dyn RadiativeModel,
+    /// Nuclear shape-factor model.
+    pub shape: &'a dyn ShapeFactorModel,
+}
+
+/// Evaluate a single $\beta^-$ or $\beta^+$ transition spectrum on `grid`.
+pub fn compute_beta_branch(
+    input: &BetaTransitionInput,
+    grid: &EnergyGrid,
+    models: &AnalyticalModels<'_>,
+) -> Result<BranchSpectrum, PhysicsError> {
+    if input.mode == DecayMode::ElectronCapture {
+        return Err(PhysicsError::UnsupportedMode(
+            "ElectronCapture is not a beta emission branch".to_string(),
+        ));
+    }
+    if !input.endpoint_kev.is_finite() || input.endpoint_kev <= 0.0 {
+        return Err(PhysicsError::InvalidEndpoint(format!(
+            "{}",
+            input.endpoint_kev
+        )));
+    }
+
+    let w0 = kev_to_total_w(input.endpoint_kev);
+    let r_nat = fm_to_natural(input.nuclear_radius_fm);
+    let ctx = TransitionContext {
+        z_daughter: input.z_daughter,
+        mass_number: input.mass_number,
+        mode: input.mode,
+        transition_class: input.transition_class,
+        w0,
+        nuclear_radius_nat: r_nat,
+    };
+
+    let eval_unnorm_w = |w: f64| -> f64 {
+        if w <= 1.0 || w >= w0 {
+            return 0.0;
+        }
+        let p = (w * w - 1.0).sqrt();
+        let q = w0 - w;
+        let phase_space = p * w * q * q;
+        let fl = models
+            .fermi
+            .evaluate(input.z_daughter, input.mode, r_nat, w);
+        let scr = models
+            .screening
+            .evaluate(input.z_daughter, input.mode, r_nat, w);
+        let rad = models
+            .radiative
+            .evaluate(input.z_daughter, input.mode, w, w0);
+        let shape = models.shape.evaluate(&ctx, w);
+        let rec = if input.include_recoil {
+            recoil_correction(w, w0, input.mass_number)
+        } else {
+            1.0
+        };
+        phase_space * fl * scr * rad * shape * rec
+    };
+
+    // High-order composite Gauss-Legendre quadrature in W (16 panels * 16 pts = 256 nodes)
+    let phase_space_f = integrate_gl(&eval_unnorm_w, 1.0, w0, 16).expect("w0 is finite, panels=16");
+    let first_moment_w =
+        integrate_gl(&|w| (w - 1.0) * eval_unnorm_w(w), 1.0, w0, 16).expect("w0 is finite");
+    let mean_energy_kev = (first_moment_w / phase_space_f) * ELECTRON_MASS_KEV;
+    let neutrino_mean_energy_kev = (input.endpoint_kev - mean_energy_kev).max(0.0);
+
+    // Convert dN/dW to dN/dE (keV^-1): N(E) = S(W) / (f * m_e c^2)
+    let norm_kev = phase_space_f * ELECTRON_MASS_KEV;
+    let energies = grid.as_kev();
+    let mut beta_pdf = Vec::with_capacity(energies.len());
+    let mut neutrino_pdf = Vec::with_capacity(energies.len());
+
+    for &e_kev in energies {
+        let w_beta = kev_to_total_w(e_kev);
+        beta_pdf.push(eval_unnorm_w(w_beta) / norm_kev);
+
+        let e_beta_for_nu = input.endpoint_kev - e_kev;
+        let w_nu = kev_to_total_w(e_beta_for_nu);
+        neutrino_pdf.push(eval_unnorm_w(w_nu) / norm_kev);
+    }
+
+    let log_ft = match (input.half_life_sec, input.intensity_percent) {
+        (Some(hl), Some(ib)) if hl > 0.0 && ib > 0.0 => {
+            let partial_t = hl * (100.0 / ib);
+            Some((phase_space_f * partial_t).log10())
+        }
+        _ => None,
+    };
+
+    let mut provenance = PhysicsProvenance::new(
+        input.nuclear_radius_source.clone(),
+        format!("{} + {}", models.fermi.name(), models.screening.name()),
+        "None (analytical preset)",
+        models.shape.describe(input.transition_class),
+    );
+    provenance.push_info("RADIATIVE_MODEL", models.radiative.name());
+    if matches!(
+        input.transition_class,
+        TransitionClass::NonUniqueForbidden(_)
+    ) {
+        provenance.push_warning(
+            "SHAPE_XI_APPROXIMATION",
+            "Non-unique forbidden transition evaluated with analytical xi-approximation (C(W)=1)",
+        );
+    }
+
+    Ok(BranchSpectrum {
+        energy_kev: energies.to_vec(),
+        beta_pdf,
+        neutrino_pdf,
+        mean_energy_kev,
+        neutrino_mean_energy_kev,
+        phase_space_f,
+        log_ft,
+        provenance,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use bspc_math::integrate_trapezoid;
+
+    use crate::corrections::{NoRadiative, NoScreening, RoseScreeningModel, SirlinRadiativeModel};
+    use crate::fermi::AnalyticalFermiModel;
+    use crate::shape::AnalyticalShapeModel;
+
+    use super::*;
+
+    fn standard_models() -> (
+        AnalyticalFermiModel,
+        RoseScreeningModel,
+        SirlinRadiativeModel,
+        AnalyticalShapeModel,
+    ) {
+        (
+            AnalyticalFermiModel {
+                include_finite_size: true,
+            },
+            RoseScreeningModel,
+            SirlinRadiativeModel,
+            AnalyticalShapeModel,
+        )
+    }
+
+    #[test]
+    fn rejects_ec_and_non_positive_endpoints() {
+        let (fermi, screening, radiative, shape) = standard_models();
+        let models = AnalyticalModels {
+            fermi: &fermi,
+            screening: &screening,
+            radiative: &radiative,
+            shape: &shape,
+        };
+        let grid = EnergyGrid::linear_kev(1.0, 100.0, 10).expect("grid");
+
+        let mut input = BetaTransitionInput {
+            z_daughter: AtomicNumber::new(25).expect("Mn"),
+            mass_number: MassNumber::new(55).expect("55"),
+            mode: DecayMode::ElectronCapture,
+            transition_class: TransitionClass::Allowed,
+            endpoint_kev: 231.0,
+            nuclear_radius_fm: 4.8,
+            nuclear_radius_source: "Elton".to_string(),
+            half_life_sec: None,
+            intensity_percent: None,
+            include_recoil: true,
+        };
+        assert!(compute_beta_branch(&input, &grid, &models).is_err());
+
+        input.mode = DecayMode::BetaMinus;
+        input.endpoint_kev = 0.0;
+        assert!(compute_beta_branch(&input, &grid, &models).is_err());
+    }
+
+    #[test]
+    fn computes_normalized_p32_and_sr90_and_non_unique_warning() {
+        let (fermi, screening, radiative, shape) = standard_models();
+        let models = AnalyticalModels {
+            fermi: &fermi,
+            screening: &screening,
+            radiative: &radiative,
+            shape: &shape,
+        };
+
+        // 32P -> 32S (Allowed, E0 = 1710.66 keV, <E_beta> ~ 694.9 keV, T1/2 = 14.268 d)
+        let grid = EnergyGrid::linear_kev(0.0, 1720.0, 861).expect("grid");
+        let p32 = BetaTransitionInput {
+            z_daughter: AtomicNumber::new(16).expect("S"),
+            mass_number: MassNumber::new(32).expect("32"),
+            mode: DecayMode::BetaMinus,
+            transition_class: TransitionClass::Allowed,
+            endpoint_kev: 1710.66,
+            nuclear_radius_fm: 4.2,
+            nuclear_radius_source: "Elton".to_string(),
+            half_life_sec: Some(14.268 * 86_400.0),
+            intensity_percent: Some(100.0),
+            include_recoil: true,
+        };
+        let res = compute_beta_branch(&p32, &grid, &models).expect("p32");
+        let area_b = integrate_trapezoid(&res.energy_kev, &res.beta_pdf).expect("trap");
+        let area_nu = integrate_trapezoid(&res.energy_kev, &res.neutrino_pdf).expect("trap");
+        assert!((area_b - 1.0).abs() < 2e-3, "area_b={area_b}");
+        assert!((area_nu - 1.0).abs() < 2e-3, "area_nu={area_nu}");
+        assert!(
+            (res.mean_energy_kev - 694.9).abs() < 4.0,
+            "32P <E> = {}",
+            res.mean_energy_kev
+        );
+        assert!(
+            (res.log_ft.expect("log_ft") - 7.90).abs() < 0.05,
+            "32P log_ft = {:?}",
+            res.log_ft
+        );
+
+        // Non-unique forbidden with recoil disabled and no half-life emits SHAPE_XI_APPROXIMATION warning
+        let no_scr = NoScreening;
+        let no_rad = NoRadiative;
+        let bare = AnalyticalModels {
+            fermi: &fermi,
+            screening: &no_scr,
+            radiative: &no_rad,
+            shape: &shape,
+        };
+        let nu = BetaTransitionInput {
+            transition_class: TransitionClass::NonUniqueForbidden(1),
+            half_life_sec: None,
+            intensity_percent: None,
+            include_recoil: false,
+            ..p32
+        };
+        let res_nu = compute_beta_branch(&nu, &grid, &bare).expect("nu");
+        assert!(res_nu.log_ft.is_none());
+        assert!(
+            res_nu
+                .provenance
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "SHAPE_XI_APPROXIMATION")
+        );
+    }
+}

@@ -2,23 +2,23 @@
 
 > [!IMPORTANT]
 > **Project**: `bspc` | **License**: MIT | **Stack**: Rust workspace + Python bindings (`PyO3` + `maturin` + `rust-numpy`)
-> This specification defines the architecture, state-of-the-art physics models, dual open-data + BetaShape oracle validation strategy, engineering standards (SOLID, 100% coverage), and phased build guide.
+> This specification defines the architecture, state-of-the-art physics models, open-data validation strategy, engineering standards (SOLID, 100% coverage), and phased build guide.
 
 ---
 
 ## 1. Mission & Engineering Pillars
 
-Build `bspc`, an open-source (MIT), high-performance nuclear beta-decay and electron-capture calculation library in **Rust** with native **Python bindings** that achieves **full BetaShape parity** and extends to **state-of-the-art precision physics** directly from **ENSDF** datasets.
+Build `bspc`, an open-source (MIT), high-performance nuclear beta-decay and electron-capture calculation library in **Rust** with native **Python bindings** that achieves **state-of-the-art precision physics** directly from **ENSDF** datasets.
 
 ### Non-Negotiable Pillars
 1. **Maximum Physical Fidelity & Transparency**:
    - Full Behrens–Bühring (1982) formalism + Hayen et al. (2018) precision corrections.
-   - Numerical radial Dirac wavefunctions (continuum & bound) in a 2-parameter Fermi nucleus (using Angeli–Marinova 2013 experimental RMS radii) + both **DHFS** (BetaShape parity) and **full relativistic DHF** (state-of-the-art low-energy exchange via Löwdin non-orthogonal overlaps, Nitescu et al. 2023).
+   - Numerical radial Dirac wavefunctions (continuum & bound) in a 2-parameter Fermi nucleus (using Angeli–Marinova 2013 experimental RMS radii) + both **DHFS** (standard DHFS) and **full relativistic DHF** (state-of-the-art low-energy exchange via Löwdin non-orthogonal overlaps, Nitescu et al. 2023).
    - Full Electron Capture (EC) subshell capture probabilities and $EC/\beta^+$ ratios.
    - Non-unique forbidden transitions via curated experimental shape factors, Woods–Saxon + CVC single-particle NMEs, or pluggable external many-body NMEs (shell model / QRPA).
    - **Zero silent fallbacks**: Every computed branch carries a structured `PhysicsProvenance` record detailing exact models, nuclear radii, shape-factor sources, and any ENSDF ambiguities.
-2. **Strict Empirical Validation (Dual Oracle)**:
-   - Harvested open datasets (IAEA LiveChart, DDEP/LNHB, NNDC ENSDF, AME2020, Angeli–Marinova 2013, NIST/Larkins, published literature tables) **plus** local **official LNHB BetaShape oracle runs** generating exact bin-by-bin ground-truth regression fixtures.
+2. **Strict Empirical Validation**:
+   - Harvested open datasets (IAEA LiveChart, DDEP/LNHB, NNDC ENSDF, AME2020, Angeli–Marinova 2013, NIST/Larkins, published literature tables).
 3. **SOLID & Idiomatic Rust Architecture**: Strict crate separation, fine-grained traits, `#![deny(unsafe_code)]` in all core crates, validated domain newtypes.
 4. **100% Test Coverage**: 100% line and region coverage in Rust (`cargo-llvm-cov`) and 100% line and branch coverage in Python (`pytest-cov`), enforced in CI without coverage-exclusion shortcuts.
 5. **Production Performance**: Sub-millisecond analytical spectra, $< 15\text{ ms}$ full numerical Dirac + exchange spectra, parallelized full-ENSDF evaluation (~3,000+ nuclides) via `rayon`, and zero-copy NumPy arrays.
@@ -54,9 +54,9 @@ flowchart TD
 | `bspc-atomic` | 2pF/uniform nuclear charge distributions, self-consistent DHFS (Latter tail) & full DHF atomic potentials, Salvat `RADIAL` Dirac ODE solver (continuum & bound), Harston–Pyper/Mougeot & Löwdin non-orthogonal atomic exchange | `bspc-types`, `bspc-math` |
 | `bspc-nuclear` | Radial Woods–Saxon + spin-orbit + Coulomb nucleon solver, Behrens–Bühring form factors ($^V F_{KLs}, ^A F_{KLs}$), $\Lambda_{\text{CVC}}$, experimental shape-factor registry, custom many-body NME adapter | `bspc-types`, `bspc-math` |
 | `bspc-physics` | $F_0 L_0$, $\lambda_k, M_k, m_k$, allowed / unique / non-unique $C(W)$, Sirlin + $O(Z\alpha^2, Z^2\alpha^3)$ radiative corrections, recoil, weak magnetism, atomic mismatch $\Delta B$, EC ($P_K, P_{L1..3}, P_M$, $EC/\beta^+$), neutrino spectra | `bspc-types`, `bspc-math`, `bspc-atomic`, `bspc-nuclear` |
-| `bspc-engine` | Composable `SpectrumEngine`, presets (`Analytical`, `BetaShapeParity`, `HighPrecision`), linear & Monte Carlo uncertainty propagation, `rayon` batch runner | `rayon`, all core crates |
+| `bspc-engine` | Composable `SpectrumEngine`, presets (`Analytical`, `StandardDirac`, `HighPrecision`), linear & Monte Carlo uncertainty propagation, `rayon` batch runner | `rayon`, all core crates |
 | `bspc-py` | Zero-copy Python bindings, NumPy array views, rich dataclasses, `.pyi` type stubs | `pyo3`, `numpy`, `bspc-engine` |
-| `bspc-cli` | CLI for single-nuclide evaluation, full-ENSDF batch runs, and automated benchmark verification against BetaShape/DDEP/LiveChart | `clap`, `bspc-engine` |
+| `bspc-cli` | CLI for single-nuclide evaluation, full-ENSDF batch runs, and automated benchmark verification against IAEA LiveChart/DDEP | `clap`, `bspc-engine` |
 
 ### 2.2 SOLID Principles in Practice
 
@@ -78,8 +78,8 @@ $$N(W)\,dW = K \, p \, W \, q^2 \, F_0(Z, W) \, L_0(Z, W) \, C(W) \, S_{\text{sc
 
 Three built-in `PhysicsConfig` presets (all fully customizable):
 1. **`PhysicsConfig::analytical()`**: Fast closed-form baseline (point-nucleus $F_0$ + analytical $L_0$, Salvat/Rose screening, Sirlin radiative, recoil, allowed/unique/$C_{\text{exp}}$/$\xi$-approx).
-2. **`PhysicsConfig::betashape_parity()`**: Matches LNHB BetaShape defaults (2pF nucleus, self-consistent DHFS + Latter tail, Salvat `RADIAL` numerical Dirac solver, Mougeot atomic exchange, Woods–Saxon + CVC + experimental shape table, Sirlin radiative, EC with Mougeot/Bahcall overlap).
-3. **`PhysicsConfig::high_precision()`** *(recommended default for research)*: Everything in `betashape_parity()` plus:
+2. **`PhysicsConfig::standard_dirac()`**: Standard numerical Dirac formalism (2pF nucleus, self-consistent DHFS + Latter tail, Salvat `RADIAL` numerical Dirac solver, Mougeot atomic exchange, Woods–Saxon + CVC + experimental shape table, Sirlin radiative, EC with Mougeot/Bahcall overlap).
+3. **`PhysicsConfig::high_precision()`** *(recommended default for research)*: Everything in `standard_dirac()` plus:
    - **Full relativistic Dirac–Hartree–Fock (DHF)** atomic orbitals + **Löwdin non-orthogonal determinant exchange** (Nitescu et al. 2023) for highest accuracy below $10\text{ keV}$.
    - **Angeli–Marinova (2013)** experimental nuclear RMS charge radii (falling back to Elton parameterization when unmeasured).
    - **Atomic binding-energy mismatch** ($\Delta B_{\text{atom}}$) & **kinematic nuclear recoil** endpoint shift ($E_{\text{rec}}^{\max} = E_0^2 / 2 M_d c^2$).
@@ -115,24 +115,22 @@ $$\frac{dP_\kappa}{dr} = -\frac{\kappa}{r} P_\kappa + \bigl(W + 1 - V(r)\bigr) Q
   4. **$\xi$-Approximation fallback** (explicitly flagged in `PhysicsProvenance`).
 
 ### 3.6 Atomic Exchange, Electron Capture & Uncertainty Propagation
-- **Atomic Exchange ($\beta^-$)**: Both Harston–Pyper / Mougeot orthogonalized exchange (`betashape_parity`) and full Löwdin non-orthogonal determinant exchange (`high_precision`, Nitescu et al. 2023).
+- **Atomic Exchange ($\beta^-$)**: Both Harston–Pyper / Mougeot orthogonalized exchange (`standard_dirac`) and full Löwdin non-orthogonal determinant exchange (`high_precision`, Nitescu et al. 2023).
 - **Electron Capture (EC)**: Subshell probabilities $P_K, P_{L1}, P_{L2}, P_{L3}, P_M, P_{N+}$ from bound Dirac amplitudes $\beta_x(R)$, neutrino phase space $q_x = Q_{\text{EC}} - E_{\text{level}} - B_x^{\text{bind}}$, Bahcall/Vatai/Mougeot overlap & exchange $B_x$, and $EC/\beta^+$ ratio.
 - **Uncertainty Propagation**: Analytic linear Jacobian propagation (default) and seeded Monte Carlo propagation of ENSDF uncertainties $(Q, E_{\text{level}}, I_\beta, T_{1/2})$ to $\langle E_\beta \rangle$, $\log ft$, and per-bin spectrum uncertainties.
 
 ---
 
-## 4. Open-Data Harvesting & Dual-Oracle Benchmarking Strategy
+## 4. Open-Data Harvesting & Open-Data Benchmarking Strategy
 
 ### 4.1 Automated Harvesting Pipeline (`tools/harvest_benchmarks.py`)
 Downloads, verifies SHA-256 checksums, and caches version-pinned datasets:
 1. **Open Web/API Data**:
    - **NNDC / IAEA ENSDF**: Full `.ens` files for the Golden Nuclide Matrix + full catalog snapshot.
-   - **IAEA LiveChart REST API**: BetaShape-computed spectra, $\langle E_\beta \rangle$, $\log ft$, and EC ratios across hundreds of nuclides.
-   - **DDEP / LNHB**: Evaluated decay schemes, $P_K, P_{L1..3}, P_M$, and BetaShape reference outputs.
+   - **IAEA LiveChart REST API**: Evaluated binned spectra, $\langle E_\beta \rangle$, $\log ft$, and EC ratios across hundreds of nuclides.
+   - **DDEP / LNHB**: Evaluated decay schemes, $P_K, P_{L1..3}, P_M$, and evaluated reference outputs.
    - **AME2020 & NUBASE2020**, **Angeli–Marinova (2013)** nuclear RMS radii, and **NIST / Larkins / Bearden–Burr** atomic binding energies.
    - **Published Literature Tables**: Behrens & Jänecke (1969), Mougeot (2014, 2015, 2018), Nitescu (2023), Bambynek (1977).
-2. **Local Official LNHB BetaShape Oracle (`tools/run_betashape_oracle.py`)**:
-   - Runs the official LNHB BetaShape binary locally across the Golden Nuclide Matrix (and an expanded ~100-nuclide sweep) to generate **exact bin-by-bin ground-truth JSON fixtures** for `bspc`'s `betashape_parity()` preset, plus differential comparison reports for `high_precision()`.
 
 ### 4.2 Three-Tier Validation Pyramid & Acceptance Tolerances
 
@@ -143,9 +141,9 @@ Downloads, verifies SHA-256 checksums, and caches version-pinned datasets:
   - Positivity, normalization $\int N(W)\,dW = 1$, and $\lim_{Z \to 0} F_0 L_0 = 1$.
 - **Tier 2 (Literature Tables — every `cargo test`)**:
   - Behrens & Jänecke (1969) $F_0 L_0, \lambda_k$; Mougeot (2014) / Nitescu (2023) exchange factors; Bambynek (1977) / Mougeot (2018) EC ratios.
-- **Tier 3 (Golden Nuclide Matrix vs. BetaShape Oracle & DDEP)**:
+- **Tier 3 (Golden Nuclide Matrix vs. IAEA LiveChart & DDEP)**:
 
-| Regime | Representative Nuclides | Target Tolerance (`betashape_parity` vs. BetaShape Oracle) |
+| Regime | Representative Nuclides | Target Tolerance (`standard_dirac` vs. IAEA LiveChart / DDEP) |
 | :--- | :--- | :--- |
 | **Allowed $\beta^-$ (low/mid/high $Z$)** | $^3\text{H}$, $^{14}\text{C}$, $^{32}\text{P}$, $^{35}\text{S}$, $^{60}\text{Co}$, $^{198}\text{Au}$ | $\langle E_\beta \rangle < 0.1\%$, $\log ft < 0.005$, bin $L_2 < 0.2\%$ |
 | **Low-$E$ Exchange-Dominated $\beta^-$** | $^3\text{H}$ (18.6 keV), $^{63}\text{Ni}$ (67 keV), $^{241}\text{Pu}$ (20.8 keV), $^{106}\text{Ru}$ (39.4 keV) | $\langle E_\beta \rangle < 0.5\%$, bins ($>1\text{ keV}$) $< 1\%$ |
@@ -173,11 +171,11 @@ Downloads, verifies SHA-256 checksums, and caches version-pinned datasets:
 
 ## 6. Step-by-Step Implementation Guide
 
-### Phase 0: Repository Scaffold, CI & Dual-Oracle Benchmark Harvesting (~1–2 hours)
+### Phase 0: Repository Scaffold, CI & Open-Data Benchmark Harvesting (~1–2 hours)
 1. Create MIT-licensed `bspc` repository with the 9-crate Cargo workspace and `pyproject.toml` (`maturin`).
 2. Set up GitHub Actions CI with 100% Rust (`cargo-llvm-cov`) and Python (`pytest-cov`) coverage gates, `clippy::pedantic`, `ruff`, and `mypy --strict`.
-3. Build `tools/harvest_benchmarks.py` (NNDC ENSDF, IAEA LiveChart, DDEP/LNHB, AME2020, Angeli–Marinova 2013, NIST/Larkins) and `tools/run_betashape_oracle.py` (local BetaShape binary runner) to generate checksummed golden fixtures in `benchmarks/golden/`.
-4. **Exit Gate**: CI green + verified dual-oracle golden dataset committed.
+3. Build `tools/harvest_benchmarks.py` (NNDC ENSDF, IAEA LiveChart, DDEP/LNHB, AME2020, Angeli–Marinova 2013, NIST/Larkins) to generate checksummed golden fixtures in `benchmarks/golden/`.
+4. **Exit Gate**: CI green + verified golden benchmark dataset committed.
 
 ### Phase 1: Domain Types, Math Primitives & ENSDF Parser (~2–4 hours)
 1. Implement `bspc-types` (CODATA 2022, validated newtypes, `PhysicsProvenance`).
@@ -198,7 +196,7 @@ Downloads, verifies SHA-256 checksums, and caches version-pinned datasets:
 ### Phase 4: Non-Unique Forbidden Transitions & Uncertainty Propagation (~6–12 hours)
 1. Implement `bspc-nuclear`: radial Woods–Saxon + spin-orbit + Coulomb solver, Behrens–Bühring 3j/6j/9j form factors ($^V F_{KLs}, ^A F_{KLs}$), $\Lambda_{\text{CVC}}$, curated experimental shape-factor registry, and pluggable external many-body NME trait.
 2. Implement linear Jacobian and seeded Monte Carlo uncertainty propagation in `bspc-engine`.
-3. **Exit Gate**: 100% coverage; non-unique Golden Nuclides and DDEP/BetaShape uncertainties pass tolerances.
+3. **Exit Gate**: 100% coverage; non-unique Golden Nuclides and DDEP/IAEA LiveChart uncertainties pass tolerances.
 
 ### Phase 5: Full-ENSDF Stress Test, Optimization & Release (~2–4 hours)
 1. Run `bspc-cli` across the entire ENSDF catalog (~3,000+ nuclides), fixing and adding regression tests for every edge case.
@@ -214,7 +212,7 @@ import bspc
 
 scheme = bspc.DecayScheme.from_ensdf("63Ni.ens")
 
-# Choose BetaShape parity or state-of-the-art HighPrecision (DHF + Löwdin exchange)
+# Choose StandardDirac or state-of-the-art HighPrecision (DHF + Löwdin exchange)
 engine = bspc.SpectrumEngine(bspc.PhysicsConfig.high_precision())
 result = engine.compute(scheme, grid=bspc.EnergyGrid.linear_kev(0.05, 67.0, 670))
 

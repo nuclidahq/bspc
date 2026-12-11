@@ -1,4 +1,12 @@
-//! High-level spectrum engine, physics presets, uncertainty propagation, and parallel batch execution.
+//! High-level spectrum engine, physics presets, and parallel batch execution for `bspc`.
+
+pub mod config;
+pub mod engine;
+pub mod error;
+
+pub use config::PhysicsConfig;
+pub use engine::{BranchResult, DecayResult, SpectrumEngine};
+pub use error::EngineError;
 
 /// Package version string for `bspc-engine`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
