@@ -8,14 +8,13 @@ use std::f64::consts::PI;
 use bspc_atomic::{
     BoundWavefunction, RadialPotential, electronic_configuration, solve_bound_dirac,
 };
-use bspc_types::constants::{ELECTRON_MASS_KEV, fm_to_natural};
+use bspc_types::constants::{ELECTRON_MASS_KEV, fm_to_natural, kev_to_total_w};
 use bspc_types::{AtomicNumber, DecayMode, EnergyGrid, MassNumber, TransitionClass};
 
-use crate::corrections::{RoseScreeningModel, SirlinRadiativeModel};
+use crate::corrections::{NoScreening, SirlinRadiativeModel};
 use crate::error::PhysicsError;
-use crate::exchange::radial_overlap;
-use crate::fermi::AnalyticalFermiModel;
-use crate::shape::AnalyticalShapeModel;
+use crate::exchange::{NoExchange, radial_overlap};
+use crate::numerical_dirac::{TabulatedDiracFermiModel, TabulatedDiracShapeModel};
 use crate::spectrum::{AnalyticalModels, BetaTransitionInput, compute_beta_branch};
 
 /// Capture observables for a single atomic subshell $x = (n, \kappa)$.
@@ -275,7 +274,7 @@ pub fn compute_ec_branch(
     let (p_k, p_l1, p_l2, p_l3, p_m, p_n_plus) = normalize_ec_shells(&mut shells, phase_space_f_ec);
     let p_l = p_l1 + p_l2 + p_l3;
 
-    let ec_to_beta_plus_ratio = competing_ec_to_beta_plus(input, phase_space_f_ec);
+    let ec_to_beta_plus_ratio = competing_ec_to_beta_plus(input, phase_space_f_ec, daughter_pot);
 
     let log_ft = match (input.half_life_sec, input.intensity_percent) {
         (Some(hl), Some(iec)) if hl > 0.0 && iec > 0.0 => {
@@ -300,20 +299,37 @@ pub fn compute_ec_branch(
     })
 }
 
-/// Compute $f_{EC} / f_{\beta^+}$ when $Q_{EC}^* > 2 m_e c^2$.
-fn competing_ec_to_beta_plus(input: &EcTransitionInput, phase_space_f_ec: f64) -> Option<f64> {
+/// Compute $f_{EC} / f_{\beta^+}$ when $Q_{EC}^* > 2 m_e c^2$ using the active `daughter_pot`.
+fn competing_ec_to_beta_plus(
+    input: &EcTransitionInput,
+    phase_space_f_ec: f64,
+    daughter_pot: &dyn RadialPotential,
+) -> Option<f64> {
     let e0_bp_kev = input.q_ec_star_kev - 2.0 * ELECTRON_MASS_KEV;
     if e0_bp_kev <= 0.0 {
         return None;
     }
     let bp_grid = EnergyGrid::linear_kev(0.0, e0_bp_kev, 16).expect("e0_bp_kev > 0");
-    let fermi = AnalyticalFermiModel {
-        include_finite_size: true,
-    };
-    let screening = RoseScreeningModel;
-    let exchange = crate::exchange::NoExchange;
+    let w0 = kev_to_total_w(e0_bp_kev);
+    let fermi = TabulatedDiracFermiModel::build(
+        daughter_pot,
+        DecayMode::BetaPlus,
+        w0,
+        16,
+        "Dirac (EC/beta+ comparison)",
+    )
+    .expect("e0_bp_kev > 0 and mode == BetaPlus");
+    let screening = NoScreening;
+    let exchange = NoExchange;
     let radiative = SirlinRadiativeModel;
-    let shape = AnalyticalShapeModel;
+    let shape = TabulatedDiracShapeModel::build(
+        daughter_pot,
+        DecayMode::BetaPlus,
+        input.transition_class,
+        w0,
+        12,
+    )
+    .expect("e0_bp_kev > 0 and mode == BetaPlus");
     let models = AnalyticalModels {
         fermi: &fermi,
         screening: &screening,
