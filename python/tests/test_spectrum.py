@@ -102,3 +102,25 @@ def test_bare_fermi_and_error_handling() -> None:
     ds = bspc.DecayDataset.parse_all(empty_ec)[0]
     with pytest.raises(ValueError):
         engine.compute(ds, grid)
+
+
+def test_non_unique_and_uncertainty_propagation() -> None:
+    """Verify non-unique 210Bi shape factor and linear/MC uncertainty propagation."""
+    bi210 = bspc.DecayDataset.from_ensdf_file(str(GOLDEN_DIR / "ensdf" / "Bi-210.ens"))[0]
+    grid = bspc.EnergyGrid.linear_kev(0.0, 1200.0, 121)
+    engine = bspc.SpectrumEngine(bspc.PhysicsConfig.analytical())
+
+    lin = engine.compute_with_uncertainty(bi210, grid)
+    assert lin.method == "linear"
+    assert lin.samples == 0
+    assert abs(lin.mean_energy_kev - 317.0) < 10.0
+    assert lin.mean_energy_sigma_kev > 0.0
+    assert lin.neutrino_mean_energy_sigma_kev > 0.0
+    assert lin.total_beta_pdf_1sigma.shape == (121,)
+    assert abs(lin.nominal.mean_energy_kev - lin.mean_energy_kev) < 1e-12
+
+    mc = engine.compute_with_uncertainty(bi210, grid, n_samples=20, seed=7)
+    assert mc.method == "monte_carlo"
+    assert mc.samples == 20
+    assert mc.mean_energy_sigma_kev > 0.0
+    assert mc.total_beta_pdf_1sigma.shape == (121,)

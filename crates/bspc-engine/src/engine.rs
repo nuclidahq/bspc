@@ -10,12 +10,14 @@ use bspc_atomic::{
     UniformSphereNucleus,
 };
 use bspc_ensdf::{DecayDataset, ReferenceTable, elton_rms_radius_fm};
+use bspc_nuclear::{ExperimentalShapeRegistry, NuclearMatrixElementProvider, ShapeFactorEntry};
 use bspc_physics::{
     AnalyticalFermiModel, AnalyticalModels, AnalyticalShapeModel, BetaTransitionInput,
-    BranchSpectrum, DiracExchangeModel, EcBranchResult, EcTransitionInput, ExchangeModel,
-    ExchangeScheme, NoExchange, NoRadiative, NoScreening, RadiativeModel, RoseScreeningModel,
-    ScreeningModel, SirlinHigherOrderRadiativeModel, SirlinRadiativeModel,
-    TabulatedDiracFermiModel, TabulatedDiracShapeModel, compute_beta_branch, compute_ec_branch,
+    BranchSpectrum, CustomNuclearShapeModel, DiracExchangeModel, EcBranchResult, EcTransitionInput,
+    ExchangeModel, ExchangeScheme, NoExchange, NoRadiative, NoScreening, RadiativeModel,
+    RoseScreeningModel, ScreeningModel, ShapeFactorModel, SirlinHigherOrderRadiativeModel,
+    SirlinRadiativeModel, TabulatedDiracFermiModel, TabulatedDiracShapeModel, compute_beta_branch,
+    compute_ec_branch,
 };
 use bspc_types::constants::kev_to_total_w;
 use bspc_types::{AtomicNumber, DecayMode, EnergyGrid, Nuclide, TransitionClass};
@@ -115,14 +117,22 @@ fn build_atomic_potential(
 pub struct SpectrumEngine {
     config: PhysicsConfig,
     reference_table: Option<Arc<ReferenceTable>>,
+    nme_provider: Option<Arc<dyn NuclearMatrixElementProvider>>,
 }
 
 impl SpectrumEngine {
     /// Create a new `SpectrumEngine` with the given `PhysicsConfig`.
-    pub const fn new(config: PhysicsConfig) -> Self {
+    pub fn new(config: PhysicsConfig) -> Self {
+        let nme_provider: Option<Arc<dyn NuclearMatrixElementProvider>> =
+            if config.use_experimental_shapes {
+                Some(Arc::new(ExperimentalShapeRegistry::builtin()))
+            } else {
+                None
+            };
         Self {
             config,
             reference_table: None,
+            nme_provider,
         }
     }
 
@@ -131,6 +141,29 @@ impl SpectrumEngine {
     pub fn with_reference_table(mut self, table: Arc<ReferenceTable>) -> Self {
         self.reference_table = Some(table);
         self
+    }
+
+    /// Attach a custom `NuclearMatrixElementProvider` (e.g., shell-model, IBM, QRPA, or custom JSON table).
+    #[must_use]
+    pub fn with_nme_provider(mut self, provider: Arc<dyn NuclearMatrixElementProvider>) -> Self {
+        self.nme_provider = Some(provider);
+        self
+    }
+
+    /// Look up a curated experimental or many-body shape factor for a non-unique transition.
+    fn lookup_custom_shape(
+        &self,
+        parent: Nuclide,
+        transition_class: TransitionClass,
+        daughter_level_kev: f64,
+    ) -> Option<ShapeFactorEntry> {
+        if matches!(transition_class, TransitionClass::NonUniqueForbidden(_)) {
+            self.nme_provider
+                .as_ref()
+                .and_then(|p| p.lookup(parent, daughter_level_kev))
+        } else {
+            None
+        }
     }
 
     /// Resolve `(r_uniform_fm, r_rms_fm, source)` for a nuclide.
@@ -162,6 +195,7 @@ impl SpectrumEngine {
         parent_pot: Option<&dyn RadialPotential>,
         daughter_pot: Option<&dyn RadialPotential>,
         z_parent: AtomicNumber,
+        custom_shape: Option<ShapeFactorEntry>,
     ) -> Result<BranchSpectrum, EngineError> {
         let sirlin = SirlinRadiativeModel;
         let sirlin_ho = SirlinHigherOrderRadiativeModel;
@@ -171,6 +205,7 @@ impl SpectrumEngine {
             RadiativeKind::Sirlin => &sirlin,
             RadiativeKind::SirlinHigherOrder => &sirlin_ho,
         };
+        let custom_model = custom_shape.map(CustomNuclearShapeModel::new);
 
         if self.config.lepton_solver == LeptonSolverKind::Analytical {
             let fermi = AnalyticalFermiModel {
@@ -184,13 +219,16 @@ impl SpectrumEngine {
                 &no_scr
             };
             let no_ex = NoExchange;
-            let shape = AnalyticalShapeModel;
+            let default_shape = AnalyticalShapeModel;
+            let shape: &dyn ShapeFactorModel = custom_model
+                .as_ref()
+                .map_or(&default_shape as &dyn ShapeFactorModel, |m| m);
             let models = AnalyticalModels {
                 fermi: &fermi,
                 screening,
                 exchange: &no_ex,
                 radiative,
-                shape: &shape,
+                shape,
             };
             return Ok(compute_beta_branch(input, grid, &models)?);
         }
@@ -206,9 +244,12 @@ impl SpectrumEngine {
         let fermi = TabulatedDiracFermiModel::build(d_pot, input.mode, w0, 20, label)
             .expect("validated beta branch");
         let no_scr = NoScreening;
-        let shape =
+        let default_shape =
             TabulatedDiracShapeModel::build(d_pot, input.mode, input.transition_class, w0, 16)
                 .expect("validated beta branch");
+        let shape: &dyn ShapeFactorModel = custom_model
+            .as_ref()
+            .map_or(&default_shape as &dyn ShapeFactorModel, |m| m);
         let no_ex = NoExchange;
         let dirac_ex = match self.config.atomic_exchange {
             ExchangeKind::None => None,
@@ -246,9 +287,40 @@ impl SpectrumEngine {
             screening: &no_scr,
             exchange,
             radiative,
-            shape: &shape,
+            shape,
         };
         Ok(compute_beta_branch(input, grid, &models).expect("validated beta branch"))
+    }
+
+    /// Build optional `(parent_pot, daughter_pot)` when numerical Dirac or EC branches require them.
+    fn build_dataset_potentials(
+        &self,
+        dataset: &DecayDataset,
+        r_fm: f64,
+        r_rms_fm: f64,
+    ) -> Option<(Box<dyn RadialPotential>, Box<dyn RadialPotential>)> {
+        let has_ec = dataset
+            .branches
+            .iter()
+            .any(|b| b.mode == DecayMode::ElectronCapture);
+        if self.config.lepton_solver != LeptonSolverKind::Analytical || has_ec {
+            Some((
+                build_atomic_potential(
+                    self.config.lepton_solver,
+                    dataset.parent.nuclide.z(),
+                    r_fm,
+                    r_rms_fm,
+                ),
+                build_atomic_potential(
+                    self.config.lepton_solver,
+                    dataset.daughter.z(),
+                    r_fm,
+                    r_rms_fm,
+                ),
+            ))
+        } else {
+            None
+        }
     }
 
     /// Compute the total and per-branch beta & EC spectrum for a parsed ENSDF `DecayDataset`.
@@ -259,29 +331,10 @@ impl SpectrumEngine {
     ) -> Result<DecayResult, EngineError> {
         let (r_fm, r_rms_fm, r_source) = self.resolve_nuclear_radius(dataset.daughter);
         let half_life_sec = dataset.parent.half_life_sec.map(|u| u.value);
-        let has_ec = dataset
-            .branches
-            .iter()
-            .any(|b| b.mode == DecayMode::ElectronCapture);
-        let need_potentials = self.config.lepton_solver != LeptonSolverKind::Analytical || has_ec;
-
-        let (parent_pot, daughter_pot) = if need_potentials {
-            (
-                Some(build_atomic_potential(
-                    self.config.lepton_solver,
-                    dataset.parent.nuclide.z(),
-                    r_fm,
-                    r_rms_fm,
-                )),
-                Some(build_atomic_potential(
-                    self.config.lepton_solver,
-                    dataset.daughter.z(),
-                    r_fm,
-                    r_rms_fm,
-                )),
-            )
-        } else {
-            (None, None)
+        let potentials = self.build_dataset_potentials(dataset, r_fm, r_rms_fm);
+        let (parent_pot, daughter_pot) = match &potentials {
+            Some((p, d)) => (Some(p.as_ref()), Some(d.as_ref())),
+            None => (None, None),
         };
 
         let mut branch_results = Vec::new();
@@ -299,8 +352,8 @@ impl SpectrumEngine {
                     r_fm,
                     half_life_sec,
                     intensity,
-                    parent_pot.as_deref().expect("ec builds parent pot"),
-                    daughter_pot.as_deref().expect("ec builds daughter pot"),
+                    parent_pot.expect("ec builds parent pot"),
+                    daughter_pot.expect("ec builds daughter pot"),
                 )? {
                     ec_branches.push(ec_out);
                 }
@@ -322,12 +375,18 @@ impl SpectrumEngine {
                 intensity_percent: Some(intensity),
                 include_recoil: self.config.nuclear_recoil,
             };
+            let custom_shape = self.lookup_custom_shape(
+                dataset.parent.nuclide,
+                b.transition_class,
+                b.daughter_level_kev.value,
+            );
             let spectrum = self.evaluate_beta_branch(
                 &input,
                 grid,
-                parent_pot.as_deref(),
-                daughter_pot.as_deref(),
+                parent_pot,
+                daughter_pot,
                 dataset.parent.nuclide.z(),
+                custom_shape,
             )?;
             branch_results.push(BranchResult {
                 mode: b.mode,
@@ -481,7 +540,9 @@ mod tests {
         let csv = "z,n,radius,unc_r,qbm,qec,atomic_mass\n28,32,3.8118,0.0016,,,\n";
         let tbl = Arc::new(ReferenceTable::from_livechart_csv(csv).expect("csv"));
 
-        let engine = SpectrumEngine::new(PhysicsConfig::analytical()).with_reference_table(tbl);
+        let engine = SpectrumEngine::new(PhysicsConfig::analytical())
+            .with_reference_table(tbl)
+            .with_nme_provider(Arc::new(ExperimentalShapeRegistry::builtin()));
         let res = engine.compute_dataset(&co60, &grid).expect("co60");
         assert_eq!(res.branches.len(), 2);
         assert_eq!(res.ec_branches.len(), 0);
