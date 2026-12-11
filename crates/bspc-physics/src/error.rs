@@ -1,5 +1,6 @@
 //! Error types for beta-decay and electron-capture physics calculations.
 
+use bspc_atomic::AtomicError;
 use bspc_math::MathError;
 use thiserror::Error;
 
@@ -17,4 +18,8 @@ pub enum PhysicsError {
     /// Underlying numerical/mathematical error.
     #[error("math error: {0}")]
     Math(#[from] MathError),
+
+    /// Underlying atomic or Dirac solver error.
+    #[error("atomic solver error: {0}")]
+    Atomic(#[from] AtomicError),
 }

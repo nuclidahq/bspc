@@ -127,11 +127,36 @@ impl RadiativeModel for SirlinRadiativeModel {
     }
 }
 
+/// Higher-order radiative correction combining Sirlin (1967) $O(\alpha)$ with
+/// Sirlin-Zucchini / Wilkinson $O(Z\alpha^2)$ and $O(Z^2\alpha^3)$ terms.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SirlinHigherOrderRadiativeModel;
+
+impl RadiativeModel for SirlinHigherOrderRadiativeModel {
+    fn evaluate(&self, z_daughter: AtomicNumber, mode: DecayMode, w: f64, w0: f64) -> f64 {
+        let base = SirlinRadiativeModel.evaluate(z_daughter, mode, w, w0);
+        let z_s = signed_z(z_daughter, mode);
+        let z_abs = f64::from(z_daughter.value());
+        let a = FINE_STRUCTURE_ALPHA;
+        let ln_mp_me = (PROTON_MASS_KEV / ELECTRON_MASS_KEV).ln();
+        let ln_2w = (2.0 * w).ln();
+        // O(Z * alpha^2): positive for beta+ (z_s < 0), negative for beta- (z_s > 0)
+        let delta_2 = -z_s * a * a * (ln_mp_me - ln_2w + 0.5);
+        // O(Z^2 * alpha^3): Wilkinson (1997) / Hayen et al. (2018) leading parameterization
+        let delta_3 = z_abs * z_abs * a * a * a * (0.64 * ln_2w + 1.0);
+        (base * (1.0 + delta_2 + delta_3)).max(1.0e-6)
+    }
+
+    fn name(&self) -> &'static str {
+        "Sirlin (1967) + O(Za^2, Z^2a^3) higher-order radiative"
+    }
+}
+
 /// Leading-order kinematic nuclear recoil correction $R_{\text{rec}}(W, W_0, A)$ (Wilkinson / Hayen 2018).
 pub fn recoil_correction(w: f64, w0: f64, mass_number: MassNumber) -> f64 {
     let m_a = mass_number.as_f64() * (ATOMIC_MASS_UNIT_KEV / ELECTRON_MASS_KEV);
     // Gamow-Teller / Fermi average kinematic phase-space recoil factor:
-    // 1 + (2*W0 - 10*W - 2/W) / (3 * M_A) ~ O(1e-4)
+    // 1 + (2*W0 - 10*W + 2/W) / (3 * M_A) ~ O(1e-4)
     let corr = 1.0 + (2.0 * w0 - 10.0 * w + 2.0 / w) / (3.0 * m_a);
     corr.max(1.0e-6)
 }
@@ -176,12 +201,26 @@ mod tests {
         assert!((NoRadiative.evaluate(z, DecayMode::BetaMinus, 1.5, 3.0) - 1.0).abs() < 1e-15);
         assert_eq!(NoRadiative.name(), "None");
         assert_eq!(SirlinRadiativeModel.name(), "Sirlin (1967) outer radiative");
+        assert!(
+            SirlinHigherOrderRadiativeModel
+                .name()
+                .contains("higher-order")
+        );
 
         // Sirlin correction is ~1.01-1.03 at mid energy and decreases toward endpoint
         let r_low = SirlinRadiativeModel.evaluate(z, DecayMode::BetaMinus, 1.2, 4.0);
         let r_high = SirlinRadiativeModel.evaluate(z, DecayMode::BetaMinus, 3.8, 4.0);
         assert!(r_low > 1.0 && r_low < 1.1);
         assert!(r_high < r_low);
+
+        // Higher-order O(Z*alpha^2) shifts beta+ upward and beta- downward relative to O(alpha)
+        let z26 = AtomicNumber::new(26).expect("Fe");
+        let r_base_bp = SirlinRadiativeModel.evaluate(z26, DecayMode::BetaPlus, 4.0, 8.0);
+        let r_ho_bp = SirlinHigherOrderRadiativeModel.evaluate(z26, DecayMode::BetaPlus, 4.0, 8.0);
+        let r_base_bm = SirlinRadiativeModel.evaluate(z26, DecayMode::BetaMinus, 4.0, 8.0);
+        let r_ho_bm = SirlinHigherOrderRadiativeModel.evaluate(z26, DecayMode::BetaMinus, 4.0, 8.0);
+        assert!(r_ho_bp > r_base_bp);
+        assert!(r_ho_bm < r_base_bm);
 
         // Recoil correction is near 1.0 (O(1/M_A))
         let rec = recoil_correction(2.0, 4.0, MassNumber::new(32).expect("32P"));

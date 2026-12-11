@@ -5,7 +5,8 @@ use std::sync::Arc;
 
 use bspc_engine::{
     BranchResult as RustBranchResult, DecayResult as RustDecayResult,
-    PhysicsConfig as RustPhysicsConfig, SpectrumEngine as RustSpectrumEngine,
+    EcBranchOutput as RustEcBranchOutput, PhysicsConfig as RustPhysicsConfig,
+    SpectrumEngine as RustSpectrumEngine,
 };
 use bspc_ensdf::{
     DecayDataset as RustDecayDataset, ReferenceTable as RustReferenceTable, parse_ensdf,
@@ -70,6 +71,22 @@ impl PyPhysicsConfig {
     const fn analytical() -> Self {
         Self {
             inner: RustPhysicsConfig::analytical(),
+        }
+    }
+
+    /// Standard numerical Dirac preset (uniform-sphere + Molière screening + Mougeot exchange + higher-order radiative).
+    #[staticmethod]
+    const fn standard_dirac() -> Self {
+        Self {
+            inner: RustPhysicsConfig::standard_dirac(),
+        }
+    }
+
+    /// High-precision numerical Dirac preset (Fermi-2p + Molière screening + Löwdin exchange + higher-order radiative).
+    #[staticmethod]
+    const fn high_precision() -> Self {
+        Self {
+            inner: RustPhysicsConfig::high_precision(),
         }
     }
 
@@ -186,6 +203,63 @@ impl PyBranchResult {
     }
 }
 
+/// Computed observables for a single Electron Capture branch.
+#[pyclass(name = "EcBranchResult")]
+pub struct PyEcBranchResult {
+    inner: RustEcBranchOutput,
+}
+
+#[pymethods]
+impl PyEcBranchResult {
+    /// Available EC transition energy $Q_{EC}^* = Q_{EC} - E_{\text{level}}$ in keV.
+    #[getter]
+    const fn q_ec_star_kev(&self) -> f64 {
+        self.inner.q_ec_star_kev
+    }
+
+    /// Absolute EC branching intensity in percent.
+    #[getter]
+    const fn intensity_percent(&self) -> f64 {
+        self.inner.intensity_percent
+    }
+
+    /// Total $K$-shell capture probability $P_K$.
+    #[getter]
+    const fn p_k(&self) -> f64 {
+        self.inner.capture.p_k
+    }
+
+    /// Total $L$-shell capture probability $P_L$.
+    #[getter]
+    const fn p_l(&self) -> f64 {
+        self.inner.capture.p_l
+    }
+
+    /// Total $M$-shell capture probability $P_M$.
+    #[getter]
+    const fn p_m(&self) -> f64 {
+        self.inner.capture.p_m
+    }
+
+    /// Total $N$-shell and higher capture probability $P_{N+}$.
+    #[getter]
+    const fn p_n_plus(&self) -> f64 {
+        self.inner.capture.p_n_plus
+    }
+
+    /// Theoretical $EC / \beta^+$ ratio when $Q_{EC}^* > 2 m_e c^2$.
+    #[getter]
+    const fn ec_to_beta_plus_ratio(&self) -> Option<f64> {
+        self.inner.capture.ec_to_beta_plus_ratio
+    }
+
+    /// Computed $\log_{10}(f_{EC} t_{1/2})$ if half-life is available.
+    #[getter]
+    const fn log_ft(&self) -> Option<f64> {
+        self.inner.capture.log_ft
+    }
+}
+
 /// Intensity-weighted total decay spectrum and per-branch breakdown.
 #[pyclass(name = "DecayResult")]
 pub struct PyDecayResult {
@@ -230,7 +304,7 @@ impl PyDecayResult {
         self.inner.neutrino_mean_energy_kev
     }
 
-    /// Per-branch spectrum results.
+    /// Per-branch beta spectrum results.
     #[getter]
     fn branches(&self) -> Vec<PyBranchResult> {
         self.inner
@@ -238,6 +312,17 @@ impl PyDecayResult {
             .iter()
             .cloned()
             .map(|inner| PyBranchResult { inner })
+            .collect()
+    }
+
+    /// Per-branch Electron Capture results.
+    #[getter]
+    fn ec_branches(&self) -> Vec<PyEcBranchResult> {
+        self.inner
+            .ec_branches
+            .iter()
+            .cloned()
+            .map(|inner| PyEcBranchResult { inner })
             .collect()
     }
 }
@@ -282,6 +367,7 @@ fn _bspc(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyPhysicsConfig>()?;
     m.add_class::<PyDecayDataset>()?;
     m.add_class::<PyBranchResult>()?;
+    m.add_class::<PyEcBranchResult>()?;
     m.add_class::<PyDecayResult>()?;
     m.add_class::<PySpectrumEngine>()?;
     Ok(())

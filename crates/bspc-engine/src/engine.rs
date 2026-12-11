@@ -1,18 +1,27 @@
-//! High-level `SpectrumEngine` orchestrating ENSDF decay datasets, reference charge radii,
-//! branch summation, and parallel batch evaluation via `rayon`.
+//! High-level `SpectrumEngine` orchestrating ENSDF decay datasets and parallel batch evaluation.
+//!
+//! Coordinates reference charge radii, numerical radial Dirac wavefunctions, atomic exchange,
+//! Electron Capture, branch summation, and `rayon` batch execution.
 
 use std::sync::Arc;
 
+use bspc_atomic::{
+    FERMI_DIFFUSENESS_FM, Fermi2pNucleus, MoliereScreenedPotential, RadialPotential,
+    UniformSphereNucleus,
+};
 use bspc_ensdf::{DecayDataset, ReferenceTable, elton_rms_radius_fm};
 use bspc_physics::{
     AnalyticalFermiModel, AnalyticalModels, AnalyticalShapeModel, BetaTransitionInput,
-    BranchSpectrum, NoRadiative, NoScreening, RadiativeModel, RoseScreeningModel, ScreeningModel,
-    SirlinRadiativeModel, compute_beta_branch,
+    BranchSpectrum, DiracExchangeModel, EcBranchResult, EcTransitionInput, ExchangeModel,
+    ExchangeScheme, NoExchange, NoRadiative, NoScreening, RadiativeModel, RoseScreeningModel,
+    ScreeningModel, SirlinHigherOrderRadiativeModel, SirlinRadiativeModel,
+    TabulatedDiracFermiModel, TabulatedDiracShapeModel, compute_beta_branch, compute_ec_branch,
 };
-use bspc_types::{DecayMode, EnergyGrid, Nuclide, TransitionClass};
+use bspc_types::constants::kev_to_total_w;
+use bspc_types::{AtomicNumber, DecayMode, EnergyGrid, Nuclide, TransitionClass};
 use rayon::prelude::*;
 
-use crate::config::PhysicsConfig;
+use crate::config::{ExchangeKind, LeptonSolverKind, PhysicsConfig, RadiativeKind};
 use crate::error::EngineError;
 
 /// Computed result for an individual beta branch within a decay dataset.
@@ -32,7 +41,22 @@ pub struct BranchResult {
     pub spectrum: BranchSpectrum,
 }
 
-/// Intensity-weighted total decay spectrum and per-branch breakdown.
+/// Computed result for an individual Electron Capture branch within a decay dataset.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EcBranchOutput {
+    /// Transition forbiddenness classification.
+    pub transition_class: TransitionClass,
+    /// Daughter level excitation energy in keV.
+    pub daughter_level_kev: f64,
+    /// Available EC transition energy $Q_{EC}^* = Q_{EC} - E_{\text{level}}$ in keV.
+    pub q_ec_star_kev: f64,
+    /// Absolute EC branching intensity in percent.
+    pub intensity_percent: f64,
+    /// Computed relativistic shell capture probabilities and optional $EC/\beta^+$ ratio.
+    pub capture: EcBranchResult,
+}
+
+/// Intensity-weighted total decay spectrum and per-branch breakdown (beta and EC).
 #[derive(Debug, Clone, PartialEq)]
 pub struct DecayResult {
     /// Dataset identification string.
@@ -53,11 +77,30 @@ pub struct DecayResult {
     pub neutrino_mean_energy_kev: f64,
     /// Sum of absolute beta branching intensities in percent.
     pub total_beta_intensity_percent: f64,
-    /// Per-branch spectrum results.
+    /// Per-branch $\beta^\pm$ spectrum results.
     pub branches: Vec<BranchResult>,
+    /// Per-branch Electron Capture results.
+    pub ec_branches: Vec<EcBranchOutput>,
 }
 
-/// High-level, thread-safe (`Send + Sync`) beta-spectrum calculation engine.
+/// Build a screened atomic potential for `(z, r_uniform_fm, r_rms_fm)` matching the solver mode.
+fn build_atomic_potential(
+    solver: LeptonSolverKind,
+    z: AtomicNumber,
+    r_uniform_fm: f64,
+    r_rms_fm: f64,
+) -> Box<dyn RadialPotential> {
+    if solver == LeptonSolverKind::DiracFermi2p {
+        let nuc = Fermi2pNucleus::new(z, r_rms_fm, FERMI_DIFFUSENESS_FM)
+            .expect("valid positive r_rms_fm");
+        Box::new(MoliereScreenedPotential::new(nuc))
+    } else {
+        let nuc = UniformSphereNucleus::new(z, r_uniform_fm).expect("valid positive r_uniform_fm");
+        Box::new(MoliereScreenedPotential::new(nuc))
+    }
+}
+
+/// High-level, thread-safe (`Send + Sync`) beta-spectrum and EC calculation engine.
 #[derive(Debug, Clone)]
 pub struct SpectrumEngine {
     config: PhysicsConfig,
@@ -80,72 +123,182 @@ impl SpectrumEngine {
         self
     }
 
-    /// Resolve equivalent uniform nuclear radius $R = \sqrt{5/3}\,R_{\text{rms}}$ in fm and its source.
-    fn resolve_nuclear_radius(&self, daughter: Nuclide) -> (f64, String) {
+    /// Resolve `(r_uniform_fm, r_rms_fm, source)` for a nuclide.
+    fn resolve_nuclear_radius(&self, nuclide: Nuclide) -> (f64, f64, String) {
         let rms_to_uniform = (5.0_f64 / 3.0).sqrt();
         if let Some(tbl) = &self.reference_table
-            && let Some(entry) = tbl.get(daughter)
+            && let Some(entry) = tbl.get(nuclide)
             && let Some(r_rms) = entry.charge_radius_fm
         {
             return (
                 rms_to_uniform * r_rms,
+                r_rms,
                 "Angeli-Marinova (2013) experimental R_rms".to_string(),
             );
         }
-        let r_rms = elton_rms_radius_fm(daughter.a());
+        let r_rms = elton_rms_radius_fm(nuclide.a());
         (
             rms_to_uniform * r_rms,
+            r_rms,
             "Elton (1961) parameterization".to_string(),
         )
     }
 
-    /// Compute the total and per-branch beta spectrum for a parsed ENSDF `DecayDataset`.
+    /// Evaluate a single $\beta^\pm$ branch using either analytical or numerical Dirac models.
+    fn evaluate_beta_branch(
+        &self,
+        input: &BetaTransitionInput,
+        grid: &EnergyGrid,
+        parent_pot: Option<&dyn RadialPotential>,
+        daughter_pot: Option<&dyn RadialPotential>,
+        z_parent: AtomicNumber,
+    ) -> Result<BranchSpectrum, EngineError> {
+        let sirlin = SirlinRadiativeModel;
+        let sirlin_ho = SirlinHigherOrderRadiativeModel;
+        let no_rad = NoRadiative;
+        let radiative: &dyn RadiativeModel = match self.config.radiative {
+            RadiativeKind::None => &no_rad,
+            RadiativeKind::Sirlin => &sirlin,
+            RadiativeKind::SirlinHigherOrder => &sirlin_ho,
+        };
+
+        if self.config.lepton_solver == LeptonSolverKind::Analytical {
+            let fermi = AnalyticalFermiModel {
+                include_finite_size: self.config.finite_nuclear_size,
+            };
+            let rose = RoseScreeningModel;
+            let no_scr = NoScreening;
+            let screening: &dyn ScreeningModel = if self.config.atomic_screening {
+                &rose
+            } else {
+                &no_scr
+            };
+            let no_ex = NoExchange;
+            let shape = AnalyticalShapeModel;
+            let models = AnalyticalModels {
+                fermi: &fermi,
+                screening,
+                exchange: &no_ex,
+                radiative,
+                shape: &shape,
+            };
+            return Ok(compute_beta_branch(input, grid, &models)?);
+        }
+
+        let d_pot = daughter_pot.expect("Dirac mode builds daughter potential");
+        let p_pot = parent_pot.expect("Dirac mode builds parent potential");
+        let w0 = kev_to_total_w(input.endpoint_kev);
+        let label = match self.config.lepton_solver {
+            LeptonSolverKind::DiracFermi2p => "Dirac (Fermi-2p + Moliere)",
+            _ => "Dirac (Uniform-sphere + Moliere)",
+        };
+        let fermi = TabulatedDiracFermiModel::build(d_pot, input.mode, w0, 20, label)
+            .expect("validated beta branch");
+        let no_scr = NoScreening;
+        let shape =
+            TabulatedDiracShapeModel::build(d_pot, input.mode, input.transition_class, w0, 16)
+                .expect("validated beta branch");
+        let no_ex = NoExchange;
+        let dirac_ex = match self.config.atomic_exchange {
+            ExchangeKind::None => None,
+            ExchangeKind::Mougeot => Some(
+                DiracExchangeModel::build(
+                    p_pot,
+                    d_pot,
+                    z_parent,
+                    input.mode,
+                    w0,
+                    16,
+                    ExchangeScheme::MougeotOrthogonal,
+                )
+                .expect("validated beta branch"),
+            ),
+            ExchangeKind::Lowdin => Some(
+                DiracExchangeModel::build(
+                    p_pot,
+                    d_pot,
+                    z_parent,
+                    input.mode,
+                    w0,
+                    16,
+                    ExchangeScheme::LowdinNonOrthogonal,
+                )
+                .expect("validated beta branch"),
+            ),
+        };
+        let exchange: &dyn ExchangeModel = dirac_ex
+            .as_ref()
+            .map_or(&no_ex as &dyn ExchangeModel, |e| e);
+
+        let models = AnalyticalModels {
+            fermi: &fermi,
+            screening: &no_scr,
+            exchange,
+            radiative,
+            shape: &shape,
+        };
+        Ok(compute_beta_branch(input, grid, &models).expect("validated beta branch"))
+    }
+
+    /// Compute the total and per-branch beta & EC spectrum for a parsed ENSDF `DecayDataset`.
     pub fn compute_dataset(
         &self,
         dataset: &DecayDataset,
         grid: &EnergyGrid,
     ) -> Result<DecayResult, EngineError> {
-        let fermi = AnalyticalFermiModel {
-            include_finite_size: self.config.finite_nuclear_size,
-        };
-        let rose = RoseScreeningModel;
-        let no_scr = NoScreening;
-        let screening: &dyn ScreeningModel = if self.config.atomic_screening {
-            &rose
-        } else {
-            &no_scr
-        };
-        let sirlin = SirlinRadiativeModel;
-        let no_rad = NoRadiative;
-        let radiative: &dyn RadiativeModel = if self.config.radiative_correction {
-            &sirlin
-        } else {
-            &no_rad
-        };
-        let shape = AnalyticalShapeModel;
-
-        let models = AnalyticalModels {
-            fermi: &fermi,
-            screening,
-            radiative,
-            shape: &shape,
-        };
-
-        let (r_fm, r_source) = self.resolve_nuclear_radius(dataset.daughter);
+        let (r_fm, r_rms_fm, r_source) = self.resolve_nuclear_radius(dataset.daughter);
         let half_life_sec = dataset.parent.half_life_sec.map(|u| u.value);
+        let has_ec = dataset
+            .branches
+            .iter()
+            .any(|b| b.mode == DecayMode::ElectronCapture);
+        let need_potentials = self.config.lepton_solver != LeptonSolverKind::Analytical || has_ec;
+
+        let (parent_pot, daughter_pot) = if need_potentials {
+            (
+                Some(build_atomic_potential(
+                    self.config.lepton_solver,
+                    dataset.parent.nuclide.z(),
+                    r_fm,
+                    r_rms_fm,
+                )),
+                Some(build_atomic_potential(
+                    self.config.lepton_solver,
+                    dataset.daughter.z(),
+                    r_fm,
+                    r_rms_fm,
+                )),
+            )
+        } else {
+            (None, None)
+        };
 
         let mut branch_results = Vec::new();
+        let mut ec_branches = Vec::new();
+
         for b in &dataset.branches {
-            if b.mode == DecayMode::ElectronCapture {
-                continue;
-            }
-            let Some(ep) = b.endpoint_kev else {
-                continue;
-            };
             let intensity = b.intensity_percent.map_or(0.0, |u| u.value);
             if intensity <= 0.0 {
                 continue;
             }
+            if b.mode == DecayMode::ElectronCapture {
+                if let Some(ec_out) = evaluate_ec_branch(
+                    dataset,
+                    b,
+                    r_fm,
+                    half_life_sec,
+                    intensity,
+                    parent_pot.as_deref().expect("ec builds parent pot"),
+                    daughter_pot.as_deref().expect("ec builds daughter pot"),
+                )? {
+                    ec_branches.push(ec_out);
+                }
+                continue;
+            }
+
+            let Some(ep) = b.endpoint_kev else {
+                continue;
+            };
             let input = BetaTransitionInput {
                 z_daughter: dataset.daughter.z(),
                 mass_number: dataset.daughter.a(),
@@ -158,7 +311,13 @@ impl SpectrumEngine {
                 intensity_percent: Some(intensity),
                 include_recoil: self.config.nuclear_recoil,
             };
-            let spectrum = compute_beta_branch(&input, grid, &models)?;
+            let spectrum = self.evaluate_beta_branch(
+                &input,
+                grid,
+                parent_pot.as_deref(),
+                daughter_pot.as_deref(),
+                dataset.parent.nuclide.z(),
+            )?;
             branch_results.push(BranchResult {
                 mode: b.mode,
                 transition_class: b.transition_class,
@@ -169,26 +328,17 @@ impl SpectrumEngine {
             });
         }
 
-        if branch_results.is_empty() {
+        if branch_results.is_empty() && ec_branches.is_empty() {
             return Err(EngineError::NoBetaBranches(dataset.dsid.clone()));
         }
 
-        let total_intensity: f64 = branch_results.iter().map(|b| b.intensity_percent).sum();
-        let n_pts = grid.len();
-        let mut total_beta_pdf = vec![0.0; n_pts];
-        let mut total_neutrino_pdf = vec![0.0; n_pts];
-        let mut mean_energy_kev = 0.0;
-        let mut neutrino_mean_energy_kev = 0.0;
-
-        for br in &branch_results {
-            let weight = br.intensity_percent / total_intensity;
-            mean_energy_kev += weight * br.spectrum.mean_energy_kev;
-            neutrino_mean_energy_kev += weight * br.spectrum.neutrino_mean_energy_kev;
-            for i in 0..n_pts {
-                total_beta_pdf[i] += weight * br.spectrum.beta_pdf[i];
-                total_neutrino_pdf[i] += weight * br.spectrum.neutrino_pdf[i];
-            }
-        }
+        let (
+            total_intensity,
+            total_beta_pdf,
+            total_neutrino_pdf,
+            mean_energy_kev,
+            neutrino_mean_energy_kev,
+        ) = sum_beta_branches(&branch_results, grid.len());
 
         Ok(DecayResult {
             dsid: dataset.dsid.clone(),
@@ -201,6 +351,7 @@ impl SpectrumEngine {
             neutrino_mean_energy_kev,
             total_beta_intensity_percent: total_intensity,
             branches: branch_results,
+            ec_branches,
         })
     }
 
@@ -215,6 +366,74 @@ impl SpectrumEngine {
             .map(|ds| self.compute_dataset(ds, grid))
             .collect()
     }
+}
+
+/// Evaluate a single ENSDF Electron Capture branch if $Q_{EC}^* > 0$.
+fn evaluate_ec_branch(
+    dataset: &DecayDataset,
+    branch: &bspc_ensdf::DecayBranch,
+    r_fm: f64,
+    half_life_sec: Option<f64>,
+    intensity: f64,
+    parent_pot: &dyn RadialPotential,
+    daughter_pot: &dyn RadialPotential,
+) -> Result<Option<EcBranchOutput>, EngineError> {
+    let Some(q_val) = dataset.parent.q_value_kev else {
+        return Ok(None);
+    };
+    let q_star = q_val.value - branch.daughter_level_kev.value;
+    if q_star <= 0.0 {
+        return Ok(None);
+    }
+    let ec_in = EcTransitionInput {
+        z_parent: dataset.parent.nuclide.z(),
+        z_daughter: dataset.daughter.z(),
+        mass_number: dataset.daughter.a(),
+        transition_class: branch.transition_class,
+        q_ec_star_kev: q_star,
+        nuclear_radius_fm: r_fm,
+        half_life_sec,
+        intensity_percent: Some(intensity),
+    };
+    let capture = compute_ec_branch(&ec_in, parent_pot, daughter_pot)?;
+    Ok(Some(EcBranchOutput {
+        transition_class: branch.transition_class,
+        daughter_level_kev: branch.daughter_level_kev.value,
+        q_ec_star_kev: q_star,
+        intensity_percent: intensity,
+        capture,
+    }))
+}
+
+/// Intensity-weighted summation of per-branch $\beta^\pm$ and neutrino PDFs and mean energies.
+fn sum_beta_branches(
+    branch_results: &[BranchResult],
+    n_pts: usize,
+) -> (f64, Vec<f64>, Vec<f64>, f64, f64) {
+    let total_intensity: f64 = branch_results.iter().map(|b| b.intensity_percent).sum();
+    let mut total_beta_pdf = vec![0.0; n_pts];
+    let mut total_neutrino_pdf = vec![0.0; n_pts];
+    let mut mean_energy_kev = 0.0;
+    let mut neutrino_mean_energy_kev = 0.0;
+
+    if total_intensity > 0.0 {
+        for br in branch_results {
+            let weight = br.intensity_percent / total_intensity;
+            mean_energy_kev += weight * br.spectrum.mean_energy_kev;
+            neutrino_mean_energy_kev += weight * br.spectrum.neutrino_mean_energy_kev;
+            for i in 0..n_pts {
+                total_beta_pdf[i] += weight * br.spectrum.beta_pdf[i];
+                total_neutrino_pdf[i] += weight * br.spectrum.neutrino_pdf[i];
+            }
+        }
+    }
+    (
+        total_intensity,
+        total_beta_pdf,
+        total_neutrino_pdf,
+        mean_energy_kev,
+        neutrino_mean_energy_kev,
+    )
 }
 
 #[cfg(test)]
@@ -242,7 +461,7 @@ mod tests {
     );
 
     #[test]
-    fn computes_co60_multi_branch_and_batch_and_reference_radius() {
+    fn computes_co60_fe55_and_dirac_presets() {
         let co60 = parse_first_decay(CO60_ENSDF).expect("parse co60");
         let fe55 = parse_first_decay(FE55_ENSDF).expect("parse fe55");
         let grid = EnergyGrid::linear_kev(0.0, 1500.0, 301).expect("grid");
@@ -253,6 +472,7 @@ mod tests {
         let engine = SpectrumEngine::new(PhysicsConfig::analytical()).with_reference_table(tbl);
         let res = engine.compute_dataset(&co60, &grid).expect("co60");
         assert_eq!(res.branches.len(), 2);
+        assert_eq!(res.ec_branches.len(), 0);
         assert!(
             res.branches[0]
                 .spectrum
@@ -260,18 +480,37 @@ mod tests {
                 .nuclear_radius_source
                 .contains("Angeli-Marinova")
         );
-        // 60Co <E_beta> ~ 96 keV
         assert!((res.mean_energy_kev - 96.0).abs() < 3.0);
 
-        // Bare Fermi preset + batch evaluation (co60 succeeds, pure-EC fe55 returns NoBetaBranches)
+        // Bare Fermi preset + batch evaluation (co60 beta and pure-EC fe55 both succeed!)
         let bare_engine = SpectrumEngine::new(PhysicsConfig::bare_fermi());
-        let batch = bare_engine.compute_batch(&[co60, fe55], &grid);
+        let batch = bare_engine.compute_batch(&[co60.clone(), fe55], &grid);
         assert!(batch[0].is_ok());
-        assert!(matches!(batch[1], Err(EngineError::NoBetaBranches(_))));
+        let fe_res = batch[1].as_ref().expect("fe55 ec");
+        assert_eq!(fe_res.branches.len(), 0);
+        assert_eq!(fe_res.ec_branches.len(), 1);
+        assert!((fe_res.ec_branches[0].capture.p_k - 0.8804).abs() < 0.02);
+
+        // StandardDirac and HighPrecision presets on 60Co
+        let dirac_engine = SpectrumEngine::new(PhysicsConfig::standard_dirac());
+        let d_res = dirac_engine.compute_dataset(&co60, &grid).expect("dirac");
+        assert!((d_res.mean_energy_kev - 96.0).abs() < 3.0);
+
+        let hp_engine = SpectrumEngine::new(PhysicsConfig::high_precision());
+        let hp_res = hp_engine.compute_dataset(&co60, &grid).expect("hp");
+        assert!((hp_res.mean_energy_kev - 96.0).abs() < 3.0);
+
+        // Dirac with ExchangeKind::None
+        let mut no_ex_cfg = PhysicsConfig::standard_dirac();
+        no_ex_cfg.atomic_exchange = ExchangeKind::None;
+        let no_ex_res = SpectrumEngine::new(no_ex_cfg)
+            .compute_dataset(&co60, &grid)
+            .expect("no_ex");
+        assert!((no_ex_res.mean_energy_kev - 96.0).abs() < 3.0);
     }
 
     #[test]
-    fn skips_branches_without_endpoint_or_zero_intensity() {
+    fn skips_invalid_branches_and_propagates_errors() {
         let mut ds = parse_first_decay(CO60_ENSDF).expect("parse");
         ds.branches[0].endpoint_kev = None;
         ds.branches[1].intensity_percent = Some(bspc_types::Uncertain::exact(0.0));
@@ -286,6 +525,28 @@ mod tests {
         ds.branches[0].endpoint_kev = Some(bspc_types::Uncertain::exact(-5.0));
         assert!(matches!(
             engine.compute_dataset(&ds, &grid),
+            Err(EngineError::Physics(_))
+        ));
+
+        // EC branches with missing Q_EC or daughter_level >= Q_EC are skipped cleanly
+        let mut fe = parse_first_decay(FE55_ENSDF).expect("fe");
+        fe.parent.q_value_kev = None;
+        assert!(matches!(
+            engine.compute_dataset(&fe, &grid),
+            Err(EngineError::NoBetaBranches(_))
+        ));
+        fe.parent.q_value_kev = Some(bspc_types::Uncertain::exact(10.0));
+        fe.branches[0].daughter_level_kev = bspc_types::Uncertain::exact(20.0);
+        assert!(matches!(
+            engine.compute_dataset(&fe, &grid),
+            Err(EngineError::NoBetaBranches(_))
+        ));
+
+        // Positive Q_EC* below all atomic binding energies propagates PhysicsError
+        fe.branches[0].daughter_level_kev = bspc_types::Uncertain::exact(0.0);
+        fe.parent.q_value_kev = Some(bspc_types::Uncertain::exact(1.0e-5));
+        assert!(matches!(
+            engine.compute_dataset(&fe, &grid),
             Err(EngineError::Physics(_))
         ));
     }

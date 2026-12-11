@@ -66,3 +66,12 @@ pub trait ShapeFactorModel: Send + Sync {
     /// Human-readable description of the shape factor used.
     fn describe(&self, transition_class: TransitionClass) -> String;
 }
+
+/// Evaluates the atomic exchange correction factor $1 + \eta_T(W)$ for $\beta^-$ decay.
+pub trait ExchangeModel: Send + Sync {
+    /// Evaluate $1 + \eta_T(W)$ at total energy $W > 1$.
+    fn evaluate(&self, w: f64) -> f64;
+
+    /// Human-readable model name for provenance tracking.
+    fn name(&self) -> &'static str;
+}
