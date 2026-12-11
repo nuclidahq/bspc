@@ -50,8 +50,8 @@ pub fn dirac_coulomb_phase(w: f64, kappa: i32, zeta: f64) -> Result<f64, MathErr
     let eta = zeta / p;
     let gamma = gamma_sq.sqrt();
 
-    // exp(2 i delta_c) = -(kappa - i * eta) / (gamma + i * y) * Gamma(gamma + 1 - i y) / Gamma(gamma + 1 + i y)
-    let arg_gamma = ln_gamma_complex(Complex64::new(gamma + 1.0, -y)).im;
+    // Rose (1961) Eq. (5.51): delta_c = arg Gamma(gamma - i y) + 0.5 * arg(-(kappa - i eta) / (gamma + i y))
+    let arg_gamma = ln_gamma_complex(Complex64::new(gamma, -y)).im;
     let factor = Complex64::new(-f64::from(kappa), eta) / Complex64::new(gamma, y);
     Ok(arg_gamma + 0.5 * factor.arg())
 }
