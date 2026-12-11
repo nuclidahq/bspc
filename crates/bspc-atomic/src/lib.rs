@@ -1,4 +1,24 @@
-//! Nuclear charge distributions, self-consistent DHFS/DHF atomic potentials, radial Dirac solver, and atomic exchange.
+//! Nuclear charge distributions, self-consistent relativistic DHFS atomic potentials,
+//! and numerical radial Dirac solvers (continuum & bound states).
+
+pub mod atomic_potential;
+pub mod dirac;
+pub mod error;
+pub mod nuclear_potential;
+
+pub use atomic_potential::{
+    BareNuclearPotential, DhfsPotential, MoliereScreenedPotential, SubshellOccupation,
+    electronic_configuration,
+};
+pub use dirac::{
+    BoundWavefunction, ContinuumWavefunction, RadialPotential, orbital_l_from_kappa,
+    solve_bound_dirac, solve_continuum_dirac, sommerfeld_dirac_energy,
+};
+pub use error::AtomicError;
+pub use nuclear_potential::{
+    FERMI_DIFFUSENESS_FM, Fermi2pNucleus, NuclearChargeModel, PointCoulombNucleus,
+    UniformSphereNucleus,
+};
 
 /// Package version string for `bspc-atomic`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
