@@ -3,7 +3,7 @@
 Downloads and checksums:
 1. IAEA LiveChart ground states (AME2020 + NUBASE2020 + Angeli-Marinova 2013 RMS radii).
 2. DDEP ENSDF files from LNHB (https://www.lnhb.fr/nuclides/{Sym}-{A}.txt).
-3. IAEA LiveChart BetaShape-2.2 binned beta/neutrino spectra (`bin_beta`) and
+3. IAEA LiveChart evaluated binned beta/neutrino spectra (`bin_beta`) and
    branch observables (`decay_rads`) for the Golden Nuclide Matrix.
 """
 
@@ -163,7 +163,7 @@ def harvest(output_dir: Path) -> dict[str, Any]:
                     "bytes": len(raw),
                 }
 
-            # 2b. IAEA LiveChart decay_rads + bin_beta (BetaShape 2.2)
+            # 2b. IAEA LiveChart decay_rads + bin_beta
             lc_payload: dict[str, Any] = {
                 "nuclide": nuc.lnhb_name,
                 "iaea_id": nuc.iaea_id,
@@ -211,7 +211,7 @@ def main() -> None:
     gs_rows = manifest["files"].get("ground_states_ame_am2013.csv", {}).get("rows", 0)
     print(
         f"Harvested {len(manifest['nuclides'])} nuclides: "
-        f"{ensdf_count} LNHB ENSDF files, {spec_count} BetaShape binned spectra, "
+        f"{ensdf_count} LNHB ENSDF files, {spec_count} LiveChart binned spectra, "
         f"ground states rows={gs_rows}"
     )
 
