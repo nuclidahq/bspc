@@ -3,7 +3,7 @@
 
 use std::f64::consts::PI;
 
-use bspc_math::{gamma_mod_sq, ln_factorial, ln_gamma_real};
+use bspc_math::{ln_factorial, ln_gamma_mod_sq, ln_gamma_real};
 use bspc_types::constants::FINE_STRUCTURE_ALPHA;
 use bspc_types::{AtomicNumber, DecayMode};
 
@@ -33,7 +33,7 @@ pub fn generalized_fermi_f(z_signed: f64, nuclear_radius_nat: f64, w: f64, k: u3
     let ln_pref = 2.0 * (ln_factorial(2 * k) - ln_factorial(k - 1));
     let ln_pr = 2.0 * (gamma_k - kf) * (2.0 * p * nuclear_radius_nat).ln();
     let ln_g_denom = 2.0 * ln_gamma_real(2.0 * gamma_k + 1.0).expect("2*gamma_k + 1 > 0");
-    let ln_g_num = gamma_mod_sq(gamma_k, y).ln();
+    let ln_g_num = ln_gamma_mod_sq(gamma_k, y);
 
     (ln_pref + ln_pr + PI * y + ln_g_num - ln_g_denom).exp()
 }
@@ -131,5 +131,13 @@ mod tests {
         // Finite size L0 introduces a small O(1%) correction relative to point-nucleus F0
         assert!((f_bm / f_bm_pt - 1.0).abs() < 0.05);
         assert!((f_bm - f_bm_pt).abs() > 1e-4);
+
+        // High-Z, ultra-low energy (Z=95, E=1 eV => y ~ 350): log-space avoids Gamma underflow
+        let w_1ev = bspc_types::constants::kev_to_total_w(1.0e-3);
+        let f_extreme = point_fermi_f0(95.0, fm_to_natural(7.0), w_1ev);
+        assert!(
+            f_extreme.is_finite() && f_extreme > 1.0e3,
+            "f_extreme={f_extreme}"
+        );
     }
 }

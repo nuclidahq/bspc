@@ -88,24 +88,36 @@ fn resolve_transition_class(
     TransitionClass::Allowed
 }
 
-/// Compute `q - level_e - offset` with quadrature uncertainty propagation.
+/// Compute `q + parent_level_e - daughter_level_e - offset` with quadrature uncertainty propagation.
 fn compute_endpoint(
     q_kev: Option<Uncertain>,
-    level_kev: Uncertain,
+    parent_level_kev: Uncertain,
+    daughter_level_kev: Uncertain,
     offset_kev: f64,
 ) -> Option<Uncertain> {
     let q = q_kev?;
-    let val = q.value - level_kev.value - offset_kev;
+    let val = q.value + parent_level_kev.value - daughter_level_kev.value - offset_kev;
     if val <= 0.0 {
         return None;
     }
-    let unc = match (q.sigma(), level_kev.sigma()) {
-        (Some(uq), Some(ul)) => Some(uq.hypot(ul)),
-        (Some(uq), None) => Some(uq),
-        (None, Some(ul)) => Some(ul),
-        (None, None) => None,
-    };
-    Some(unc.map_or_else(|| Uncertain::exact(val), |u| Uncertain::symmetric(val, u)))
+    let mut sum_sq = 0.0;
+    let mut has_unc = false;
+    for s in [
+        q.sigma(),
+        parent_level_kev.sigma(),
+        daughter_level_kev.sigma(),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        sum_sq += s * s;
+        has_unc = true;
+    }
+    Some(if has_unc {
+        Uncertain::symmetric(val, sum_sq.sqrt())
+    } else {
+        Uncertain::exact(val)
+    })
 }
 
 /// Parse one or more ENSDF decay datasets from an ASCII ENSDF text buffer.
@@ -186,10 +198,20 @@ fn parse_ec_records(
     let un_flag = parse_un_flag(line);
 
     if ib_plus.is_some() {
+        let bp_ep = e_ec.and_then(|e| {
+            let val = e.value - 2.0 * ELECTRON_MASS_KEV;
+            if val <= 0.0 {
+                return None;
+            }
+            Some(
+                e.sigma()
+                    .map_or_else(|| Uncertain::exact(val), |s| Uncertain::symmetric(val, s)),
+            )
+        });
         out.push(RawBranch {
             mode: DecayMode::BetaPlus,
             level: lvl.clone(),
-            explicit_endpoint: e_ec,
+            explicit_endpoint: bp_ep,
             intensity: ib_plus,
             log_ft,
             un_flag: un_flag.clone(),
@@ -199,7 +221,7 @@ fn parse_ec_records(
         out.push(RawBranch {
             mode: DecayMode::ElectronCapture,
             level: lvl,
-            explicit_endpoint: None,
+            explicit_endpoint: e_ec,
             intensity: ie_ec,
             log_ft,
             un_flag,
@@ -230,12 +252,17 @@ fn resolve_branches(
                 DecayMode::BetaPlus => 2.0 * ELECTRON_MASS_KEV,
                 DecayMode::BetaMinus | DecayMode::ElectronCapture => 0.0,
             };
-            let computed = compute_endpoint(parent_rec.q_value_kev, rb.level.energy_kev, offset);
+            let computed = compute_endpoint(
+                parent_rec.q_value_kev,
+                parent_rec.level_energy_kev,
+                rb.level.energy_kev,
+                offset,
+            );
             if computed.is_some() {
                 diagnostics.push(Diagnostic {
                     level: DiagnosticLevel::Info,
                     code: "ENDPOINT_FROM_Q".to_string(),
-                    message: "endpoint computed from Q_value - E_level".to_string(),
+                    message: "endpoint computed from Q_value + E_parent - E_level".to_string(),
                 });
             }
             computed
@@ -434,10 +461,13 @@ mod tests {
         // Short line col() clamping
         assert_eq!(col("ABC", 10, 20), "");
         // Missing Q-value endpoint returns None
-        assert!(compute_endpoint(None, Uncertain::exact(0.0), 0.0).is_none());
+        assert!(
+            compute_endpoint(None, Uncertain::exact(0.0), Uncertain::exact(0.0), 0.0).is_none()
+        );
         // Q with unc, level without unc
         let ep_q = compute_endpoint(
             Some(Uncertain::symmetric(500.0, 2.0)),
+            Uncertain::exact(0.0),
             Uncertain::exact(100.0),
             0.0,
         )
@@ -469,16 +499,6 @@ mod tests {
         let ds = parse_ensdf(edge_ok).expect("valid edge cases");
         assert_eq!(ds.len(), 1);
         assert_eq!(ds[0].branches.len(), 3);
-
-        let rec = |nucid: &str, rtype: char, fields: &[(usize, &str)]| -> String {
-            let mut buf = vec![b' '; 80];
-            buf[..nucid.len()].copy_from_slice(nucid.as_bytes());
-            buf[7] = rtype as u8;
-            for &(start, val) in fields {
-                buf[start..start + val.len()].copy_from_slice(val.as_bytes());
-            }
-            String::from_utf8(buf).expect("ascii")
-        };
 
         // Error propagation across every record parser
         let bad_cases = [
@@ -537,5 +557,72 @@ mod tests {
             assert!(parse_ensdf(bad).is_err(), "expected error for: {bad:?}");
         }
         assert!(parse_first_decay("BADID   EOF").is_err());
+    }
+
+    fn rec(nucid: &str, rtype: char, fields: &[(usize, &str)]) -> String {
+        let mut buf = vec![b' '; 80];
+        buf[..nucid.len()].copy_from_slice(nucid.as_bytes());
+        buf[7] = rtype as u8;
+        for &(start, val) in fields {
+            buf[start..start + val.len()].copy_from_slice(val.as_bytes());
+        }
+        String::from_utf8(buf).expect("ascii")
+    }
+
+    #[test]
+    fn handles_isomeric_parent_and_explicit_ec_energy() {
+        // Isomeric parent with E_p = 100 keV, Q = 1500 keV, daughter level = 200 keV => E0 = 1400 keV
+        let iso_ensdf = format!(
+            " 60NI    60CO IT/B- DECAY\n{}\n{}\n{}\n{}\n",
+            rec(
+                " 60CO",
+                'P',
+                &[
+                    (9, "100.0"),
+                    (19, "5"),
+                    (21, "2+"),
+                    (64, "1500.0"),
+                    (74, "10"),
+                ]
+            ),
+            rec(" 60NI", 'N', &[(31, "1.0"), (41, "1.0")]),
+            rec(" 60NI", 'L', &[(9, "200.0"), (21, "2+")]),
+            rec(" 60NI", 'B', &[(21, "100.0")]),
+        );
+        let ds = parse_first_decay(&iso_ensdf).expect("isomer");
+        let ep = ds.branches[0].endpoint_kev.expect("ep");
+        assert!((ep.value - 1400.0).abs() < 1e-6);
+        assert!(ep.sigma().is_some());
+
+        // Explicit E-record energy E_ec = 1522.0 keV => BetaPlus E0 = 1522 - 1021.998 = 500.002 keV, EC Q* = 1522.0
+        let ec_ensdf = format!(
+            " 22NE    22NA EC DECAY\n{}\n{}\n{}\n{}\n{}\n{}\n",
+            rec(" 22NA", 'P', &[(9, "0.0"), (21, "3+"), (64, "2843.0")]),
+            rec(" 22NE", 'N', &[(31, "1.0"), (41, "1.0")]),
+            rec(" 22NE", 'L', &[(9, "1274.5"), (21, "2+")]),
+            rec(
+                " 22NE",
+                'E',
+                &[(9, "1522.0"), (19, "2"), (21, "90.0"), (31, "10.0")]
+            ),
+            rec(" 22NE", 'E', &[(9, "1522.0"), (21, "1.0")]),
+            rec(" 22NE", 'E', &[(9, "500.0"), (21, "1.0"), (31, "1.0")]),
+        );
+        let ds_ec = parse_first_decay(&ec_ensdf).expect("ec");
+        let bp = ds_ec
+            .branches
+            .iter()
+            .find(|b| b.mode == DecayMode::BetaPlus)
+            .expect("bp");
+        assert!(
+            (bp.endpoint_kev.expect("bp ep").value - (1522.0 - 2.0 * ELECTRON_MASS_KEV)).abs()
+                < 1e-4
+        );
+        let ec = ds_ec
+            .branches
+            .iter()
+            .find(|b| b.mode == DecayMode::ElectronCapture)
+            .expect("ec");
+        assert!((ec.endpoint_kev.expect("ec q").value - 1522.0).abs() < 1e-4);
     }
 }

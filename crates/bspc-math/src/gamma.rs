@@ -82,13 +82,21 @@ pub fn ln_gamma_real(x: f64) -> Result<f64, MathError> {
     Ok(ln_gamma_complex(Complex64::new(x, 0.0)).re)
 }
 
+/// Compute $\ln |\Gamma(a + i b)|^2 = 2 \operatorname{Re} \ln \Gamma(a + i b)$ directly in log-space.
+///
+/// Avoids floating-point underflow at large $|b|$ (e.g., high-$Z$, low-energy $\beta$ decay)
+/// where $|\Gamma(\gamma + i y)|^2 \sim e^{-\pi |y|}$ would otherwise underflow before multiplying $e^{\pi y}$.
+#[inline]
+pub fn ln_gamma_mod_sq(a: f64, b: f64) -> f64 {
+    2.0 * ln_gamma_complex(Complex64::new(a, b)).re
+}
+
 /// Compute $|\Gamma(a + i b)|^2$ directly via $\exp(2 \operatorname{Re} \ln \Gamma(a + i b))$.
 ///
 /// Used directly in the relativistic Fermi function $F_0(Z, W) \propto |\Gamma(\gamma + i y)|^2$.
 #[inline]
 pub fn gamma_mod_sq(a: f64, b: f64) -> f64 {
-    let lg = ln_gamma_complex(Complex64::new(a, b));
-    (2.0 * lg.re).exp()
+    ln_gamma_mod_sq(a, b).exp()
 }
 
 /// Compute $\ln(n!)$ for any non-negative integer $n$.

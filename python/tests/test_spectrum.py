@@ -63,6 +63,10 @@ def test_dirac_presets_and_electron_capture() -> None:
     h3_res = hp_engine.compute(h3, grid_h3)
     assert abs(h3_res.mean_energy_kev - 5.682) < 0.15
 
+    dhfs_engine = bspc.SpectrumEngine(bspc.PhysicsConfig.dhfs())
+    h3_dhfs = dhfs_engine.compute(h3, grid_h3)
+    assert abs(h3_dhfs.mean_energy_kev - 5.682) < 0.15
+
     fe55 = bspc.DecayDataset.from_ensdf_file(str(GOLDEN_DIR / "ensdf" / "Fe-55.ens"))[0]
     fe_res = dirac_engine.compute(fe55, grid_ni)
     assert len(fe_res.ec_branches) >= 1

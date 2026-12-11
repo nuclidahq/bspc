@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use bspc_atomic::{
-    FERMI_DIFFUSENESS_FM, Fermi2pNucleus, MoliereScreenedPotential, RadialPotential,
+    DhfsPotential, FERMI_DIFFUSENESS_FM, Fermi2pNucleus, MoliereScreenedPotential, RadialPotential,
     UniformSphereNucleus,
 };
 use bspc_ensdf::{DecayDataset, ReferenceTable, elton_rms_radius_fm};
@@ -90,13 +90,23 @@ fn build_atomic_potential(
     r_uniform_fm: f64,
     r_rms_fm: f64,
 ) -> Box<dyn RadialPotential> {
-    if solver == LeptonSolverKind::DiracFermi2p {
-        let nuc = Fermi2pNucleus::new(z, r_rms_fm, FERMI_DIFFUSENESS_FM)
-            .expect("valid positive r_rms_fm");
-        Box::new(MoliereScreenedPotential::new(nuc))
-    } else {
-        let nuc = UniformSphereNucleus::new(z, r_uniform_fm).expect("valid positive r_uniform_fm");
-        Box::new(MoliereScreenedPotential::new(nuc))
+    match solver {
+        LeptonSolverKind::DiracFermi2p => {
+            let nuc = Fermi2pNucleus::new(z, r_rms_fm, FERMI_DIFFUSENESS_FM)
+                .expect("valid positive r_rms_fm");
+            Box::new(MoliereScreenedPotential::new(nuc))
+        }
+        LeptonSolverKind::DiracDhfs => {
+            let nuc =
+                UniformSphereNucleus::new(z, r_uniform_fm).expect("valid positive r_uniform_fm");
+            let dhfs = DhfsPotential::solve_scf(nuc, 60, 1.0e-4).expect("DHFS SCF converges");
+            Box::new(dhfs)
+        }
+        LeptonSolverKind::Analytical | LeptonSolverKind::DiracMoliere => {
+            let nuc =
+                UniformSphereNucleus::new(z, r_uniform_fm).expect("valid positive r_uniform_fm");
+            Box::new(MoliereScreenedPotential::new(nuc))
+        }
     }
 }
 
@@ -190,6 +200,7 @@ impl SpectrumEngine {
         let w0 = kev_to_total_w(input.endpoint_kev);
         let label = match self.config.lepton_solver {
             LeptonSolverKind::DiracFermi2p => "Dirac (Fermi-2p + Moliere)",
+            LeptonSolverKind::DiracDhfs => "Dirac (Uniform-sphere + DHFS SCF)",
             _ => "Dirac (Uniform-sphere + Moliere)",
         };
         let fermi = TabulatedDiracFermiModel::build(d_pot, input.mode, w0, 20, label)
@@ -381,7 +392,8 @@ fn evaluate_ec_branch(
     let Some(q_val) = dataset.parent.q_value_kev else {
         return Ok(None);
     };
-    let q_star = q_val.value - branch.daughter_level_kev.value;
+    let q_star =
+        q_val.value + dataset.parent.level_energy_kev.value - branch.daughter_level_kev.value;
     if q_star <= 0.0 {
         return Ok(None);
     }
@@ -507,6 +519,21 @@ mod tests {
             .compute_dataset(&co60, &grid)
             .expect("no_ex");
         assert!((no_ex_res.mean_energy_kev - 96.0).abs() < 3.0);
+
+        // Self-consistent DHFS SCF preset on Tritium (3H -> 3He, <E_beta> ~ 5.68 keV)
+        let h3_ensdf = concat!(
+            "  3HE     3H B- DECAY (12.32 Y)                                                 \n",
+            "  3H   P 0.0         1/2+              12.32 Y   2              18.591    1     \n",
+            "  3HE  N 1.0         1.0       1         1.0                                    \n",
+            "  3HE  L 0           1/2+               STABLE                                  \n",
+            "  3HE  B 18.591    1 100                 3.05                                   \n",
+        );
+        let h3 = parse_first_decay(h3_ensdf).expect("h3");
+        let h3_grid = EnergyGrid::linear_kev(0.0, 19.0, 50).expect("h3 grid");
+        let dhfs_res = SpectrumEngine::new(PhysicsConfig::dhfs())
+            .compute_dataset(&h3, &h3_grid)
+            .expect("dhfs h3");
+        assert!((dhfs_res.mean_energy_kev - 5.682).abs() < 0.2);
     }
 
     #[test]

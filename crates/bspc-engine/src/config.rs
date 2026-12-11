@@ -9,6 +9,8 @@ pub enum LeptonSolverKind {
     DiracMoliere,
     /// Numerical radial Dirac solver with 2-parameter Fermi nucleus and Molière screening.
     DiracFermi2p,
+    /// Numerical radial Dirac solver with self-consistent relativistic DHFS atomic potential.
+    DiracDhfs,
 }
 
 /// Atomic exchange correction scheme for $\beta^-$ decay.
@@ -89,6 +91,19 @@ impl PhysicsConfig {
         }
     }
 
+    /// Self-consistent relativistic DHFS preset: DHFS atomic potential, Löwdin non-orthogonal
+    /// atomic exchange, higher-order radiative corrections, and nuclear recoil.
+    pub const fn dhfs() -> Self {
+        Self {
+            lepton_solver: LeptonSolverKind::DiracDhfs,
+            finite_nuclear_size: true,
+            atomic_screening: true,
+            atomic_exchange: ExchangeKind::Lowdin,
+            radiative: RadiativeKind::SirlinHigherOrder,
+            nuclear_recoil: true,
+        }
+    }
+
     /// Bare point-nucleus Fermi preset (no finite size, screening, exchange, radiative, or recoil).
     pub const fn bare_fermi() -> Self {
         Self {
@@ -131,6 +146,10 @@ mod tests {
         let hp = PhysicsConfig::high_precision();
         assert_eq!(hp.lepton_solver, LeptonSolverKind::DiracFermi2p);
         assert_eq!(hp.atomic_exchange, ExchangeKind::Lowdin);
+
+        let dhfs = PhysicsConfig::dhfs();
+        assert_eq!(dhfs.lepton_solver, LeptonSolverKind::DiracDhfs);
+        assert_eq!(dhfs.atomic_exchange, ExchangeKind::Lowdin);
 
         let bare = PhysicsConfig::bare_fermi();
         assert!(!bare.finite_nuclear_size);

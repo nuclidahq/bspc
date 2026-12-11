@@ -90,6 +90,14 @@ impl PyPhysicsConfig {
         }
     }
 
+    /// Self-consistent relativistic DHFS preset (DHFS SCF + Löwdin exchange + higher-order radiative).
+    #[staticmethod]
+    const fn dhfs() -> Self {
+        Self {
+            inner: RustPhysicsConfig::dhfs(),
+        }
+    }
+
     /// Bare point-nucleus Fermi preset.
     #[staticmethod]
     const fn bare_fermi() -> Self {

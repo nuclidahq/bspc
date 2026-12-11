@@ -37,7 +37,7 @@ fn brent_root_dyn(
     if fb == 0.0 {
         return Ok(b);
     }
-    if fa * fb > 0.0 {
+    if !fa.is_finite() || !fb.is_finite() || fa * fb > 0.0 {
         return Err(MathError::InvalidDomain(format!(
             "root is not bracketed: f({a})={fa:.3e}, f({b})={fb:.3e}"
         )));
@@ -121,11 +121,22 @@ mod tests {
 
     #[test]
     fn brent_root_converges_and_handles_edge_cases() {
-        // Invalid arguments & unbracketed root
+        // Invalid arguments, non-finite evaluations & unbracketed root
         assert!(brent_root(&f64::sin, f64::NAN, 1.0, 1e-12, 100).is_err());
         assert!(brent_root(&f64::sin, 0.0, 1.0, 0.0, 100).is_err());
         assert!(brent_root(&f64::sin, 0.0, 1.0, 1e-12, 0).is_err());
         assert!(brent_root(&|x| x * x + 1.0, -1.0, 1.0, 1e-12, 100).is_err());
+        assert!(brent_root(&|_| f64::NAN, 0.0, 1.0, 1e-12, 100).is_err());
+        assert!(
+            brent_root(
+                &|x| if x > 0.5 { f64::NAN } else { -1.0 },
+                0.0,
+                1.0,
+                1e-12,
+                100
+            )
+            .is_err()
+        );
 
         // Exact endpoints
         assert!(

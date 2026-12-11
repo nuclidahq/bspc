@@ -11,7 +11,7 @@ pub mod wigner;
 
 pub use coulomb::{DiracCoulombPair, dirac_coulomb_asymptotic, dirac_coulomb_phase};
 pub use error::MathError;
-pub use gamma::{gamma_mod_sq, ln_factorial, ln_gamma_complex, ln_gamma_real};
+pub use gamma::{gamma_mod_sq, ln_factorial, ln_gamma_complex, ln_gamma_mod_sq, ln_gamma_real};
 pub use quadrature::{gauss_legendre_16, integrate_adaptive, integrate_gl, integrate_trapezoid};
 pub use root::brent_root;
 pub use spline::CubicSpline;
