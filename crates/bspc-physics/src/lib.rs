@@ -27,7 +27,9 @@ pub use fermi::{
 pub use numerical_dirac::{
     TabulatedDiracFermiModel, TabulatedDiracShapeModel, numerical_fl_k, numerical_lambda_k,
 };
-pub use shape::{AnalyticalShapeModel, analytical_lambda_k, unique_forbidden_shape};
+pub use shape::{
+    AnalyticalShapeModel, CustomNuclearShapeModel, analytical_lambda_k, unique_forbidden_shape,
+};
 pub use spectrum::{AnalyticalModels, BetaTransitionInput, BranchSpectrum, compute_beta_branch};
 pub use traits::{
     ExchangeModel, FermiFunctionModel, RadiativeModel, ScreeningModel, ShapeFactorModel,

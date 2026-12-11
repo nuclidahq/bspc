@@ -2,6 +2,7 @@
 //! and $\xi$-approximation non-unique forbidden beta transitions.
 
 use bspc_math::ln_factorial;
+use bspc_nuclear::ShapeFactorEntry;
 use bspc_types::TransitionClass;
 
 use crate::fermi::{generalized_fermi_f, point_fermi_f0, signed_z};
@@ -79,6 +80,34 @@ impl ShapeFactorModel for AnalyticalShapeModel {
     }
 }
 
+/// Nuclear shape-factor model backed by an experimental or microscopic `ShapeFactorEntry`.
+#[derive(Debug, Clone)]
+pub struct CustomNuclearShapeModel {
+    entry: ShapeFactorEntry,
+}
+
+impl CustomNuclearShapeModel {
+    /// Wrap a curated experimental or many-body `ShapeFactorEntry`.
+    pub const fn new(entry: ShapeFactorEntry) -> Self {
+        Self { entry }
+    }
+}
+
+impl ShapeFactorModel for CustomNuclearShapeModel {
+    fn evaluate(&self, ctx: &TransitionContext, w: f64) -> f64 {
+        let zs = signed_z(ctx.z_daughter, ctx.mode);
+        let lam2 = analytical_lambda_k(zs, ctx.nuclear_radius_nat, w, 2);
+        let lam3 = analytical_lambda_k(zs, ctx.nuclear_radius_nat, w, 3);
+        self.entry
+            .param
+            .evaluate(zs, ctx.nuclear_radius_nat, w, ctx.w0, lam2, lam3)
+    }
+
+    fn describe(&self, _transition_class: TransitionClass) -> String {
+        self.entry.reference.clone()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use bspc_types::constants::fm_to_natural;
@@ -132,5 +161,19 @@ mod tests {
                 .describe(ctx.transition_class)
                 .contains("Xi-approximation")
         );
+
+        let custom = CustomNuclearShapeModel::new(ShapeFactorEntry {
+            parent_z: 83,
+            parent_a: 210,
+            daughter_level_kev: 0.0,
+            reference: "Daniel (1968)".to_string(),
+            param: bspc_nuclear::ShapeFactorParam::Polynomial {
+                a: -0.453,
+                b: 0.0,
+                c: 0.056,
+            },
+        });
+        assert!(custom.evaluate(&ctx, 1.5) > 0.0);
+        assert_eq!(custom.describe(ctx.transition_class), "Daniel (1968)");
     }
 }

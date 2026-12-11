@@ -6,7 +6,8 @@ use std::sync::Arc;
 use bspc_engine::{
     BranchResult as RustBranchResult, DecayResult as RustDecayResult,
     EcBranchOutput as RustEcBranchOutput, PhysicsConfig as RustPhysicsConfig,
-    SpectrumEngine as RustSpectrumEngine,
+    SpectrumEngine as RustSpectrumEngine, UncertaintyResult as RustUncertaintyResult,
+    propagate_uncertainty_linear, propagate_uncertainty_mc,
 };
 use bspc_ensdf::{
     DecayDataset as RustDecayDataset, ReferenceTable as RustReferenceTable, parse_ensdf,
@@ -335,6 +336,59 @@ impl PyDecayResult {
     }
 }
 
+/// Propagated 1-sigma uncertainties for a decay spectrum calculation.
+#[pyclass(name = "UncertaintyResult")]
+pub struct PyUncertaintyResult {
+    inner: RustUncertaintyResult,
+}
+
+#[pymethods]
+impl PyUncertaintyResult {
+    /// Nominal decay spectrum result.
+    #[getter]
+    fn nominal(&self) -> PyDecayResult {
+        PyDecayResult {
+            inner: self.inner.nominal.clone(),
+        }
+    }
+
+    /// Mean beta kinetic energy in keV.
+    #[getter]
+    const fn mean_energy_kev(&self) -> f64 {
+        self.inner.mean_energy_kev.value
+    }
+
+    /// Propagated 1-sigma uncertainty on mean beta kinetic energy in keV.
+    #[getter]
+    fn mean_energy_sigma_kev(&self) -> f64 {
+        self.inner.mean_energy_kev.sigma().unwrap_or(0.0)
+    }
+
+    /// Propagated 1-sigma uncertainty on mean neutrino energy in keV.
+    #[getter]
+    fn neutrino_mean_energy_sigma_kev(&self) -> f64 {
+        self.inner.neutrino_mean_energy_kev.sigma().unwrap_or(0.0)
+    }
+
+    /// Per-bin 1-sigma uncertainty band on `total_beta_pdf` as a 1D NumPy `float64` array.
+    #[getter]
+    fn total_beta_pdf_1sigma<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<f64>> {
+        self.inner.total_beta_pdf_1sigma.to_pyarray(py)
+    }
+
+    /// Propagation method (`"linear"` or `"monte_carlo"`).
+    #[getter]
+    fn method(&self) -> &str {
+        &self.inner.method
+    }
+
+    /// Number of Monte Carlo samples (`0` for linear sensitivity propagation).
+    #[getter]
+    const fn samples(&self) -> usize {
+        self.inner.samples
+    }
+}
+
 /// High-level beta-spectrum calculation engine.
 #[pyclass(name = "SpectrumEngine")]
 pub struct PySpectrumEngine {
@@ -365,6 +419,24 @@ impl PySpectrumEngine {
             .map(|inner| PyDecayResult { inner })
             .map_err(|e| PyValueError::new_err(e.to_string()))
     }
+
+    /// Compute spectrum with linear (`n_samples == 0`) or seeded Monte Carlo (`n_samples > 0`) uncertainty propagation.
+    #[pyo3(signature = (dataset, grid, n_samples=0, seed=42))]
+    fn compute_with_uncertainty(
+        &self,
+        dataset: &PyDecayDataset,
+        grid: &PyEnergyGrid,
+        n_samples: usize,
+        seed: u64,
+    ) -> PyResult<PyUncertaintyResult> {
+        let res = if n_samples == 0 {
+            propagate_uncertainty_linear(&self.inner, &dataset.inner, &grid.inner)
+        } else {
+            propagate_uncertainty_mc(&self.inner, &dataset.inner, &grid.inner, n_samples, seed)
+        };
+        res.map(|inner| PyUncertaintyResult { inner })
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
 }
 
 /// Python extension module `bspc._bspc`.
@@ -377,6 +449,7 @@ fn _bspc(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyBranchResult>()?;
     m.add_class::<PyEcBranchResult>()?;
     m.add_class::<PyDecayResult>()?;
+    m.add_class::<PyUncertaintyResult>()?;
     m.add_class::<PySpectrumEngine>()?;
     Ok(())
 }

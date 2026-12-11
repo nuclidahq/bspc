@@ -8,6 +8,7 @@ from bspc._bspc import (
     EnergyGrid,
     PhysicsConfig,
     SpectrumEngine,
+    UncertaintyResult,
     version,
 )
 
@@ -19,6 +20,7 @@ __all__ = [
     "EnergyGrid",
     "PhysicsConfig",
     "SpectrumEngine",
+    "UncertaintyResult",
     "__version__",
     "version",
 ]

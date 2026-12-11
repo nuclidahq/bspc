@@ -36,6 +36,7 @@ pub enum RadiativeKind {
 }
 
 /// Physics configuration controlling which analytical/numerical models and corrections are enabled.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PhysicsConfig {
     /// Lepton wavefunction solver (analytical vs. numerical radial Dirac).
@@ -50,6 +51,8 @@ pub struct PhysicsConfig {
     pub radiative: RadiativeKind,
     /// Include leading-order kinematic nuclear recoil correction.
     pub nuclear_recoil: bool,
+    /// Apply curated experimental / many-body shape factors to non-unique forbidden transitions.
+    pub use_experimental_shapes: bool,
 }
 
 impl PhysicsConfig {
@@ -62,11 +65,12 @@ impl PhysicsConfig {
             atomic_exchange: ExchangeKind::None,
             radiative: RadiativeKind::Sirlin,
             nuclear_recoil: true,
+            use_experimental_shapes: true,
         }
     }
 
     /// Standard numerical Dirac preset: uniform-sphere + Molière screening, Mougeot atomic exchange,
-    /// higher-order radiative corrections, and nuclear recoil.
+    /// higher-order radiative corrections, experimental non-unique shape factors, and nuclear recoil.
     pub const fn standard_dirac() -> Self {
         Self {
             lepton_solver: LeptonSolverKind::DiracMoliere,
@@ -75,6 +79,7 @@ impl PhysicsConfig {
             atomic_exchange: ExchangeKind::Mougeot,
             radiative: RadiativeKind::SirlinHigherOrder,
             nuclear_recoil: true,
+            use_experimental_shapes: true,
         }
     }
 
@@ -88,6 +93,7 @@ impl PhysicsConfig {
             atomic_exchange: ExchangeKind::Lowdin,
             radiative: RadiativeKind::SirlinHigherOrder,
             nuclear_recoil: true,
+            use_experimental_shapes: true,
         }
     }
 
@@ -101,6 +107,7 @@ impl PhysicsConfig {
             atomic_exchange: ExchangeKind::Lowdin,
             radiative: RadiativeKind::SirlinHigherOrder,
             nuclear_recoil: true,
+            use_experimental_shapes: true,
         }
     }
 
@@ -113,6 +120,7 @@ impl PhysicsConfig {
             atomic_exchange: ExchangeKind::None,
             radiative: RadiativeKind::None,
             nuclear_recoil: false,
+            use_experimental_shapes: false,
         }
     }
 }

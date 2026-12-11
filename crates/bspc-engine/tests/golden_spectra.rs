@@ -187,3 +187,52 @@ fn validates_ec_and_ec_beta_plus_against_ddep_golden_nuclides() {
     let ratio = na_ec.capture.ec_to_beta_plus_ratio.expect("ec/beta+");
     assert!((ratio - 0.108).abs() < 0.02, "22Na EC/beta+ = {ratio:.4}");
 }
+
+#[test]
+fn validates_non_unique_forbidden_golden_nuclides() {
+    let dir = golden_dir();
+    let ref_csv = fs::read_to_string(dir.join("ground_states_ame_am2013.csv")).expect("csv");
+    let ref_table = Arc::new(ReferenceTable::from_livechart_csv(&ref_csv).expect("parse csv"));
+    let engine =
+        SpectrumEngine::new(PhysicsConfig::standard_dirac()).with_reference_table(ref_table);
+
+    // (LNHB filename, expected total <E_beta> keV from LNHB DDEP EAV= records, max relative diff %)
+    let cases: [(&str, f64, f64); 6] = [
+        ("Bi-210.ens", 317.0, 2.5),
+        ("Tc-99.ens", 98.51, 3.0),
+        ("Rb-87.ens", 56.47, 3.5),
+        ("Cs-137.ens", 179.57, 2.5),
+        ("Sm-151.ens", 19.40, 3.5),
+        ("Au-198.ens", 312.4, 2.5),
+    ];
+
+    for (file, expected_mean_kev, max_rel_pct) in cases {
+        let text = fs::read_to_string(dir.join("ensdf").join(file)).expect("read ensdf");
+        let datasets = parse_ensdf(&text).expect("parse ensdf");
+        let ds = datasets
+            .iter()
+            .find(|d| d.branches.iter().any(|b| b.mode == DecayMode::BetaMinus))
+            .unwrap_or_else(|| panic!("no B- dataset in {file}"));
+        let max_ep = ds
+            .branches
+            .iter()
+            .filter(|b| b.mode == DecayMode::BetaMinus)
+            .filter_map(|b| b.endpoint_kev.map(|u| u.value))
+            .fold(100.0_f64, f64::max);
+        let grid = EnergyGrid::linear_kev(0.0, max_ep + 10.0, 200).expect("grid");
+
+        let result = engine
+            .compute_dataset(ds, &grid)
+            .unwrap_or_else(|e| panic!("compute failed for {file}: {e}"));
+        let rel_pct =
+            100.0 * (result.mean_energy_kev - expected_mean_kev).abs() / expected_mean_kev;
+        assert!(
+            rel_pct <= max_rel_pct,
+            "{file} (non-unique): got <E>={:.3} keV vs expected {:.3} keV (diff={:.2}% > {:.2}%)",
+            result.mean_energy_kev,
+            expected_mean_kev,
+            rel_pct,
+            max_rel_pct
+        );
+    }
+}
