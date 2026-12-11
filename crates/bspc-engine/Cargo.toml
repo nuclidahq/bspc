@@ -20,3 +20,7 @@ thiserror.workspace = true
 
 [lints]
 workspace = true
+
+[[bench]]
+name = "spectrum_bench"
+harness = false
