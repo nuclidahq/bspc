@@ -324,7 +324,7 @@ fn run_beta_validation(
 fn run_ec_validation(dir: &Path, dirac_engine: &SpectrumEngine) -> Vec<EcValidationRow> {
     type EcCase<'a> = (&'a str, Option<f64>, Option<f64>, Option<f64>);
     // (ENSDF filename, fallback DDEP P_K, fallback DDEP P_L, optional evaluated EC/beta+)
-    let cases: [EcCase<'_>; 12] = [
+    let cases: [EcCase<'_>; 18] = [
         ("Fe-55.ens", Some(0.8804), Some(0.1024), None),
         ("Cr-51.ens", None, None, None),
         ("Mn-54.ens", Some(0.8895), Some(0.0954), None),
@@ -335,6 +335,12 @@ fn run_ec_validation(dir: &Path, dirac_engine: &SpectrumEngine) -> Vec<EcValidat
         ("I-125.ens", Some(0.801), Some(0.156), None),
         ("Ba-133.ens", Some(0.671), Some(0.251), None),
         ("Ce-139.ens", Some(0.713), Some(0.222), None),
+        ("Co-57.ens", None, None, None),
+        ("Ga-67.ens", None, None, None),
+        ("Se-75.ens", None, None, None),
+        ("In-111.ens", None, None, None),
+        ("I-123.ens", None, None, None),
+        ("Tl-201.ens", None, None, None),
         ("Na-22.ens", Some(0.922), Some(0.072), Some(0.108)),
         ("Cu-64.ens", None, None, Some(2.49)),
     ];

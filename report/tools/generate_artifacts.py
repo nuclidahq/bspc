@@ -307,7 +307,7 @@ def plot_mean_energy_comparison(report: dict[str, Any]) -> None:
 
     y = np.arange(len(rows))
     h = 0.27
-    fig_h = max(7.2, 0.25 * len(rows))
+    fig_h = min(13.2, max(7.2, 0.20 * len(rows)))
     fig, ax = plt.subplots(figsize=(9.5, fig_h))
     ax.barh(y + h, an_err, height=h, color=COLOR_RUST, alpha=0.85, label="FastAnalytical")
     ax.barh(y, dr_err, height=h, color=COLOR_DIRAC, alpha=0.9, label="StandardDirac")
@@ -318,7 +318,7 @@ def plot_mean_energy_comparison(report: dict[str, Any]) -> None:
     ax.axvline(1.0, color=COLOR_OK, ls="--", lw=1.0, alpha=0.7, label="1% reference")
     ax.axvline(2.5, color=COLOR_WARN, ls=":", lw=1.0, alpha=0.7, label="2.5% reference")
     ax.set_yticks(y)
-    ax.set_yticklabels(labels, fontsize=7.0)
+    ax.set_yticklabels(labels, fontsize=5.8)
     ax.invert_yaxis()
     ax.set_xlabel(r"Relative mean-energy deviation $|\Delta\langle E_\beta\rangle|$ (%)")
     ax.set_title(r"Mean Beta/Positron Energy Deviation vs. IAEA LiveChart ($\mathrm{bin\_beta}$)")
@@ -336,7 +336,7 @@ def plot_shape_metrics(report: dict[str, Any]) -> None:
     tv = [r["dirac_tv_distance"] for r in rows]
     x = np.arange(len(rows))
 
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(11.5, 5.8), sharex=True)
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(12.0, 5.8), sharex=True)
     ax1.bar(x, one_minus_r, color=COLOR_RUST, alpha=0.85)
     ax1.set_yscale("log")
     ax1.axhline(
@@ -360,7 +360,7 @@ def plot_shape_metrics(report: dict[str, Any]) -> None:
     )
     ax2.set_ylabel(r"Total Variation distance")
     ax2.set_xticks(x)
-    ax2.set_xticklabels(labels, rotation=55, ha="right", fontsize=6.5)
+    ax2.set_xticklabels(labels, rotation=60, ha="right", fontsize=5.2)
     ax2.legend(loc="upper right")
 
     fig.tight_layout()

@@ -124,3 +124,30 @@ def test_non_unique_and_uncertainty_propagation() -> None:
     assert mc.samples == 20
     assert mc.mean_energy_sigma_kev > 0.0
     assert mc.total_beta_pdf_1sigma.shape == (121,)
+
+
+def test_internal_bremsstrahlung_relaxation_and_custom_nme() -> None:
+    """Verify IB photon spectrum, EC X-ray/Auger relaxation, and custom JSON NME loading."""
+    p32 = bspc.DecayDataset.from_ensdf_file(str(GOLDEN_DIR / "ensdf" / "P-32.ens"))[0]
+    grid = bspc.EnergyGrid.linear_kev(0.0, 1720.0, 173)
+    engine = bspc.SpectrumEngine(bspc.PhysicsConfig.analytical())
+    res = engine.compute(p32, grid)
+    ib = res.internal_bremsstrahlung(grid)
+    assert ib.photon_energy_kev.shape == (173,)
+    assert ib.dn_dk_per_kev.shape == (173,)
+    assert ib.total_energy_kev > 0.5
+
+    fe55 = bspc.DecayDataset.from_ensdf_file(str(GOLDEN_DIR / "ensdf" / "Fe-55.ens"))[0]
+    fe_res = bspc.SpectrumEngine(bspc.PhysicsConfig.standard_dirac()).compute(fe55, grid)
+    rel = fe_res.ec_branches[0].relaxation(25)
+    assert rel.z_daughter == 25
+    assert abs(rel.omega_k - 0.319) < 0.015
+    assert abs(rel.k_xray_per_ec - 0.281) < 0.02
+    assert abs(rel.k_alpha_per_ec + rel.k_beta_per_ec - rel.k_xray_per_ec) < 1e-12
+    assert rel.k_auger_per_ec > 0.5
+    assert rel.l_auger_per_ec > 0.5
+
+    # Custom JSON NME table loading
+    custom_json = '{"entries": []}'
+    custom_engine = bspc.SpectrumEngine(bspc.PhysicsConfig.analytical(), nme_json=custom_json)
+    assert custom_engine.compute(p32, grid).mean_energy_kev > 680.0

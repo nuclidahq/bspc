@@ -3,7 +3,8 @@
 //! Coordinates reference charge radii, numerical radial Dirac wavefunctions, atomic exchange,
 //! Electron Capture, branch summation, and `rayon` batch execution.
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::sync::{Arc, RwLock};
 
 use bspc_atomic::{
     DhfsPotential, FERMI_DIFFUSENESS_FM, Fermi2pNucleus, MoliereScreenedPotential, RadialPotential,
@@ -12,12 +13,13 @@ use bspc_atomic::{
 use bspc_ensdf::{DecayDataset, ReferenceTable, elton_rms_radius_fm};
 use bspc_nuclear::{ExperimentalShapeRegistry, NuclearMatrixElementProvider, ShapeFactorEntry};
 use bspc_physics::{
-    AnalyticalFermiModel, AnalyticalModels, AnalyticalShapeModel, BetaTransitionInput,
-    BranchSpectrum, CustomNuclearShapeModel, DiracExchangeModel, EcBranchResult, EcTransitionInput,
-    ExchangeModel, ExchangeScheme, NoExchange, NoRadiative, NoScreening, RadiativeModel,
-    RoseScreeningModel, ScreeningModel, ShapeFactorModel, SirlinHigherOrderRadiativeModel,
-    SirlinRadiativeModel, TabulatedDiracFermiModel, TabulatedDiracShapeModel, compute_beta_branch,
-    compute_ec_branch,
+    AnalyticalFermiModel, AnalyticalModels, AnalyticalShapeModel, AtomicRelaxationResult,
+    BetaTransitionInput, BranchSpectrum, CustomNuclearShapeModel, DiracExchangeModel,
+    EcBranchResult, EcTransitionInput, ExchangeModel, ExchangeScheme, InternalBremsstrahlungResult,
+    NoExchange, NoRadiative, NoScreening, RadiativeModel, RoseScreeningModel, ScreeningModel,
+    ShapeFactorModel, SirlinHigherOrderRadiativeModel, SirlinRadiativeModel,
+    TabulatedDiracFermiModel, TabulatedDiracShapeModel, compute_beta_branch, compute_ec_branch,
+    compute_ec_relaxation, compute_internal_bremsstrahlung,
 };
 use bspc_types::constants::kev_to_total_w;
 use bspc_types::{AtomicNumber, DecayMode, EnergyGrid, Nuclide, TransitionClass};
@@ -58,6 +60,13 @@ pub struct EcBranchOutput {
     pub capture: EcBranchResult,
 }
 
+impl EcBranchOutput {
+    /// Compute post-EC atomic relaxation (fluorescence X-rays & Auger electrons) for this branch.
+    pub fn relaxation(&self, z_daughter: u8) -> AtomicRelaxationResult {
+        compute_ec_relaxation(z_daughter, &self.capture)
+    }
+}
+
 /// Intensity-weighted total decay spectrum and per-branch breakdown (beta and EC).
 #[derive(Debug, Clone, PartialEq)]
 pub struct DecayResult {
@@ -85,29 +94,82 @@ pub struct DecayResult {
     pub ec_branches: Vec<EcBranchOutput>,
 }
 
+impl DecayResult {
+    /// Compute the intensity-weighted internal bremsstrahlung (IB) photon spectrum
+    /// (Knipp--Uhlenbeck--Bloch + Lewis--Ford) accompanying all $\beta^\pm$ branches.
+    pub fn internal_bremsstrahlung(
+        &self,
+        photon_grid: &EnergyGrid,
+    ) -> Result<InternalBremsstrahlungResult, EngineError> {
+        if self.branches.is_empty() {
+            return Err(EngineError::NoBetaBranches(self.dsid.clone()));
+        }
+        let n = photon_grid.len();
+        let mut total_dn_dk = vec![0.0; n];
+        let mut total_photons = 0.0;
+        let mut total_e_ib = 0.0;
+        let z_d = self.daughter.z().value();
+        for br in &self.branches {
+            let w = br.intensity_percent / self.total_beta_intensity_percent;
+            let ib = compute_internal_bremsstrahlung(
+                z_d,
+                br.mode,
+                br.endpoint_kev,
+                &self.energy_kev,
+                &br.spectrum.beta_pdf,
+                photon_grid,
+            )
+            .expect("validated beta branch");
+            for (acc, &val) in total_dn_dk.iter_mut().zip(&ib.dn_dk_per_kev) {
+                *acc += w * val;
+            }
+            total_photons += w * ib.total_photons;
+            total_e_ib += w * ib.total_energy_kev;
+        }
+        Ok(InternalBremsstrahlungResult {
+            photon_energy_kev: photon_grid.as_kev().to_vec(),
+            dn_dk_per_kev: total_dn_dk,
+            total_photons,
+            total_energy_kev: total_e_ib,
+        })
+    }
+}
+
+type DhfsCache = Arc<RwLock<HashMap<(u8, u64), Arc<DhfsPotential<UniformSphereNucleus>>>>>;
+
 /// Build a screened atomic potential for `(z, r_uniform_fm, r_rms_fm)` matching the solver mode.
 fn build_atomic_potential(
     solver: LeptonSolverKind,
     z: AtomicNumber,
     r_uniform_fm: f64,
     r_rms_fm: f64,
-) -> Box<dyn RadialPotential> {
+    dhfs_cache: &DhfsCache,
+) -> Arc<dyn RadialPotential> {
     match solver {
         LeptonSolverKind::DiracFermi2p => {
             let nuc = Fermi2pNucleus::new(z, r_rms_fm, FERMI_DIFFUSENESS_FM)
                 .expect("valid positive r_rms_fm");
-            Box::new(MoliereScreenedPotential::new(nuc))
+            Arc::new(MoliereScreenedPotential::new(nuc))
         }
         LeptonSolverKind::DiracDhfs => {
+            let key = (z.value(), r_uniform_fm.to_bits());
+            if let Some(cached) = dhfs_cache.read().expect("dhfs cache read").get(&key) {
+                return Arc::clone(cached) as Arc<dyn RadialPotential>;
+            }
             let nuc =
                 UniformSphereNucleus::new(z, r_uniform_fm).expect("valid positive r_uniform_fm");
-            let dhfs = DhfsPotential::solve_scf(nuc, 60, 1.0e-4).expect("DHFS SCF converges");
-            Box::new(dhfs)
+            let dhfs =
+                Arc::new(DhfsPotential::solve_scf(nuc, 60, 1.0e-4).expect("DHFS SCF converges"));
+            dhfs_cache
+                .write()
+                .expect("dhfs cache write")
+                .insert(key, Arc::clone(&dhfs));
+            dhfs as Arc<dyn RadialPotential>
         }
         LeptonSolverKind::Analytical | LeptonSolverKind::DiracMoliere => {
             let nuc =
                 UniformSphereNucleus::new(z, r_uniform_fm).expect("valid positive r_uniform_fm");
-            Box::new(MoliereScreenedPotential::new(nuc))
+            Arc::new(MoliereScreenedPotential::new(nuc))
         }
     }
 }
@@ -118,6 +180,7 @@ pub struct SpectrumEngine {
     config: PhysicsConfig,
     reference_table: Option<Arc<ReferenceTable>>,
     nme_provider: Option<Arc<dyn NuclearMatrixElementProvider>>,
+    dhfs_cache: DhfsCache,
 }
 
 impl SpectrumEngine {
@@ -133,6 +196,7 @@ impl SpectrumEngine {
             config,
             reference_table: None,
             nme_provider,
+            dhfs_cache: Arc::new(RwLock::new(HashMap::new())),
         }
     }
 
@@ -298,7 +362,7 @@ impl SpectrumEngine {
         dataset: &DecayDataset,
         r_fm: f64,
         r_rms_fm: f64,
-    ) -> Option<(Box<dyn RadialPotential>, Box<dyn RadialPotential>)> {
+    ) -> Option<(Arc<dyn RadialPotential>, Arc<dyn RadialPotential>)> {
         let has_ec = dataset
             .branches
             .iter()
@@ -310,12 +374,14 @@ impl SpectrumEngine {
                     dataset.parent.nuclide.z(),
                     r_fm,
                     r_rms_fm,
+                    &self.dhfs_cache,
                 ),
                 build_atomic_potential(
                     self.config.lepton_solver,
                     dataset.daughter.z(),
                     r_fm,
                     r_rms_fm,
+                    &self.dhfs_cache,
                 ),
             ))
         } else {
@@ -563,6 +629,20 @@ mod tests {
         assert_eq!(fe_res.branches.len(), 0);
         assert_eq!(fe_res.ec_branches.len(), 1);
         assert!((fe_res.ec_branches[0].capture.p_k - 0.8804).abs() < 0.02);
+        let rel = fe_res.ec_branches[0].relaxation(fe_res.daughter.z().value());
+        assert!((rel.k_xray_per_ec - 0.281).abs() < 0.02);
+        assert!(matches!(
+            fe_res.internal_bremsstrahlung(&grid),
+            Err(EngineError::NoBetaBranches(_))
+        ));
+
+        // Internal Bremsstrahlung on 60Co
+        let co_ib = batch[0]
+            .as_ref()
+            .expect("co60")
+            .internal_bremsstrahlung(&grid)
+            .expect("co60 ib");
+        assert!(co_ib.total_energy_kev > 0.0);
 
         // StandardDirac and HighPrecision presets on 60Co
         let dirac_engine = SpectrumEngine::new(PhysicsConfig::standard_dirac());
@@ -581,7 +661,7 @@ mod tests {
             .expect("no_ex");
         assert!((no_ex_res.mean_energy_kev - 96.0).abs() < 3.0);
 
-        // Self-consistent DHFS SCF preset on Tritium (3H -> 3He, <E_beta> ~ 5.68 keV)
+        // Self-consistent DHFS SCF preset on Tritium (3H -> 3He, <E_beta> ~ 5.68 keV) + cache hit
         let h3_ensdf = concat!(
             "  3HE     3H B- DECAY (12.32 Y)                                                 \n",
             "  3H   P 0.0         1/2+              12.32 Y   2              18.591    1     \n",
@@ -591,10 +671,13 @@ mod tests {
         );
         let h3 = parse_first_decay(h3_ensdf).expect("h3");
         let h3_grid = EnergyGrid::linear_kev(0.0, 19.0, 50).expect("h3 grid");
-        let dhfs_res = SpectrumEngine::new(PhysicsConfig::dhfs())
+        let dhfs_engine = SpectrumEngine::new(PhysicsConfig::dhfs());
+        let dhfs_res = dhfs_engine.compute_dataset(&h3, &h3_grid).expect("dhfs h3");
+        let dhfs_res2 = dhfs_engine
             .compute_dataset(&h3, &h3_grid)
-            .expect("dhfs h3");
+            .expect("dhfs h3 cached");
         assert!((dhfs_res.mean_energy_kev - 5.682).abs() < 0.2);
+        assert_eq!(dhfs_res.mean_energy_kev, dhfs_res2.mean_energy_kev);
     }
 
     #[test]

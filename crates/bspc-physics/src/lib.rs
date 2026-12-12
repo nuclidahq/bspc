@@ -8,6 +8,7 @@ pub mod error;
 pub mod exchange;
 pub mod fermi;
 pub mod numerical_dirac;
+pub mod relaxation;
 pub mod shape;
 pub mod spectrum;
 
@@ -31,6 +32,10 @@ pub use fermi::{
 };
 pub use numerical_dirac::{
     TabulatedDiracFermiModel, TabulatedDiracShapeModel, numerical_fl_k, numerical_lambda_k,
+};
+pub use relaxation::{
+    AtomicRelaxationResult, compute_ec_relaxation, k_beta_to_k_alpha_ratio, k_fluorescence_yield,
+    l_fluorescence_yield,
 };
 pub use shape::{
     AnalyticalShapeModel, CustomNuclearShapeModel, analytical_lambda_k, unique_forbidden_shape,
