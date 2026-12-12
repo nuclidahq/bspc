@@ -177,6 +177,38 @@ pub fn solve_continuum_dirac(
     kappa: i32,
     mode: DecayMode,
 ) -> Result<ContinuumWavefunction, AtomicError> {
+    solve_continuum_dirac_impl(pot, w, kappa, mode, 0.0, 12_000)
+}
+
+/// Solve the continuum radial Dirac equation and integrate at least out to radius `r_extent`.
+///
+/// The returned grid covers $[r_0, \max(r_{\text{match}}, r_{\text{extent}})]$, so overlap
+/// integrals with bound orbitals that reach far into the atom are not truncated. Matching to the
+/// asymptotic Dirac-Coulomb pair occurs at the end of the grid, where the screened potential has
+/// reached its asymptotic $-Z_\infty \alpha / r$ form.
+pub fn solve_continuum_dirac_to_radius(
+    pot: &dyn RadialPotential,
+    w: f64,
+    kappa: i32,
+    mode: DecayMode,
+    r_extent: f64,
+) -> Result<ContinuumWavefunction, AtomicError> {
+    if !r_extent.is_finite() || r_extent < 0.0 {
+        return Err(AtomicError::InvalidParameter(
+            "solve_continuum_dirac_to_radius requires a finite r_extent >= 0".to_string(),
+        ));
+    }
+    solve_continuum_dirac_impl(pot, w, kappa, mode, r_extent, 400_000)
+}
+
+fn solve_continuum_dirac_impl(
+    pot: &dyn RadialPotential,
+    w: f64,
+    kappa: i32,
+    mode: DecayMode,
+    r_extent: f64,
+    max_outer_steps: usize,
+) -> Result<ContinuumWavefunction, AtomicError> {
     if !w.is_finite() || w <= 1.0 || kappa == 0 {
         return Err(AtomicError::InvalidParameter(
             "solve_continuum_dirac requires finite W > 1 and kappa != 0".to_string(),
@@ -201,7 +233,7 @@ pub fn solve_continuum_dirac(
     let pr_target = 60.0_f64
         .max(12.0 * y_inf.abs() + 8.0 * f64::from(kappa.abs()))
         .max(p_mom * 25.0);
-    let r_match = (pr_target / p_mom).max(r_nuc * 50.0);
+    let r_match = (pr_target / p_mom).max(r_nuc * 50.0).max(r_extent);
     // Transition from logarithmic to linear grid once r ~ 1/p (weak-field outer region)
     let r_switch = (1.0 / p_mom).clamp(r_nuc * 20.0, r_match * 0.4);
 
@@ -248,12 +280,13 @@ pub fn solve_continuum_dirac(
 
     // Stage 2: linear integration from r_switch to r_match (~25 RK4 steps per radian)
     let phase_span = p_mom * (r_match - r_switch);
-    let n_outer = ((phase_span * 25.0).ceil() as usize).clamp(400, 12_000);
+    let n_outer = ((phase_span * 25.0).ceil() as usize).clamp(400, max_outer_steps);
     let dr = (r_match - r_switch) / n_outer as f64;
     let mut r_cur = r_switch;
-    for _ in 0..n_outer {
+    for i in 0..n_outer {
         (p, q) = ode.rk4_step_lin(r_cur, dr, p, q);
-        r_cur += dr;
+        // Index-based radius avoids round-off drift over long outer grids
+        r_cur = r_switch + dr * (i + 1) as f64;
         r_grid.push(r_cur);
         p_grid.push(p);
         q_grid.push(q);
@@ -600,6 +633,25 @@ mod tests {
                 + wf_p1.q_at_r_nuc.powi(2));
         // For Z=29, W=2.0, F0*L0 ~ 2.42
         assert!(f0_l0_num > 2.0 && f0_l0_num < 3.0, "F0*L0={f0_l0_num}");
+
+        // Extended grid: reaches r_extent, keeps the same point-Coulomb phase and the same
+        // nuclear-surface amplitude (matching radius does not change the normalization).
+        let r_ext = 4000.0;
+        let wf_ext = solve_continuum_dirac_to_radius(&pt_pot, 2.0, -1, DecayMode::BetaMinus, r_ext)
+            .expect("extended");
+        let wf_std = solve_continuum_dirac(&pt_pot, 2.0, -1, DecayMode::BetaMinus).expect("std");
+        assert!(*wf_ext.r_grid.last().expect("grid") >= r_ext * (1.0 - 1e-12));
+        // ~7000 rad of RK4 at 25 steps/rad: phase drift ~1e-4 rad, amplitude drift ~5e-6
+        assert!(wf_ext.inner_phase_shift.sin().abs() < 1.0e-3);
+        let rel = (wf_ext.p_at_r_nuc / wf_std.p_at_r_nuc - 1.0).abs();
+        assert!(rel < 2.0e-5, "extended/std amplitude mismatch {rel:.3e}");
+        assert!(
+            solve_continuum_dirac_to_radius(&pt_pot, 2.0, -1, DecayMode::BetaMinus, -1.0).is_err()
+        );
+        assert!(
+            solve_continuum_dirac_to_radius(&pt_pot, 2.0, -1, DecayMode::BetaMinus, f64::NAN)
+                .is_err()
+        );
 
         // Validation errors
         assert!(solve_continuum_dirac(&pt_pot, 1.0, -1, DecayMode::BetaMinus).is_err());

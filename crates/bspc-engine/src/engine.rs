@@ -324,7 +324,7 @@ impl SpectrumEngine {
                     z_parent,
                     input.mode,
                     w0,
-                    16,
+                    24,
                     ExchangeScheme::MougeotOrthogonal,
                 )
                 .expect("validated beta branch"),
@@ -336,7 +336,7 @@ impl SpectrumEngine {
                     z_parent,
                     input.mode,
                     w0,
-                    16,
+                    24,
                     ExchangeScheme::LowdinNonOrthogonal,
                 )
                 .expect("validated beta branch"),
