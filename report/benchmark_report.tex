@@ -1,0 +1,65 @@
+\documentclass[11pt,a4paper]{report}
+% Unicode maps so PDF text (Greek letters, superscripts) copies cleanly
+\input{glyphtounicode}
+\pdfgentounicode=1
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{ok}{HTML}{1F7A4D}
+\definecolor{warn}{HTML}{B86E00}
+\definecolor{bad}{HTML}{C0392B}
+\definecolor{crust}{HTML}{2A78D6}
+\definecolor{cdirac}{HTML}{EB6834}
+\definecolor{cpython}{HTML}{1F9E74}
+\definecolor{cdata}{HTML}{5F5E5A}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+\graphicspath{{build/}}
+
+\newcommand{\nuc}[2]{$^{#2}\text{#1}$}
+\newcommand{\Eavg}{\langle E_\beta \rangle}
+\newcommand{\Enu}{\langle E_\nu \rangle}
+
+\title{\textbf{\texttt{bspc} Benchmark \& Validation Report}\\[6pt]
+\large Analytical, Numerical Dirac, Atomic Exchange, Non-Unique Forbidden,\\
+and Relativistic Electron-Capture Spectra against LNHB DDEP and IAEA LiveChart}
+\author{\texttt{bspc} — Beta Spectrum Calculator (\texttt{nuclidahq/bspc})}
+\date{\input{build/date.tex}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/abstract.tex}
+\end{abstract}
+
+\tableofcontents
+
+\input{sections/introduction.tex}
+\input{sections/methodology.tex}
+\input{sections/beta_spectra.tex}
+\input{sections/electron_capture.tex}
+\input{sections/performance.tex}
+\input{sections/conclusions.tex}
+
+\appendix
+\input{sections/appendix.tex}
+
+\end{document}

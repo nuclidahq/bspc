@@ -43,6 +43,9 @@ jobs:
           cargo llvm-cov --workspace --exclude bspc-py --all-targets \
             --fail-under-lines 100 --fail-under-regions 100
 
+      - name: Physics validation benchmark gate
+        run: cargo run --release -p bspc-engine --example validation_report -- --check
+
   python:
     name: Python (maturin, ruff, mypy, 100% branch coverage)
     runs-on: ubuntu-latest

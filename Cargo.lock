@@ -139,6 +139,8 @@ dependencies = [
  "bspc-physics",
  "bspc-types",
  "rayon",
+ "serde",
+ "serde_json",
  "thiserror",
 ]
 

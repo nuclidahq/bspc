@@ -1,0 +1,15 @@
+\chapter{Conclusions and Outlook}
+
+The empirical validation presented in this report demonstrates that \texttt{bspc} v0.1.0 is ready for initial release across all major beta-decay and electron-capture regimes:
+\begin{itemize}
+  \item \textbf{High-fidelity differential spectra}: median Pearson correlation $r = 0.99944$, median Total Variation distance $0.0055$, median mean-energy error $0.41\%$--$0.53\%$, and machine-precision energy conservation across 23 golden $\beta^\pm$ spectra.
+  \item \textbf{Validated relativistic electron capture}: $K$-shell capture probabilities within $|\Delta P_K| \le 0.0171$ across 7 EC and mixed $\beta^+$/EC nuclides spanning $Z = 11$--$56$.
+  \item \textbf{Archive-grade engineering}: zero \texttt{unsafe} Rust in core crates, 100.00\% Rust line/region coverage, 100.00\% Python branch coverage, cross-platform CI (Linux, macOS, Windows), and $>180\,\text{MiB/s}$ streaming ENSDF ingestion.
+\end{itemize}
+
+\section{Known Limitations and Planned Extensions}
+\begin{enumerate}
+  \item \textbf{Higher-order non-unique forbidden transitions}: the largest single residual in the corpus (\nuc{Tc}{99}, 2nd non-unique forbidden, $3.91\%$) reflects nuclear-structure matrix-element sensitivity; adding a JSON/TOML shell-model NME table loader for \texttt{NuclearMatrixElementProvider} will enable exact external nuclear-structure inputs.
+  \item \textbf{Competing $\text{EC}/\beta^+$ normalization}: \texttt{bspc} currently agrees within $8$--$10\%$ on \nuc{Na}{22} and \nuc{Cu}{64}; refining the DHFS bound/continuum potential consistency and radiative $\text{EC}/\beta^+$ corrections will tighten this further.
+  \item \textbf{DHFS potential caching}: caching self-consistent DHFS potentials per daughter atomic number $Z$ across branches of multi-branch decay schemes will substantially accelerate composite \texttt{HighPrecision} and \texttt{dhfs} batch runs.
+\end{enumerate}
