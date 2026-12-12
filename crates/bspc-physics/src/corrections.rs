@@ -128,7 +128,8 @@ impl RadiativeModel for SirlinRadiativeModel {
 }
 
 /// Higher-order radiative correction combining Sirlin (1967) $O(\alpha)$ with
-/// Sirlin-Zucchini / Wilkinson $O(Z\alpha^2)$ and $O(Z^2\alpha^3)$ terms.
+/// Sirlin-Zucchini (1986) / Sirlin (1987) $O(Z\alpha^2)$ and Wilkinson / Hayen (2018)
+/// $O(Z^2\alpha^3)$ terms.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SirlinHigherOrderRadiativeModel;
 
@@ -140,8 +141,11 @@ impl RadiativeModel for SirlinHigherOrderRadiativeModel {
         let a = FINE_STRUCTURE_ALPHA;
         let ln_mp_me = (PROTON_MASS_KEV / ELECTRON_MASS_KEV).ln();
         let ln_2w = (2.0 * w).ln();
-        // O(Z * alpha^2): positive for beta+ (z_s < 0), negative for beta- (z_s > 0)
-        let delta_2 = -z_s * a * a * (ln_mp_me - ln_2w + 0.5);
+        // Sirlin & Zucchini (1986) / Sirlin (1987) Eq. (2) / Towner & Hardy (2008) /
+        // Hayen et al. (2018) Sec. V.1.2:
+        // delta_2 = +Z * alpha^2 * [ln(m_p/m_e) - (5/3)*ln(2W) + 43/18] for beta+ (z_s = -Z),
+        // and opposite sign (-Z) for beta- (z_s = +Z).
+        let delta_2 = -z_s * a * a * (ln_mp_me - (5.0 / 3.0) * ln_2w + 43.0 / 18.0);
         // O(Z^2 * alpha^3): Wilkinson (1997) / Hayen et al. (2018) leading parameterization
         let delta_3 = z_abs * z_abs * a * a * a * (0.64 * ln_2w + 1.0);
         (base * (1.0 + delta_2 + delta_3)).max(1.0e-6)
@@ -152,13 +156,66 @@ impl RadiativeModel for SirlinHigherOrderRadiativeModel {
     }
 }
 
-/// Leading-order kinematic nuclear recoil correction $R_{\text{rec}}(W, W_0, A)$ (Wilkinson / Hayen 2018).
-pub fn recoil_correction(w: f64, w0: f64, mass_number: MassNumber) -> f64 {
-    let m_a = mass_number.as_f64() * (ATOMIC_MASS_UNIT_KEV / ELECTRON_MASS_KEV);
-    // Gamow-Teller / Fermi average kinematic phase-space recoil factor:
-    // 1 + (2*W0 - 10*W + 2/W) / (3 * M_A) ~ O(1e-4)
-    let corr = 1.0 + (2.0 * w0 - 10.0 * w + 2.0 / w) / (3.0 * m_a);
+/// Allowed-transition operator channel for kinematic nuclear recoil.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecoilChannel {
+    /// Pure Fermi transition ($a_{\beta\nu} = +1$).
+    Fermi,
+    /// Pure Gamow-Teller transition ($a_{\beta\nu} = -1/3$).
+    GamowTeller,
+}
+
+/// Nuclear rest mass $M_N \approx A u - Z m_e$ in units of $m_e c^2$.
+#[inline]
+pub fn nuclear_mass_me(mass_number: MassNumber, z_daughter: AtomicNumber) -> f64 {
+    mass_number.as_f64() * (ATOMIC_MASS_UNIT_KEV / ELECTRON_MASS_KEV)
+        - f64::from(z_daughter.value())
+}
+
+/// Leading-order kinematic nuclear recoil correction $R_N(W, W_0, M_N)$
+/// (Wilkinson 1982; Hayen et al. 2018, *Rev. Mod. Phys.* 90, 015008, Sec. IV.2).
+///
+/// Uses the nuclear mass $M_N \approx A u - Z m_e$ and distinguishes Fermi ($a_{\beta\nu} = +1$)
+/// from Gamow-Teller ($a_{\beta\nu} = -1/3$) three-body phase-space recoil:
+/// $$R_N(W) = 1 + \frac{3 W - W_0 - a_{\beta\nu}(W - 1/W)}{M_N}$$
+pub fn recoil_correction(
+    w: f64,
+    w0: f64,
+    mass_number: MassNumber,
+    z_daughter: AtomicNumber,
+    channel: RecoilChannel,
+) -> f64 {
+    let m_n = nuclear_mass_me(mass_number, z_daughter);
+    let corr = match channel {
+        RecoilChannel::Fermi => 1.0 + (2.0 * w - w0 + 1.0 / w) / m_n,
+        RecoilChannel::GamowTeller => 1.0 + (10.0 * w - 3.0 * w0 - 1.0 / w) / (3.0 * m_n),
+    };
     corr.max(1.0e-6)
+}
+
+/// Impulse-approximation CVC weak-magnetism ratio $b / (A c) = (\mu_p - \mu_n) / g_A \approx 3.69$
+/// for a pure spin-flip Gamow-Teller transition (Holstein 1974; Hayen et al. 2018).
+pub const CVC_WEAK_MAGNETISM_RATIO: f64 = 4.705_890_07 / bspc_types::constants::AXIAL_VECTOR_RATIO;
+
+/// Leading-order weak-magnetism spectral shape correction $C_{\text{WM}}(W)$.
+///
+/// Follows Holstein (1974) and Hayen et al. (2018, *Rev. Mod. Phys.* 90, 015008, Eq. 3 & Sec. VI.5.2):
+/// $$C_{\text{WM}}(W) = 1 \pm \frac{2}{3 M_N} \left(\frac{b}{A c}\right) \left(2 W - W_0 - \frac{1}{W}\right)$$
+/// with $+$ for $\beta^-$ and $-$ for $\beta^+$.
+pub fn weak_magnetism_correction(
+    w: f64,
+    w0: f64,
+    mass_number: MassNumber,
+    z_daughter: AtomicNumber,
+    mode: DecayMode,
+    b_over_ac: f64,
+) -> f64 {
+    let sign = match mode {
+        DecayMode::BetaMinus => 1.0,
+        DecayMode::BetaPlus | DecayMode::ElectronCapture => -1.0,
+    };
+    let m_n = nuclear_mass_me(mass_number, z_daughter);
+    (1.0 + sign * (2.0 / (3.0 * m_n)) * b_over_ac * (2.0 * w - w0 - 1.0 / w)).max(1.0e-6)
 }
 
 #[cfg(test)]
@@ -191,7 +248,7 @@ mod tests {
     }
 
     #[test]
-    fn spence_sirlin_and_recoil_accuracy() {
+    fn spence_sirlin_recoil_and_weak_magnetism_accuracy() {
         // L(0) = 0; L(0.5) = -pi^2/12 + 0.5*(ln 2)^2 ~ -0.582240526465
         assert!((spence_l(0.0)).abs() < 1e-15);
         let expected_half = -PI * PI / 12.0 + 0.5 * std::f64::consts::LN_2.powi(2);
@@ -213,6 +270,16 @@ mod tests {
         assert!(r_low > 1.0 && r_low < 1.1);
         assert!(r_high < r_low);
 
+        // Superallowed 14O -> 14N (Z_d = 7, beta+, W = 3.5): Sirlin-Zucchini delta_2 ~ +0.25%
+        let z7 = AtomicNumber::new(7).expect("N");
+        let r_base_o14 = SirlinRadiativeModel.evaluate(z7, DecayMode::BetaPlus, 3.5, 4.54);
+        let r_ho_o14 = SirlinHigherOrderRadiativeModel.evaluate(z7, DecayMode::BetaPlus, 3.5, 4.54);
+        let frac_o14 = r_ho_o14 / r_base_o14 - 1.0;
+        assert!(
+            (frac_o14 - 0.0025).abs() < 4e-4,
+            "14O delta_2+delta_3={frac_o14:.6}"
+        );
+
         // Higher-order O(Z*alpha^2) shifts beta+ upward and beta- downward relative to O(alpha)
         let z26 = AtomicNumber::new(26).expect("Fe");
         let r_base_bp = SirlinRadiativeModel.evaluate(z26, DecayMode::BetaPlus, 4.0, 8.0);
@@ -222,8 +289,34 @@ mod tests {
         assert!(r_ho_bp > r_base_bp);
         assert!(r_ho_bm < r_base_bm);
 
-        // Recoil correction is near 1.0 (O(1/M_A))
-        let rec = recoil_correction(2.0, 4.0, MassNumber::new(32).expect("32P"));
-        assert!((rec - 1.0).abs() < 1e-3);
+        // Distinct Fermi vs. Gamow-Teller recoil using nuclear mass M_N = A*u - Z*m_e
+        let a32 = MassNumber::new(32).expect("32P");
+        let rec_f = recoil_correction(2.0, 4.0, a32, z, RecoilChannel::Fermi);
+        let rec_gt = recoil_correction(2.0, 4.0, a32, z, RecoilChannel::GamowTeller);
+        assert!((rec_f - 1.0).abs() < 1e-3);
+        assert!((rec_gt - 1.0).abs() < 1e-3);
+        assert!(rec_gt > rec_f);
+
+        // Famous 12B (beta-) vs 12N (beta+) opposite-sign weak-magnetism slope
+        let a12 = MassNumber::new(12).expect("12C");
+        let z6 = AtomicNumber::new(6).expect("C");
+        let wm_b12 = weak_magnetism_correction(
+            20.0,
+            27.2,
+            a12,
+            z6,
+            DecayMode::BetaMinus,
+            CVC_WEAK_MAGNETISM_RATIO,
+        );
+        let wm_n12 = weak_magnetism_correction(
+            20.0,
+            27.2,
+            a12,
+            z6,
+            DecayMode::BetaPlus,
+            CVC_WEAK_MAGNETISM_RATIO,
+        );
+        assert!(wm_b12 > 1.001 && wm_n12 < 0.999);
+        assert!(((wm_b12 - 1.0) + (wm_n12 - 1.0)).abs() < 1e-14);
     }
 }

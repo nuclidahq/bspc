@@ -7,7 +7,9 @@ use bspc_types::{
     AtomicNumber, DecayMode, EnergyGrid, MassNumber, PhysicsProvenance, TransitionClass,
 };
 
-use crate::corrections::recoil_correction;
+use crate::corrections::{
+    CVC_WEAK_MAGNETISM_RATIO, RecoilChannel, recoil_correction, weak_magnetism_correction,
+};
 use crate::error::PhysicsError;
 use crate::traits::{
     ExchangeModel, FermiFunctionModel, RadiativeModel, ScreeningModel, ShapeFactorModel,
@@ -74,6 +76,32 @@ pub struct AnalyticalModels<'a> {
     pub shape: &'a dyn ShapeFactorModel,
 }
 
+/// Evaluate nuclear-mass kinematic recoil and (for allowed transitions) leading CVC weak magnetism.
+fn eval_recoil_and_wm(input: &BetaTransitionInput, w: f64, w0: f64) -> f64 {
+    if !input.include_recoil {
+        return 1.0;
+    }
+    let kin = recoil_correction(
+        w,
+        w0,
+        input.mass_number,
+        input.z_daughter,
+        RecoilChannel::GamowTeller,
+    );
+    if input.transition_class == TransitionClass::Allowed {
+        kin * weak_magnetism_correction(
+            w,
+            w0,
+            input.mass_number,
+            input.z_daughter,
+            input.mode,
+            CVC_WEAK_MAGNETISM_RATIO,
+        )
+    } else {
+        kin
+    }
+}
+
 /// Evaluate a single $\beta^-$ or $\beta^+$ transition spectrum on `grid`.
 pub fn compute_beta_branch(
     input: &BetaTransitionInput,
@@ -121,11 +149,7 @@ pub fn compute_beta_branch(
             .radiative
             .evaluate(input.z_daughter, input.mode, w, w0);
         let shape = models.shape.evaluate(&ctx, w);
-        let rec = if input.include_recoil {
-            recoil_correction(w, w0, input.mass_number)
-        } else {
-            1.0
-        };
+        let rec = eval_recoil_and_wm(input, w, w0);
         (phase_space * fl * scr * exch * rad * shape * rec).max(0.0)
     };
 
@@ -315,5 +339,13 @@ mod tests {
                 .iter()
                 .any(|d| d.code == "SHAPE_XI_APPROXIMATION")
         );
+
+        // Forbidden transition with recoil enabled skips allowed-only weak magnetism
+        let nu_rec = BetaTransitionInput {
+            include_recoil: true,
+            ..nu
+        };
+        let res_nu_rec = compute_beta_branch(&nu_rec, &grid, &bare).expect("nu_rec");
+        assert!((res_nu_rec.mean_energy_kev - res_nu.mean_energy_kev).abs() < 1.0);
     }
 }
