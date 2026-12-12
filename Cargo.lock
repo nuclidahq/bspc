@@ -196,6 +196,7 @@ dependencies = [
  "bspc-types",
  "numpy",
  "pyo3",
+ "pyo3-build-config",
 ]
 
 [[package]]

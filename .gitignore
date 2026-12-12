@@ -38,3 +38,8 @@ report/*.toc
 .DS_Store
 .vscode/
 .idea/
+
+# Example script generated outputs
+examples/*.png
+examples/*.pdf
+examples/*.csv
