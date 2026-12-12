@@ -80,7 +80,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: |
+            3.11
+            3.12
+            3.13
 
       - name: Build Python wheels
         uses: PyO3/maturin-action@v1
@@ -126,6 +129,10 @@ jobs:
         include:
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
+            ext: ""
+            archive: tar.gz
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
             ext: ""
             archive: tar.gz
           - os: macos-latest
@@ -177,11 +184,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+
       - name: Download all release artifacts
         uses: actions/download-artifact@v8
         with:
           path: release-assets
           merge-multiple: true
+
+      - name: Attach scientific benchmark report PDF
+        run: cp report/benchmark_report.pdf release-assets/bspc-benchmark-report.pdf
 
       - name: Generate SHA256SUMS
         working-directory: release-assets
