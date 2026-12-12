@@ -1,0 +1,24 @@
+\chapter{Computational Performance and Streaming I/O}
+
+Beyond physical fidelity, \texttt{bspc} is engineered for high-throughput inventory simulations and archive-scale ENSDF ingestion. Release-mode benchmarks are measured automatically as part of the validation suite (\texttt{validation\_report}) on single spectra, multi-branch decays, parallel \texttt{rayon} batches across all 29 harvested DDEP datasets, and a 1,160-dataset ($3.95\,\text{MiB}$) concatenated ENSDF archive streamed through \texttt{EnsdfReader<R: BufRead>}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig_performance.pdf}
+\caption{Release-mode latency (logarithmic scale) and throughput across spectrum presets, parallel \texttt{rayon} batches, and streaming ENSDF I/O.}
+\label{fig:perf}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Release-mode computational and ENSDF I/O throughput benchmarks.}
+\label{tab:perf}
+\input{build/tables/perf_table.tex}
+\end{table}
+
+Key performance characteristics:
+\begin{itemize}
+  \item \textbf{Interactive analytical speed}: single 500-point spectra complete in $1.37\,\text{ms}$ ($>700\,\text{spectra/s}$), and all 29 DDEP datasets evaluate in parallel in $0.63\,\text{s}$.
+  \item \textbf{Practical numerical Dirac solving}: full radial Dirac + Mougeot atomic exchange takes $43\,\text{ms}$ per 500-point spectrum ($23\,\text{spectra/s}$), and all 29 DDEP datasets complete in $2.1\,\text{s}$ via \texttt{rayon}.
+  \item \textbf{Archive-scale ENSDF I/O}: \texttt{EnsdfReader} sustains $\sim 188\,\text{MiB/s}$ ($>55{,}000\,\text{datasets/s}$) while holding only a single dataset block in memory, and the strict 80-column writer formats $>85{,}000\,\text{datasets/s}$ with verified Read$\to$Write$\to$Read round-trip fidelity across all 27 DDEP files.
+\end{itemize}

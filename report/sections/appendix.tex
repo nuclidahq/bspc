@@ -1,0 +1,32 @@
+\chapter{Reproducibility and Provenance}
+
+\section{Single-Command Reproduction}
+Every number, LaTeX table, vector figure, and PDF page in this report is reproduced deterministically from the checked-in golden benchmark corpus via a single command from the repository root:
+\begin{verbatim}
+./report/make_report.sh
+\end{verbatim}
+This script performs three automated steps:
+\begin{enumerate}
+  \item Runs \texttt{cargo run --release -p bspc-engine --example validation\_report -- --write}, executing all physics validations and release-mode throughput benchmarks and writing \texttt{benchmarks/report.json} and \texttt{docs/BENCHMARKS.md}.
+  \item Runs \texttt{report/tools/generate\_artifacts.py}, generating all vector PDF figures (\texttt{report/build/figures/*.pdf}) and LaTeX \texttt{booktabs} tables (\texttt{report/build/tables/*.tex}).
+  \item Compiles \texttt{report/benchmark\_report.tex} into \texttt{report/benchmark\_report.pdf} via \texttt{latexmk}.
+\end{enumerate}
+
+To recompile the LaTeX document alone without re-running benchmarks:
+\begin{verbatim}
+./report/make_report.sh --tex
+\end{verbatim}
+
+\section{Automated CI Physics Regression Gate}
+Continuous integration (\texttt{.github/workflows/ci.yml}) automatically runs:
+\begin{verbatim}
+cargo run --release -p bspc-engine --example validation_report -- --check
+\end{verbatim}
+on every push and pull request, failing the build if median $|\Delta\Eavg| \ge 1.5\%$, median Pearson $r \le 0.995$, energy conservation exceeds $10^{-6}\,\text{keV}$, or any EC $|\Delta P_K| \ge 0.05$.
+
+\section{Benchmark Data Sources}
+All reference datasets are open-access and checksummed in \texttt{benchmarks/golden/manifest.json}:
+\begin{itemize}
+  \item \textbf{LNHB DDEP}: \url{https://www.lnhb.fr/nuclides/} (27 evaluated ENSDF files).
+  \item \textbf{IAEA LiveChart}: \url{https://www-nds.iaea.org/relnsd/v1/data} (28 evaluated \texttt{bin\_beta} + \texttt{decay\_rads} JSON archives and 3,386 AME2020 + Angeli--Marinova 2013 ground-state records).
+\end{itemize}
