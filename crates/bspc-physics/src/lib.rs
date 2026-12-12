@@ -1,6 +1,7 @@
 //! Beta-decay and electron-capture physics: Fermi functions, radiative/recoil/screening corrections,
 //! nuclear shape factors, and single-branch spectrum evaluation.
 
+pub mod binding_energies;
 pub mod bremsstrahlung;
 pub mod corrections;
 pub mod ec;
@@ -11,11 +12,12 @@ pub mod numerical_dirac;
 pub mod relaxation;
 pub mod shape;
 pub mod spectrum;
+pub mod traits;
 
+pub use binding_energies::experimental_binding_energy_kev;
 pub use bremsstrahlung::{
     InternalBremsstrahlungResult, compute_internal_bremsstrahlung, kub_lewis_ford_kernel,
 };
-pub mod traits;
 
 pub use corrections::{
     NoRadiative, NoScreening, RoseScreeningModel, SirlinHigherOrderRadiativeModel,
