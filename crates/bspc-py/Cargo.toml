@@ -21,6 +21,9 @@ bspc-types.workspace = true
 numpy.workspace = true
 pyo3.workspace = true
 
+[build-dependencies]
+pyo3-build-config.workspace = true
+
 [lints.rust]
 missing_docs = "deny"
 unsafe_code = "allow"

@@ -11,6 +11,16 @@ members = [
     "crates/bspc-py",
     "crates/bspc-cli",
 ]
+default-members = [
+    "crates/bspc-types",
+    "crates/bspc-math",
+    "crates/bspc-ensdf",
+    "crates/bspc-atomic",
+    "crates/bspc-nuclear",
+    "crates/bspc-physics",
+    "crates/bspc-engine",
+    "crates/bspc-cli",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -36,6 +46,7 @@ num-complex = "0.4"
 rayon = "1.10"
 clap = { version = "4.5", features = ["derive"] }
 pyo3 = { version = "0.24", features = ["extension-module"] }
+pyo3-build-config = "0.24"
 numpy = "0.24"
 
 # Dev / test dependencies

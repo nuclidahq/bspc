@@ -8,18 +8,56 @@ Production-grade **ENSDF beta-decay and electron-capture spectrum library** in *
   - Numerical radial Dirac solver (continuum & bound states) with point-Coulomb, uniform-sphere, and 2-parameter Fermi nuclear charge distributions.
   - Relativistic Molière screening and self-consistent relativistic Dirac–Hartree–Fock–Slater (`DHFS`) atomic potentials.
   - Atomic exchange ($1 + \eta_T(W)$) via Harston–Pyper / Mougeot (2014) orthogonal and Nitescu (2023) Löwdin non-orthogonal overlap formalisms.
-  - Relativistic Electron Capture ($P_K, P_{L_1}, P_{L_2}, P_{L_3}, P_M, P_{N+}$, Bahcall/Vatai $B_x$, unique 1st-forbidden $L_3$, and competing $EC/\beta^+$ ratios).
-  - Sirlin (1967) $O(\alpha)$ + Sirlin–Zucchini / Wilkinson $O(Z\alpha^2, Z^2\alpha^3)$ radiative corrections and kinematic nuclear recoil.
+  - Relativistic Electron Capture ($P_K, P_{L_1}, P_{L_2}, P_{L_3}, P_M, P_{N+}$, Bahcall/Vatai $B_x$, unique 1st-forbidden $L_3$, competing $EC/\beta^+$ ratios, and atomic $K$/$L$ X-ray & Auger relaxation).
+  - Sirlin (1967) $O(\alpha)$ + Sirlin–Zucchini / Wilkinson $O(Z\alpha^2, Z^2\alpha^3)$ radiative corrections, Knipp–Uhlenbeck–Bloch internal bremsstrahlung, and kinematic nuclear recoil.
   - Non-unique forbidden nuclear structure: radial Woods–Saxon + spin-orbit + Coulomb nucleon solver, Wigner 3j/9j single-particle form factors, $\Lambda_{\text{CVC}}$, curated experimental shape-factor registry, and pluggable `NuclearMatrixElementProvider` trait.
   - Linear sensitivity and seeded Gaussian Monte Carlo uncertainty propagation.
-- **Strict Empirical Validation**: Validated across all 27 harvested LNHB DDEP ENSDF files and IAEA LiveChart / AME2020 / Angeli–Marinova (2013) reference datasets.
+- **Strict Empirical Validation**: Validated across all 81 harvested LNHB DDEP ENSDF files and IAEA LiveChart / AME2020 / Angeli–Marinova (2013) reference datasets.
 - **Engineering Quality**: SOLID trait-driven architecture, `#![deny(unsafe_code)]` across all 8 core Rust crates, **100.00% Rust line & region coverage**, and **100.00% Python branch coverage**.
+
+## Installation & Local Build
+
+### 1. Rust CLI & Libraries (no Python required)
+
+Requires **Rust 1.85+**. Default workspace commands (`cargo build`, `cargo test`, `cargo run`) exclude the `PyO3` extension crate so you can compile and run the Rust engine and `bspc` CLI directly:
+
+```bash
+cargo build --release
+./target/release/bspc compute benchmarks/golden/ensdf/Bi-210.ens \
+  --preset standard-dirac --uncertainty linear --format text
+```
+
+### 2. Python Bindings from Source
+
+Building the Python extension requires **Rust 1.85+** and **Python 3.11–3.13** (`PyO3 0.24` supports up to Python 3.13).
+
+Using [`uv`](https://docs.astral.sh/uv/) (automatically selects Python 3.13 even if your system default `python3` is 3.14+):
+
+```bash
+uv venv --python 3.13 .venv
+source .venv/bin/activate
+uv pip install "maturin>=1.7,<2.0" "numpy>=1.26" "matplotlib>=3.8"
+maturin develop --release
+```
+
+Or using standard `venv` with a Python 3.11–3.13 interpreter:
+
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip "maturin>=1.7,<2.0" "numpy>=1.26" ".[dev,examples]"
+maturin develop --release
+```
+
+> **Tip (Python 3.14+ on PATH):** If you run `cargo check --workspace` or `cargo clippy --workspace` outside `.venv` and your default `python3` is 3.14+, point `PyO3` at an absolute 3.11–3.13 interpreter path via `PYO3_PYTHON="$PWD/.venv/bin/python" cargo check --workspace`.
 
 ## Quickstart
 
 ### Python
+
 ```python
 import bspc
+import numpy as np
 
 datasets = bspc.DecayDataset.from_ensdf_file("benchmarks/golden/ensdf/Ni-63.ens")
 grid = bspc.EnergyGrid.linear_kev(0.0, 70.0, 701)
@@ -29,14 +67,40 @@ engine = bspc.SpectrumEngine(
     reference_csv_path="benchmarks/golden/ground_states_ame_am2013.csv",
 )
 res = engine.compute(datasets[0], grid)
-print(f"<E_beta> = {res.mean_energy_kev:.3f} keV")
 
-# Linear or Monte Carlo uncertainty propagation
+# Normalized beta and (anti)neutrino energy spectra (in keV^-1)
+energy_kev = res.energy_kev
+beta_pdf = res.total_beta_pdf
+neutrino_pdf = res.total_neutrino_pdf
+
+print(f"<E_beta> = {res.mean_energy_kev:.3f} keV")
+print(f"<E_nu>   = {res.neutrino_mean_energy_kev:.3f} keV")
+print(f"Integral = {np.trapezoid(neutrino_pdf, energy_kev):.6f}")
+
+# Linear (n_samples=0) or Monte Carlo (n_samples>0) uncertainty propagation
 unc = engine.compute_with_uncertainty(datasets[0], grid, n_samples=50, seed=42)
 print(f"<E_beta> = {unc.mean_energy_kev:.3f} +/- {unc.mean_energy_sigma_kev:.3f} keV")
 ```
 
+### Example Scripts (`examples/`)
+
+Ready-to-run scripts are provided in [`examples/`](examples/):
+
+```bash
+# Minimal beta + neutrino spectrum & uncertainty example
+python examples/basic_spectrum.py
+python examples/basic_spectrum.py benchmarks/golden/ensdf/Sr-90.ens
+
+# List all 81 bundled ENSDF beta/EC decayers
+python examples/neutrino_spectrum.py --list
+
+# Compute and plot the neutrino energy spectrum (saves PNG + optional CSV)
+python examples/neutrino_spectrum.py Bi-210 --uncertainty linear
+python examples/neutrino_spectrum.py Co-60 --preset high_precision --csv examples/Co-60_nu.csv
+```
+
 ### CLI
+
 ```bash
 cargo run --release -p bspc-cli -- compute benchmarks/golden/ensdf/Bi-210.ens \
   --preset standard-dirac --uncertainty linear --format text
@@ -56,7 +120,7 @@ cargo run --release -p bspc-cli -- compute benchmarks/golden/ensdf/Bi-210.ens \
 ```bash
 # Rust format, lint, tests & 100% line/region coverage
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
+PYO3_PYTHON="$PWD/.venv/bin/python" cargo clippy --workspace --all-targets -- -D warnings
 cargo llvm-cov --workspace --exclude bspc-py --all-targets \
   --fail-under-lines 100 --fail-under-regions 100
 
@@ -66,8 +130,8 @@ cargo llvm-cov --workspace --exclude bspc-py --all-targets \
 # Python bindings, lint, type-check & 100% branch coverage
 maturin develop --release
 pytest --cov=bspc --cov-branch --cov-fail-under=100
-ruff check python tools
-mypy --strict python
+ruff check python tools examples
+mypy --strict python examples
 ```
 
 See [report/benchmark_report.pdf](report/benchmark_report.pdf) (and [docs/BENCHMARKS.md](docs/BENCHMARKS.md)) for the full physics validation and performance benchmark report, and [docs/SPEC.md](docs/SPEC.md) for the architecture and physics specification.
