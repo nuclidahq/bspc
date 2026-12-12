@@ -11,15 +11,18 @@ use bspc_atomic::{
     UniformSphereNucleus,
 };
 use bspc_ensdf::{DecayDataset, ReferenceTable, elton_rms_radius_fm};
-use bspc_nuclear::{ExperimentalShapeRegistry, NuclearMatrixElementProvider, ShapeFactorEntry};
+use bspc_nuclear::{
+    ExperimentalShapeRegistry, NuclearMatrixElementProvider, ShapeFactorEntry,
+    woods_saxon_first_non_unique_entry,
+};
 use bspc_physics::{
     AnalyticalFermiModel, AnalyticalModels, AnalyticalShapeModel, AtomicRelaxationResult,
     BetaTransitionInput, BranchSpectrum, CustomNuclearShapeModel, DiracExchangeModel,
     EcBranchResult, EcTransitionInput, ExchangeModel, ExchangeScheme, InternalBremsstrahlungResult,
     NoExchange, NoRadiative, NoScreening, RadiativeModel, RoseScreeningModel, ScreeningModel,
     ShapeFactorModel, SirlinHigherOrderRadiativeModel, SirlinRadiativeModel,
-    TabulatedDiracFermiModel, TabulatedDiracShapeModel, compute_beta_branch, compute_ec_branch,
-    compute_ec_relaxation, compute_internal_bremsstrahlung,
+    TabulatedDiracFermiModel, TabulatedDiracShapeModel, atomic_binding_mismatch_kev,
+    compute_beta_branch, compute_ec_branch, compute_ec_relaxation, compute_internal_bremsstrahlung,
 };
 use bspc_types::constants::kev_to_total_w;
 use bspc_types::{AtomicNumber, DecayMode, EnergyGrid, Nuclide, TransitionClass};
@@ -214,20 +217,38 @@ impl SpectrumEngine {
         self
     }
 
-    /// Look up a curated experimental or many-body shape factor for a non-unique transition.
+    /// Look up a curated experimental or many-body shape factor for a non-unique transition,
+    /// optionally falling back to Woods-Saxon + $\Lambda_{\text{CVC}}$ for unmeasured 1NU branches.
     fn lookup_custom_shape(
         &self,
         parent: Nuclide,
+        daughter: Nuclide,
         transition_class: TransitionClass,
         daughter_level_kev: f64,
+        w0: f64,
+        r_nuc_fm: f64,
     ) -> Option<ShapeFactorEntry> {
         if matches!(transition_class, TransitionClass::NonUniqueForbidden(_)) {
-            self.nme_provider
+            if let Some(entry) = self
+                .nme_provider
                 .as_ref()
                 .and_then(|p| p.lookup(parent, daughter_level_kev))
-        } else {
-            None
+            {
+                return Some(entry);
+            }
+            if self.config.use_woods_saxon_fallback
+                && transition_class == TransitionClass::NonUniqueForbidden(1)
+            {
+                return Some(woods_saxon_first_non_unique_entry(
+                    parent,
+                    daughter,
+                    daughter_level_kev,
+                    w0,
+                    r_nuc_fm,
+                ));
+            }
         }
+        None
     }
 
     /// Resolve `(r_uniform_fm, r_rms_fm, source)` for a nuclide.
@@ -429,12 +450,19 @@ impl SpectrumEngine {
             let Some(ep) = b.endpoint_kev else {
                 continue;
             };
+            let endpoint_kev = if self.config.apply_binding_mismatch {
+                let db =
+                    atomic_binding_mismatch_kev(dataset.parent.nuclide.z(), dataset.daughter.z());
+                (ep.value - db).max(0.1)
+            } else {
+                ep.value
+            };
             let input = BetaTransitionInput {
                 z_daughter: dataset.daughter.z(),
                 mass_number: dataset.daughter.a(),
                 mode: b.mode,
                 transition_class: b.transition_class,
-                endpoint_kev: ep.value,
+                endpoint_kev,
                 nuclear_radius_fm: r_fm,
                 nuclear_radius_source: r_source.clone(),
                 half_life_sec,
@@ -443,8 +471,11 @@ impl SpectrumEngine {
             };
             let custom_shape = self.lookup_custom_shape(
                 dataset.parent.nuclide,
+                dataset.daughter,
                 b.transition_class,
                 b.daughter_level_kev.value,
+                kev_to_total_w(endpoint_kev),
+                r_fm,
             );
             let spectrum = self.evaluate_beta_branch(
                 &input,
@@ -458,7 +489,7 @@ impl SpectrumEngine {
                 mode: b.mode,
                 transition_class: b.transition_class,
                 daughter_level_kev: b.daughter_level_kev.value,
-                endpoint_kev: ep.value,
+                endpoint_kev,
                 intensity_percent: intensity,
                 spectrum,
             });
@@ -720,5 +751,70 @@ mod tests {
             engine.compute_dataset(&fe, &grid),
             Err(EngineError::Physics(_))
         ));
+    }
+
+    #[test]
+    fn woods_saxon_fallback_and_binding_mismatch_wiring() {
+        let mut ds = parse_first_decay(CO60_ENSDF).expect("parse co60");
+        ds.branches[0].transition_class = TransitionClass::NonUniqueForbidden(1);
+        let grid = EnergyGrid::linear_kev(0.0, 400.0, 81).expect("grid");
+
+        let mut cfg = PhysicsConfig::analytical();
+        cfg.use_woods_saxon_fallback = true;
+        cfg.apply_binding_mismatch = true;
+        let engine = SpectrumEngine::new(cfg);
+        let res = engine
+            .compute_dataset(&ds, &grid)
+            .expect("compute with ws+db");
+
+        // Endpoint is lowered by atomic_binding_mismatch_kev(Co=27 -> Ni=28) > 0
+        let db = atomic_binding_mismatch_kev(ds.parent.nuclide.z(), ds.daughter.z());
+        assert!(db > 2.0 && db < 5.0, "dB={db}");
+        let orig_ep = ds.branches[0].endpoint_kev.expect("ep").value;
+        assert!((res.branches[0].endpoint_kev - (orig_ep - db)).abs() < 1e-12);
+        assert!(
+            res.branches[0]
+                .spectrum
+                .provenance
+                .shape_factor_source
+                .contains("Woods-Saxon")
+        );
+
+        // Cover lookup_custom_shape provider hit (210Bi) and fallback-disabled miss
+        let bi210 = Nuclide::new(
+            AtomicNumber::new(83).expect("Bi"),
+            bspc_types::MassNumber::new(210).expect("210"),
+        )
+        .expect("bi210");
+        let po210 = Nuclide::new(
+            AtomicNumber::new(84).expect("Po"),
+            bspc_types::MassNumber::new(210).expect("210"),
+        )
+        .expect("po210");
+        assert!(
+            engine
+                .lookup_custom_shape(
+                    bi210,
+                    po210,
+                    TransitionClass::NonUniqueForbidden(1),
+                    0.0,
+                    3.2,
+                    7.2
+                )
+                .is_some()
+        );
+        let no_ws = SpectrumEngine::new(PhysicsConfig::analytical());
+        assert!(
+            no_ws
+                .lookup_custom_shape(
+                    ds.parent.nuclide,
+                    ds.daughter,
+                    TransitionClass::NonUniqueForbidden(1),
+                    0.0,
+                    2.0,
+                    4.8
+                )
+                .is_none()
+        );
     }
 }

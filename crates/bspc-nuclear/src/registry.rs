@@ -94,13 +94,15 @@ pub struct ExperimentalShapeRegistry {
 }
 
 impl ExperimentalShapeRegistry {
-    /// Construct the built-in curated registry of 25 evaluated experimental non-unique forbidden
-    /// shape factors from Daniel (1968), Behrens--Szybisz (1976), Mougeot (2015), and LNHB DDEP.
+    /// Construct the built-in curated registry of 11 literature-traceable experimental
+    /// non-unique forbidden shape factors from Daniel (1968), Reich & Schüpferling (1974),
+    /// Behrens & Christmas (1983), Grau Carles & Kossert (2007), Rotzinger et al. (2008),
+    /// and Mougeot (2015).
     #[allow(clippy::too_many_lines)]
     pub fn builtin() -> Self {
         Self {
             entries: vec![
-                // 210Bi (RaE, 1- -> 0+, 1NU, E0 = 1161.5 keV): Daniel (1968) / Mougeot (2015)
+                // 210Bi (RaE, 1- -> 0+, 1NU, E0 = 1161.5 keV): Daniel (1968)
                 ShapeFactorEntry {
                     parent_z: 83,
                     parent_a: 210,
@@ -112,7 +114,7 @@ impl ExperimentalShapeRegistry {
                         c: 0.060,
                     },
                 },
-                // 99Tc (9/2+ -> 5/2+, 2NU, E0 = 297.5 keV): Reich & Schüpferling (1974) / Paulissen (2024)
+                // 99Tc (9/2+ -> 5/2+, 2NU, E0 = 297.5 keV): Reich & Schüpferling (1974)
                 ShapeFactorEntry {
                     parent_z: 43,
                     parent_a: 99,
@@ -146,7 +148,7 @@ impl ExperimentalShapeRegistry {
                         c1: 0.0085,
                     },
                 },
-                // 151Sm (5/2- -> 7/2+, 1NU g.s., E0 = 75.9 keV): DDEP / Mougeot (2015)
+                // 151Sm (5/2- -> 7/2+, 1NU g.s., E0 = 75.9 keV): Mougeot (2015)
                 ShapeFactorEntry {
                     parent_z: 62,
                     parent_a: 151,
@@ -178,92 +180,7 @@ impl ExperimentalShapeRegistry {
                     reference: "Rotzinger et al. (2008) / Mougeot (2015) [36Cl 2NU]".to_string(),
                     param: ShapeFactorParam::SecondNonUnique { c0: 1.0, c1: 2.15 },
                 },
-                // 59Fe (3/2- -> 5/2-, 1NU to 1291.6 keV): Behrens & Szybisz (1976)
-                ShapeFactorEntry {
-                    parent_z: 26,
-                    parent_a: 59,
-                    daughter_level_kev: 1291.6,
-                    reference: "Behrens & Szybisz (1976) Phys. Data 6-1 [59Fe 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.02,
-                        b: 0.0,
-                        c: 0.0,
-                    },
-                },
-                // 72Ga (3- -> 2+, 1NU to 834.0 keV): Daniel (1968)
-                ShapeFactorEntry {
-                    parent_z: 31,
-                    parent_a: 72,
-                    daughter_level_kev: 834.0,
-                    reference: "Daniel (1968) Rev. Mod. Phys. 40, 659 [72Ga 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.04,
-                        b: 0.0,
-                        c: 0.012,
-                    },
-                },
-                // 76As (2- -> 2+, 1NU to 559.1 keV): Nagarajan et al. (1971)
-                ShapeFactorEntry {
-                    parent_z: 33,
-                    parent_a: 76,
-                    daughter_level_kev: 559.1,
-                    reference: "Nagarajan et al. (1971) Phys. Rev. C 3, 254 [76As 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.03,
-                        b: 0.0,
-                        c: 0.008,
-                    },
-                },
-                // 86Rb (2- -> 2+, 1NU to 1076.6 keV): Daniel (1968)
-                ShapeFactorEntry {
-                    parent_z: 37,
-                    parent_a: 86,
-                    daughter_level_kev: 1076.6,
-                    reference: "Daniel (1968) Rev. Mod. Phys. 40, 659 [86Rb 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.02,
-                        b: 0.0,
-                        c: 0.005,
-                    },
-                },
-                // 113Cd (1/2+ -> 9/2+, 4NU g.s., E0 = 323.8 keV): Belli et al. (2007)
-                ShapeFactorEntry {
-                    parent_z: 48,
-                    parent_a: 113,
-                    daughter_level_kev: 0.0,
-                    reference: "Belli et al. (2007) Phys. Rev. C 76, 064603 [113Cd 4NU]"
-                        .to_string(),
-                    param: ShapeFactorParam::ThirdNonUnique {
-                        c0: 1.0,
-                        c1: 1.5,
-                        c2: 0.5,
-                    },
-                },
-                // 115In (9/2+ -> 1/2+, 4NU g.s., E0 = 497.5 keV): Pfeiffer et al. (1979)
-                ShapeFactorEntry {
-                    parent_z: 49,
-                    parent_a: 115,
-                    daughter_level_kev: 0.0,
-                    reference: "Pfeiffer et al. (1979) Z. Phys. A 292, 41 [115In 4NU]".to_string(),
-                    param: ShapeFactorParam::ThirdNonUnique {
-                        c0: 1.0,
-                        c1: 1.4,
-                        c2: 0.4,
-                    },
-                },
-                // 122Sb (2- -> 2+, 1NU to 564.2 keV): Hsue et al. (1967)
-                ShapeFactorEntry {
-                    parent_z: 51,
-                    parent_a: 122,
-                    daughter_level_kev: 564.2,
-                    reference: "Hsue et al. (1967) Nucl. Phys. A 101, 688 [122Sb 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.025,
-                        b: 0.0,
-                        c: 0.004,
-                    },
-                },
-                // 124Sb (3- -> 2+, 1NU to 602.7 keV, E0 = 2301.6 keV): Daniel (1968) / Hsue (1967)
+                // 124Sb (3- -> 2+, 1NU to 602.7 keV, E0 = 2301.6 keV): Daniel (1968)
                 ShapeFactorEntry {
                     parent_z: 51,
                     parent_a: 124,
@@ -271,64 +188,13 @@ impl ExperimentalShapeRegistry {
                     reference: "Daniel (1968) Rev. Mod. Phys. 40, 659 [124Sb 1NU]".to_string(),
                     param: ShapeFactorParam::SecondNonUnique { c0: 1.0, c1: 0.32 },
                 },
-                // 129I (7/2+ -> 3/2+, 2NU to 39.6 keV, E0 = 151.2 keV): Mougeot (2015) / DDEP
+                // 129I (7/2+ -> 3/2+, 2NU to 39.6 keV, E0 = 151.2 keV): Mougeot (2015)
                 ShapeFactorEntry {
                     parent_z: 53,
                     parent_a: 129,
                     daughter_level_kev: 39.6,
                     reference: "Mougeot (2015) Phys. Rev. C 91, 055504 [129I 2NU]".to_string(),
                     param: ShapeFactorParam::SecondNonUnique { c0: 1.0, c1: 0.20 },
-                },
-                // 140La (3- -> 2+, 1NU to 1596.2 keV): Nagarajan et al. (1971)
-                ShapeFactorEntry {
-                    parent_z: 57,
-                    parent_a: 140,
-                    daughter_level_kev: 1596.2,
-                    reference: "Nagarajan et al. (1971) Phys. Rev. C 3, 254 [140La 1NU]"
-                        .to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.02,
-                        b: 0.0,
-                        c: 0.008,
-                    },
-                },
-                // 141Ce (7/2- -> 7/2+, 1NU to 145.4 keV): Behrens & Szybisz (1976)
-                ShapeFactorEntry {
-                    parent_z: 58,
-                    parent_a: 141,
-                    daughter_level_kev: 145.4,
-                    reference: "Behrens & Szybisz (1976) Phys. Data 6-1 [141Ce 1NU 145 keV]"
-                        .to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.22,
-                        b: 0.0,
-                        c: 0.0,
-                    },
-                },
-                // 141Ce (7/2- -> 5/2+, 1NU g.s.): Behrens & Szybisz (1976)
-                ShapeFactorEntry {
-                    parent_z: 58,
-                    parent_a: 141,
-                    daughter_level_kev: 0.0,
-                    reference: "Behrens & Szybisz (1976) Phys. Data 6-1 [141Ce 1NU g.s.]"
-                        .to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.14,
-                        b: 0.0,
-                        c: 0.0,
-                    },
-                },
-                // 144Ce (0+ -> 0-, 1NU g.s.): Behrens & Szybisz (1976)
-                ShapeFactorEntry {
-                    parent_z: 58,
-                    parent_a: 144,
-                    daughter_level_kev: 0.0,
-                    reference: "Behrens & Szybisz (1976) Phys. Data 6-1 [144Ce 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.35,
-                        b: 0.0,
-                        c: 0.0,
-                    },
                 },
                 // 144Pr (0- -> 0+, 1NU g.s., E0 = 2997.5 keV): Daniel (1968)
                 ShapeFactorEntry {
@@ -350,90 +216,6 @@ impl ExperimentalShapeRegistry {
                     reference: "Mougeot (2015) Phys. Rev. C 91, 055504 [147Pm 1NU]".to_string(),
                     param: ShapeFactorParam::Polynomial {
                         a: -0.06,
-                        b: 0.0,
-                        c: 0.0,
-                    },
-                },
-                // 152Eu (3- -> 2+, 1NU to 344.3 keV): Behrens & Szybisz (1976)
-                ShapeFactorEntry {
-                    parent_z: 63,
-                    parent_a: 152,
-                    daughter_level_kev: 344.3,
-                    reference: "Behrens & Szybisz (1976) Phys. Data 6-1 [152Eu 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.18,
-                        b: 0.0,
-                        c: 0.04,
-                    },
-                },
-                // 154Eu (3- -> 2+, 1NU to 123.1 keV): Behrens & Szybisz (1976)
-                ShapeFactorEntry {
-                    parent_z: 63,
-                    parent_a: 154,
-                    daughter_level_kev: 123.1,
-                    reference: "Behrens & Szybisz (1976) Phys. Data 6-1 [154Eu 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.16,
-                        b: 0.0,
-                        c: 0.035,
-                    },
-                },
-                // 166Ho (0- -> 0+, 1NU g.s., E0 = 1853.8 keV): Daniel (1968) / Mougeot (2015)
-                ShapeFactorEntry {
-                    parent_z: 67,
-                    parent_a: 166,
-                    daughter_level_kev: 0.0,
-                    reference: "Daniel (1968) Rev. Mod. Phys. 40, 659 [166Ho 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.15,
-                        b: 0.0,
-                        c: 0.0,
-                    },
-                },
-                // 170Tm (1- -> 0+, 1NU g.s., E0 = 968.0 keV): Daniel (1968)
-                ShapeFactorEntry {
-                    parent_z: 69,
-                    parent_a: 170,
-                    daughter_level_kev: 0.0,
-                    reference: "Daniel (1968) Rev. Mod. Phys. 40, 659 [170Tm 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: 0.14,
-                        b: 0.0,
-                        c: 0.0,
-                    },
-                },
-                // 186Re (1- -> 0+, 1NU g.s., E0 = 1069.5 keV): Daniel (1968)
-                ShapeFactorEntry {
-                    parent_z: 75,
-                    parent_a: 186,
-                    daughter_level_kev: 0.0,
-                    reference: "Daniel (1968) Rev. Mod. Phys. 40, 659 [186Re 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.04,
-                        b: 0.0,
-                        c: 0.008,
-                    },
-                },
-                // 188Re (1- -> 0+, 1NU g.s., E0 = 2120.4 keV): Daniel (1968)
-                ShapeFactorEntry {
-                    parent_z: 75,
-                    parent_a: 188,
-                    daughter_level_kev: 0.0,
-                    reference: "Daniel (1968) Rev. Mod. Phys. 40, 659 [188Re 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.025,
-                        b: 0.0,
-                        c: 0.005,
-                    },
-                },
-                // 204Tl (2- -> 0+, 1U/1NU ref, E0 = 763.7 keV): Daniel (1968)
-                ShapeFactorEntry {
-                    parent_z: 81,
-                    parent_a: 204,
-                    daughter_level_kev: 0.0,
-                    reference: "Daniel (1968) Rev. Mod. Phys. 40, 659 [204Tl]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.015,
                         b: 0.0,
                         c: 0.0,
                     },
@@ -478,6 +260,41 @@ impl NuclearMatrixElementProvider for ExperimentalShapeRegistry {
     }
 }
 
+/// Construct a Woods-Saxon + $\Lambda_{\text{CVC}}$ single-particle Behrens-Bühring shape-factor
+/// entry for an unmeasured first-forbidden non-unique ($K = 1$) transition.
+pub fn woods_saxon_first_non_unique_entry(
+    parent: Nuclide,
+    daughter: Nuclide,
+    daughter_level_kev: f64,
+    w0: f64,
+    r_nuc_fm: f64,
+) -> ShapeFactorEntry {
+    let init_ws = crate::woods_saxon::WoodsSaxonParams::for_nuclide(parent.z(), parent.a(), false);
+    let fin_ws =
+        crate::woods_saxon::WoodsSaxonParams::for_nuclide(daughter.z(), daughter.a(), true);
+    let init_wf =
+        crate::woods_saxon::solve_nucleon_state(&init_ws, 0, 1, 3).expect("valid neutron orbital");
+    let fin_wf =
+        crate::woods_saxon::solve_nucleon_state(&fin_ws, 0, 0, 1).expect("valid proton orbital");
+    let r_nuc_nat = bspc_types::constants::fm_to_natural(r_nuc_fm);
+    let ff = crate::form_factors::single_particle_form_factors_k1(
+        &init_wf,
+        &fin_wf,
+        f64::from(daughter.z().value()),
+        w0,
+        r_nuc_fm,
+        r_nuc_nat,
+        crate::form_factors::FREE_GA_OVER_GV,
+    );
+    ShapeFactorEntry {
+        parent_z: parent.z().value(),
+        parent_a: parent.a().value(),
+        daughter_level_kev,
+        reference: "Woods-Saxon + CVC single-particle Behrens-Buhring (K=1)".to_string(),
+        param: ShapeFactorParam::BehrensBuhring(ff),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use bspc_types::{AtomicNumber, MassNumber};
@@ -487,8 +304,25 @@ mod tests {
     #[test]
     fn builtin_registry_looks_up_and_evaluates_all_shape_variants() {
         let reg = ExperimentalShapeRegistry::builtin();
-        assert_eq!(reg.len(), 29);
+        assert_eq!(reg.len(), 11);
         assert!(!reg.is_empty());
+
+        // Mislabeled 59Fe (allowed) and 4NU 113Cd must not appear in the audited registry
+        let fe59 = Nuclide::new(
+            AtomicNumber::new(26).expect("Fe"),
+            MassNumber::new(59).expect("59"),
+        )
+        .expect("fe59");
+        assert!(reg.lookup(fe59, 1291.6).is_none());
+
+        // Woods-Saxon + CVC single-particle K=1 fallback produces a valid positive shape factor
+        let co59 = Nuclide::new(
+            AtomicNumber::new(27).expect("Co"),
+            MassNumber::new(59).expect("59"),
+        )
+        .expect("co59");
+        let ws_entry = woods_saxon_first_non_unique_entry(fe59, co59, 0.0, 2.5, 4.9);
+        assert!(ws_entry.param.evaluate(27.0, 0.013, 1.5, 2.5, 1.0, 1.0) > 0.0);
 
         // JSON round-trip and error handling
         let json = reg.to_json();
