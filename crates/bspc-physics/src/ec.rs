@@ -11,6 +11,7 @@ use bspc_atomic::{
 use bspc_types::constants::{ELECTRON_MASS_KEV, fm_to_natural, kev_to_total_w};
 use bspc_types::{AtomicNumber, DecayMode, EnergyGrid, MassNumber, TransitionClass};
 
+use crate::binding_energies::experimental_binding_energy_kev;
 use crate::corrections::{NoRadiative, NoScreening};
 use crate::error::PhysicsError;
 use crate::exchange::{NoExchange, radial_overlap};
@@ -28,9 +29,9 @@ pub struct EcShellCapture {
     pub kappa: i32,
     /// Ground-state electron occupation in the parent atom.
     pub occupation: u8,
-    /// Relativistic bound-state binding energy $B_x = (1 - W_x) m_e c^2$ in keV.
+    /// Daughter atomic subshell binding energy $B_x(Z_d)$ in keV (experimental table when available).
     pub binding_energy_kev: f64,
-    /// Emitted monoenergetic neutrino energy $E_{\nu,x} = Q_{EC}^* - B_x$ in keV.
+    /// Emitted monoenergetic neutrino energy $E_{\nu,x} = Q_{EC}^* - B_x(Z_d)$ in keV.
     pub neutrino_energy_kev: f64,
     /// Squared bound radial wavefunction amplitude $\beta_x^2$ at $R_{\text{nuc}}$.
     pub beta_x_sq: f64,
@@ -112,39 +113,42 @@ fn shell_label(n: u8, kappa: i32) -> String {
     format!("{shell_letter}{sub}")
 }
 
-/// Solve parent and daughter $ns_{1/2}$ orbitals and compute $O_{m,n} = \langle \psi'_{ms} | \psi_{ns} \rangle$.
-fn solve_s_shell_overlaps(
+/// Solve parent and daughter orbitals for a given relativistic quantum number $\kappa$
+/// and compute the overlap matrix $O_{m,n} = \langle \psi'_{m\kappa} | \psi_{n\kappa} \rangle$.
+fn solve_channel_overlaps(
     cfg: &[bspc_atomic::SubshellOccupation],
     parent_pot: &dyn RadialPotential,
     daughter_pot: &dyn RadialPotential,
+    kappa: i32,
 ) -> (Vec<(BoundWavefunction, u8)>, Vec<Vec<f64>>) {
-    let mut s_parent: Vec<(BoundWavefunction, u8)> = Vec::new();
-    let mut s_daughter: Vec<BoundWavefunction> = Vec::new();
+    let mut parent_orbs: Vec<(BoundWavefunction, u8)> = Vec::new();
+    let mut daughter_orbs: Vec<BoundWavefunction> = Vec::new();
     for sub in cfg {
-        if sub.kappa == -1 {
-            s_parent.push((
-                solve_bound_dirac(parent_pot, sub.n, -1).expect("valid parent s1/2"),
+        if sub.kappa == kappa {
+            parent_orbs.push((
+                solve_bound_dirac(parent_pot, sub.n, kappa).expect("valid parent orbital"),
                 sub.electrons,
             ));
-            s_daughter
-                .push(solve_bound_dirac(daughter_pot, sub.n, -1).expect("valid daughter s1/2"));
-        }
-    }
-    let n_s = s_parent.len();
-    let mut s_overlap = vec![vec![0.0; n_s]; n_s];
-    for i in 0..n_s {
-        for j in 0..n_s {
-            s_overlap[i][j] = radial_overlap(
-                &s_daughter[i].r_grid,
-                &s_daughter[i].p_grid,
-                &s_daughter[i].q_grid,
-                &s_parent[j].0.r_grid,
-                &s_parent[j].0.p_grid,
-                &s_parent[j].0.q_grid,
+            daughter_orbs.push(
+                solve_bound_dirac(daughter_pot, sub.n, kappa).expect("valid daughter orbital"),
             );
         }
     }
-    (s_parent, s_overlap)
+    let n_ch = parent_orbs.len();
+    let mut overlap = vec![vec![0.0; n_ch]; n_ch];
+    for i in 0..n_ch {
+        for j in 0..n_ch {
+            overlap[i][j] = radial_overlap(
+                &daughter_orbs[i].r_grid,
+                &daughter_orbs[i].p_grid,
+                &daughter_orbs[i].q_grid,
+                &parent_orbs[j].0.r_grid,
+                &parent_orbs[j].0.p_grid,
+                &parent_orbs[j].0.q_grid,
+            );
+        }
+    }
+    (parent_orbs, overlap)
 }
 
 /// Normalize per-subshell EC probabilities and aggregate into $K, L_1, L_2, L_3, M, N+$.
@@ -168,21 +172,71 @@ fn normalize_ec_shells(
     (p_k, p_l1, p_l2, p_l3, p_m, p_n_plus)
 }
 
-/// Compute the Vatai (1970) / Bambynek (1977) exchange-and-overlap factor $B_{ns}$ for an $s_{1/2}$
-/// shell using final-state closure completeness.
-fn bahcall_s_exchange(
-    s_parent: &[(BoundWavefunction, u8)],
-    s_overlap: &[Vec<f64>],
+/// Compute the Vatai (1970) / Bambynek (1977) exchange-and-overlap factor $B_{n\kappa}$
+/// for an $s_{1/2}$ (`use_p = true`) or $p_{1/2}$ (`use_p = false`) subshell using
+/// final-state closure completeness without artificial clamping.
+fn vatai_channel_exchange(
+    parent_orbs: &[(BoundWavefunction, u8)],
+    overlap: &[Vec<f64>],
     idx: usize,
+    use_p: bool,
 ) -> f64 {
+    let wf_i = if use_p {
+        parent_orbs[idx].0.p_at_r_nuc
+    } else {
+        parent_orbs[idx].0.q_at_r_nuc
+    };
     let mut ex_amp = 1.0;
-    for (m, (m_wf, _)) in s_parent.iter().enumerate() {
+    for (m, (m_wf, _)) in parent_orbs.iter().enumerate() {
         if m != idx {
-            ex_amp -= (s_overlap[m][idx] / s_overlap[m][m])
-                * (m_wf.p_at_r_nuc / s_parent[idx].0.p_at_r_nuc);
+            let wf_m = if use_p {
+                m_wf.p_at_r_nuc
+            } else {
+                m_wf.q_at_r_nuc
+            };
+            ex_amp -= (overlap[m][idx] / overlap[m][m]) * (wf_m / wf_i);
         }
     }
-    (ex_amp * ex_amp).max(0.5)
+    ex_amp * ex_amp
+}
+
+/// Resolve the parent bound wavefunction and Vatai exchange-and-overlap factor $B_x$
+/// for a subshell `(n, kappa)`.
+fn resolve_shell_wf_and_bx(
+    n: u8,
+    kappa: i32,
+    s_parent: &[(BoundWavefunction, u8)],
+    s_overlap: &[Vec<f64>],
+    p_parent: &[(BoundWavefunction, u8)],
+    p_overlap: &[Vec<f64>],
+    parent_pot: &dyn RadialPotential,
+) -> (BoundWavefunction, f64) {
+    match kappa {
+        -1 => {
+            let idx = s_parent
+                .iter()
+                .position(|(w, _)| w.n == n)
+                .expect("s1/2 orbital solved");
+            (
+                s_parent[idx].0.clone(),
+                vatai_channel_exchange(s_parent, s_overlap, idx, true),
+            )
+        }
+        1 => {
+            let idx = p_parent
+                .iter()
+                .position(|(w, _)| w.n == n)
+                .expect("p1/2 orbital solved");
+            (
+                p_parent[idx].0.clone(),
+                vatai_channel_exchange(p_parent, p_overlap, idx, false),
+            )
+        }
+        _ => (
+            solve_bound_dirac(parent_pot, n, kappa).expect("valid p3/2 orbital"),
+            1.0,
+        ),
+    }
 }
 
 /// Compute Electron Capture shell probabilities $P_K, P_{L_{1..3}}, P_M, P_{N+}$ and optional
@@ -202,7 +256,8 @@ pub fn compute_ec_branch(
     let r_nat = fm_to_natural(input.nuclear_radius_fm);
     let include_p32 = matches!(input.transition_class, TransitionClass::UniqueForbidden(1));
     let cfg = electronic_configuration(input.z_parent);
-    let (s_parent, s_overlap) = solve_s_shell_overlaps(&cfg, parent_pot, daughter_pot);
+    let (s_parent, s_overlap) = solve_channel_overlaps(&cfg, parent_pot, daughter_pot, -1);
+    let (p_parent, p_overlap) = solve_channel_overlaps(&cfg, parent_pot, daughter_pot, 1);
 
     let mut shells = Vec::new();
     for sub in &cfg {
@@ -210,23 +265,12 @@ pub fn compute_ec_branch(
         if !allowed_kappa {
             continue;
         }
-        let (wf, bx) = if sub.kappa == -1 {
-            let idx = s_parent
-                .iter()
-                .position(|(w, _)| w.n == sub.n)
-                .expect("s1/2 orbital solved");
-            (
-                s_parent[idx].0.clone(),
-                bahcall_s_exchange(&s_parent, &s_overlap, idx),
-            )
-        } else {
-            (
-                solve_bound_dirac(parent_pot, sub.n, sub.kappa).expect("valid p orbital"),
-                1.0,
-            )
-        };
+        let (wf, bx) = resolve_shell_wf_and_bx(
+            sub.n, sub.kappa, &s_parent, &s_overlap, &p_parent, &p_overlap, parent_pot,
+        );
 
-        let binding_kev = (1.0 - wf.energy_w) * ELECTRON_MASS_KEV;
+        let binding_kev = experimental_binding_energy_kev(input.z_daughter, sub.n, sub.kappa)
+            .unwrap_or((1.0 - wf.energy_w) * ELECTRON_MASS_KEV);
         let e_nu_kev = input.q_ec_star_kev - binding_kev;
         if e_nu_kev <= 0.0 {
             continue;
@@ -382,6 +426,22 @@ mod tests {
             intensity_percent: Some(100.0),
         };
         let fe55 = compute_ec_branch(&fe55_in, &p_fe, &d_mn).expect("fe55");
+        let k_shell = fe55
+            .shells
+            .iter()
+            .find(|s| s.shell_label == "K")
+            .expect("K shell");
+        assert!((k_shell.binding_energy_kev - 6.539).abs() < 1e-6);
+        let l2_shell = fe55
+            .shells
+            .iter()
+            .find(|s| s.shell_label == "L2")
+            .expect("L2 shell");
+        assert!(
+            (l2_shell.exchange_overlap_bx - 1.0).abs() > 1e-3,
+            "L2 p1/2 exchange should be non-trivial: {}",
+            l2_shell.exchange_overlap_bx
+        );
         assert!((fe55.p_k - 0.8804).abs() < 0.02, "55Fe P_K={}", fe55.p_k);
         assert!((fe55.p_l - 0.1024).abs() < 0.02, "55Fe P_L={}", fe55.p_l);
         assert!((fe55.p_m - 0.0161).abs() < 0.01, "55Fe P_M={}", fe55.p_m);
