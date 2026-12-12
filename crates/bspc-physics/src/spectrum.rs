@@ -39,6 +39,12 @@ pub struct BetaTransitionInput {
     pub intensity_percent: Option<f64>,
     /// Whether to apply the leading-order kinematic nuclear recoil correction.
     pub include_recoil: bool,
+    /// Operator of an allowed transition, which selects the recoil form and whether weak
+    /// magnetism applies (ignored for forbidden transitions).
+    pub allowed_channel: RecoilChannel,
+    /// Whether to apply the leading CVC weak-magnetism correction to allowed Gamow-Teller
+    /// transitions.
+    pub include_weak_magnetism: bool,
 }
 
 /// Computed observables and normalized energy distributions for a single beta branch.
@@ -76,30 +82,30 @@ pub struct AnalyticalModels<'a> {
     pub shape: &'a dyn ShapeFactorModel,
 }
 
-/// Evaluate nuclear-mass kinematic recoil and (for allowed transitions) leading CVC weak magnetism.
+/// Evaluate nuclear-mass kinematic recoil and, for allowed Gamow-Teller transitions, leading CVC
+/// weak magnetism. Each is controlled by its own flag.
 fn eval_recoil_and_wm(input: &BetaTransitionInput, w: f64, w0: f64) -> f64 {
-    if !input.include_recoil {
-        return 1.0;
-    }
-    let kin = recoil_correction(
-        w,
-        w0,
-        input.mass_number,
-        input.z_daughter,
-        RecoilChannel::GamowTeller,
-    );
-    if input.transition_class == TransitionClass::Allowed {
-        kin * weak_magnetism_correction(
-            w,
-            w0,
-            input.mass_number,
-            input.z_daughter,
-            input.mode,
-            CVC_WEAK_MAGNETISM_RATIO,
-        )
+    let allowed = input.transition_class == TransitionClass::Allowed;
+    let kin = if input.include_recoil {
+        // Forbidden transitions have no single a_beta_nu; use the Gamow-Teller form there.
+        let channel = if allowed {
+            input.allowed_channel
+        } else {
+            RecoilChannel::GamowTeller
+        };
+        recoil_correction(w, w0, input.mass_number, input.z_daughter, channel)
     } else {
-        kin
-    }
+        1.0
+    };
+    let wm = if input.include_weak_magnetism
+        && allowed
+        && input.allowed_channel == RecoilChannel::GamowTeller
+    {
+        weak_magnetism_correction(w, w0, input.mode, CVC_WEAK_MAGNETISM_RATIO)
+    } else {
+        1.0
+    };
+    kin * wm
 }
 
 /// Evaluate a single $\beta^-$ or $\beta^+$ transition spectrum on `grid`.
@@ -264,6 +270,8 @@ mod tests {
             half_life_sec: None,
             intensity_percent: None,
             include_recoil: true,
+            allowed_channel: RecoilChannel::GamowTeller,
+            include_weak_magnetism: false,
         };
         assert!(compute_beta_branch(&input, &grid, &models).is_err());
 
@@ -296,6 +304,8 @@ mod tests {
             half_life_sec: Some(14.268 * 86_400.0),
             intensity_percent: Some(100.0),
             include_recoil: true,
+            allowed_channel: RecoilChannel::GamowTeller,
+            include_weak_magnetism: false,
         };
         let res = compute_beta_branch(&p32, &grid, &models).expect("p32");
         let area_b = integrate_trapezoid(&res.energy_kev, &res.beta_pdf).expect("trap");
@@ -313,6 +323,30 @@ mod tests {
             res.log_ft
         );
 
+        // Weak magnetism (+0.5 %/MeV slope) hardens an allowed GT beta- spectrum slightly
+        let p32_wm = BetaTransitionInput {
+            include_weak_magnetism: true,
+            ..p32.clone()
+        };
+        let res_wm = compute_beta_branch(&p32_wm, &grid, &models).expect("p32 wm");
+        let d_wm = res_wm.mean_energy_kev - res.mean_energy_kev;
+        assert!(d_wm > 0.3 && d_wm < 3.0, "32P WM mean shift {d_wm} keV");
+
+        // A pure Fermi transition takes the Fermi recoil form and no weak magnetism
+        let p32_f = BetaTransitionInput {
+            allowed_channel: RecoilChannel::Fermi,
+            ..p32.clone()
+        };
+        let p32_f_wm = BetaTransitionInput {
+            include_weak_magnetism: true,
+            ..p32_f.clone()
+        };
+        let res_f = compute_beta_branch(&p32_f, &grid, &models).expect("p32 F");
+        let res_f_wm = compute_beta_branch(&p32_f_wm, &grid, &models).expect("p32 F wm");
+        assert!((res_f_wm.mean_energy_kev - res_f.mean_energy_kev).abs() < 1e-12);
+        assert!((res_f.mean_energy_kev - res.mean_energy_kev).abs() > 1e-4);
+        assert!((res_f.mean_energy_kev - res.mean_energy_kev).abs() < 0.5);
+
         // Non-unique forbidden with recoil disabled and no half-life emits SHAPE_XI_APPROXIMATION warning
         let no_scr = NoScreening;
         let no_rad = NoRadiative;
@@ -328,6 +362,8 @@ mod tests {
             half_life_sec: None,
             intensity_percent: None,
             include_recoil: false,
+            allowed_channel: RecoilChannel::GamowTeller,
+            include_weak_magnetism: false,
             ..p32
         };
         let res_nu = compute_beta_branch(&nu, &grid, &bare).expect("nu");
@@ -343,6 +379,8 @@ mod tests {
         // Forbidden transition with recoil enabled skips allowed-only weak magnetism
         let nu_rec = BetaTransitionInput {
             include_recoil: true,
+            allowed_channel: RecoilChannel::GamowTeller,
+            include_weak_magnetism: false,
             ..nu
         };
         let res_nu_rec = compute_beta_branch(&nu_rec, &grid, &bare).expect("nu_rec");
