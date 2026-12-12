@@ -14,7 +14,7 @@ use bspc_types::{AtomicNumber, DecayMode, EnergyGrid, MassNumber, TransitionClas
 use crate::binding_energies::experimental_binding_energy_kev;
 use crate::corrections::{NoRadiative, NoScreening};
 use crate::error::PhysicsError;
-use crate::exchange::{NoExchange, radial_overlap};
+use crate::exchange::{NoExchange, bound_overlap};
 use crate::numerical_dirac::{TabulatedDiracFermiModel, TabulatedDiracShapeModel};
 use crate::spectrum::{AnalyticalModels, BetaTransitionInput, compute_beta_branch};
 
@@ -138,14 +138,7 @@ fn solve_channel_overlaps(
     let mut overlap = vec![vec![0.0; n_ch]; n_ch];
     for i in 0..n_ch {
         for j in 0..n_ch {
-            overlap[i][j] = radial_overlap(
-                &daughter_orbs[i].r_grid,
-                &daughter_orbs[i].p_grid,
-                &daughter_orbs[i].q_grid,
-                &parent_orbs[j].0.r_grid,
-                &parent_orbs[j].0.p_grid,
-                &parent_orbs[j].0.q_grid,
-            );
+            overlap[i][j] = bound_overlap(&daughter_orbs[i], &parent_orbs[j].0);
         }
     }
     (parent_orbs, overlap)
@@ -432,16 +425,19 @@ mod tests {
             .find(|s| s.shell_label == "K")
             .expect("K shell");
         assert!((k_shell.binding_energy_kev - 6.539).abs() < 1e-6);
-        let l2_shell = fe55
-            .shells
-            .iter()
-            .find(|s| s.shell_label == "L2")
-            .expect("L2 shell");
-        assert!(
-            (l2_shell.exchange_overlap_bx - 1.0).abs() > 1e-3,
-            "L2 p1/2 exchange should be non-trivial: {}",
-            l2_shell.exchange_overlap_bx
-        );
+        // Exchange-overlap factors: K slightly below 1 (imperfect overlap), L1 enhanced above 1
+        // by exchange (Bahcall 1963; Bambynek et al. 1977), and p1/2 (L2) non-trivial but
+        // below 1. Ranges bracket the present values (K 0.986, L1 1.114, L2 0.979).
+        let bx = |label: &str| {
+            fe55.shells
+                .iter()
+                .find(|s| s.shell_label == label)
+                .expect("shell")
+                .exchange_overlap_bx
+        };
+        assert!(bx("K") > 0.97 && bx("K") < 1.0, "B_K={}", bx("K"));
+        assert!(bx("L1") > 1.05 && bx("L1") < 1.2, "B_L1={}", bx("L1"));
+        assert!(bx("L2") > 0.95 && bx("L2") < 0.995, "B_L2={}", bx("L2"));
         assert!((fe55.p_k - 0.8804).abs() < 0.02, "55Fe P_K={}", fe55.p_k);
         assert!((fe55.p_l - 0.1024).abs() < 0.02, "55Fe P_L={}", fe55.p_l);
         assert!((fe55.p_m - 0.0161).abs() < 0.01, "55Fe P_M={}", fe55.p_m);
