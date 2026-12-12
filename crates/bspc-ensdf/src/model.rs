@@ -10,6 +10,9 @@ pub struct ParentRecord {
     pub nuclide: Nuclide,
     /// Parent excitation energy in keV (`0.0` for ground state).
     pub level_energy_kev: Uncertain,
+    /// Optional ENSDF floating-band energy offset suffix (e.g. `"+X"`, `"+Y"`).
+    #[serde(default)]
+    pub energy_offset: Option<String>,
     /// Candidate spin-parity assignments of the parent state.
     pub spin_parities: Vec<SpinParity>,
     /// Parent half-life in seconds.
@@ -38,8 +41,38 @@ impl Default for NormalizationRecord {
 pub struct DaughterLevel {
     /// Daughter level excitation energy in keV.
     pub energy_kev: Uncertain,
+    /// Optional ENSDF floating-band energy offset suffix (e.g. `"+X"`).
+    #[serde(default)]
+    pub energy_offset: Option<String>,
     /// Candidate spin-parity assignments of the daughter level.
     pub spin_parities: Vec<SpinParity>,
+}
+
+/// Evaluated metadata parsed from ENSDF continuation records (`2B`, `S B`, `2E`, `S E`).
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct BranchContinuation {
+    /// Evaluated average $\beta^\pm$ kinetic energy (`EAV`) in keV.
+    pub eav_kev: Option<Uncertain>,
+    /// Evaluated K-shell electron capture fraction (`CK`).
+    pub ck: Option<Uncertain>,
+    /// Evaluated L-shell electron capture fraction (`CL`).
+    pub cl: Option<Uncertain>,
+    /// Evaluated M-shell electron capture fraction (`CM`).
+    pub cm: Option<Uncertain>,
+    /// Evaluated M+ or N+ higher-shell capture fraction (`CM+` / `CN+`).
+    pub cnp: Option<Uncertain>,
+}
+
+impl BranchContinuation {
+    /// Returns `true` if no continuation fields are populated.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.eav_kev.is_none()
+            && self.ck.is_none()
+            && self.cl.is_none()
+            && self.cm.is_none()
+            && self.cnp.is_none()
+    }
 }
 
 /// A resolved individual beta-minus, beta-plus, or electron-capture branch.
@@ -49,6 +82,9 @@ pub struct DecayBranch {
     pub mode: DecayMode,
     /// Populated daughter level energy in keV.
     pub daughter_level_kev: Uncertain,
+    /// Optional ENSDF floating-band energy offset suffix on the daughter level (e.g. `"+X"`).
+    #[serde(default)]
+    pub daughter_level_offset: Option<String>,
     /// Candidate spin-parities of the daughter level.
     pub daughter_spin_parities: Vec<SpinParity>,
     /// Maximum kinetic energy (endpoint) in keV for $\beta^\pm$, or available transition energy for EC.
@@ -61,6 +97,9 @@ pub struct DecayBranch {
     pub transition_class: TransitionClass,
     /// Raw ENSDF uniqueness flag (e.g. `"1U"`, `"2U"`), if present.
     pub ensdf_uniqueness: Option<String>,
+    /// Evaluated continuation metadata (`EAV`, `CK`, `CL`, `CM`, `CN+`), if present.
+    #[serde(default)]
+    pub continuation: BranchContinuation,
     /// Diagnostics emitted while resolving this branch (no silent fallbacks).
     pub diagnostics: Vec<Diagnostic>,
 }

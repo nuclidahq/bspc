@@ -6,8 +6,13 @@ use bspc_types::{
 };
 
 use crate::error::EnsdfError;
-use crate::fields::{parse_half_life_seconds, parse_nucid, parse_spin_parity, parse_uncertain};
-use crate::model::{DaughterLevel, DecayBranch, DecayDataset, NormalizationRecord, ParentRecord};
+use crate::fields::{
+    parse_continuation_fields, parse_half_life_seconds, parse_nucid, parse_spin_parity,
+    parse_uncertain, parse_uncertain_with_offset,
+};
+use crate::model::{
+    BranchContinuation, DaughterLevel, DecayBranch, DecayDataset, NormalizationRecord, ParentRecord,
+};
 
 /// Safely extract 0-indexed byte slice `[start..end]` from an ASCII ENSDF record line.
 #[inline]
@@ -152,14 +157,16 @@ pub fn parse_ensdf(input: &str) -> Result<Vec<DecayDataset>, EnsdfError> {
 
 fn parse_parent_record(line: &str) -> Result<ParentRecord, EnsdfError> {
     let p_nuc = parse_nucid(col(line, 0, 5))?;
-    let level_e = parse_uncertain(col(line, 9, 19), col(line, 19, 21))?
-        .unwrap_or_else(|| Uncertain::exact(0.0));
+    let (level_opt, energy_offset) =
+        parse_uncertain_with_offset(col(line, 9, 19), col(line, 19, 21))?;
+    let level_e = level_opt.unwrap_or_else(|| Uncertain::exact(0.0));
     let spin_parities = parse_spin_parity(col(line, 21, 39));
     let half_life_sec = parse_half_life_seconds(col(line, 39, 49), col(line, 49, 55))?;
     let q_value_kev = parse_uncertain(col(line, 64, 74), col(line, 74, 76))?;
     Ok(ParentRecord {
         nuclide: p_nuc,
         level_energy_kev: level_e,
+        energy_offset,
         spin_parities,
         half_life_sec,
         q_value_kev,
@@ -183,6 +190,7 @@ fn parse_beta_record(line: &str, lvl: DaughterLevel) -> Result<RawBranch, EnsdfE
         intensity: parse_uncertain(col(line, 21, 29), col(line, 29, 31))?,
         log_ft: parse_uncertain(col(line, 41, 49), col(line, 49, 55))?,
         un_flag: parse_un_flag(line),
+        continuation: BranchContinuation::default(),
     })
 }
 
@@ -215,6 +223,7 @@ fn parse_ec_records(
             intensity: ib_plus,
             log_ft,
             un_flag: un_flag.clone(),
+            continuation: BranchContinuation::default(),
         });
     }
     if ie_ec.is_some() {
@@ -225,6 +234,7 @@ fn parse_ec_records(
             intensity: ie_ec,
             log_ft,
             un_flag,
+            continuation: BranchContinuation::default(),
         });
     }
     Ok(())
@@ -271,19 +281,21 @@ fn resolve_branches(
         branches.push(DecayBranch {
             mode: rb.mode,
             daughter_level_kev: rb.level.energy_kev,
+            daughter_level_offset: rb.level.energy_offset,
             daughter_spin_parities: rb.level.spin_parities,
             endpoint_kev,
             intensity_percent: rb.intensity.map(|i| scale_uncertain(i, scale)),
             log_ft: rb.log_ft,
             transition_class,
             ensdf_uniqueness: rb.un_flag,
+            continuation: rb.continuation,
             diagnostics,
         });
     }
     branches
 }
 
-fn parse_dataset_block(lines: &[&str]) -> Result<Option<DecayDataset>, EnsdfError> {
+pub(crate) fn parse_dataset_block(lines: &[&str]) -> Result<Option<DecayDataset>, EnsdfError> {
     let first = lines[0];
     let daughter = parse_nucid(col(first, 0, 5))?;
     let dsid = col(first, 9, 39).trim().to_string();
@@ -292,12 +304,26 @@ fn parse_dataset_block(lines: &[&str]) -> Result<Option<DecayDataset>, EnsdfErro
     let mut norm = NormalizationRecord::default();
     let mut current_level: Option<DaughterLevel> = None;
     let mut raw_branches: Vec<RawBranch> = Vec::new();
+    let mut last_branch_range: (usize, usize) = (0, 0);
 
     for &line in lines.iter().skip(1) {
-        if !col(line, 5, 6).trim().is_empty() || !col(line, 6, 7).trim().is_empty() {
+        let col6 = col(line, 5, 6);
+        let col7 = col(line, 6, 7);
+        let rec_type = col(line, 7, 8);
+
+        if !col7.trim().is_empty() {
             continue;
         }
-        match col(line, 7, 8) {
+        if !col6.trim().is_empty() {
+            if matches!(rec_type, "B" | "E") {
+                for rb in &mut raw_branches[last_branch_range.0..last_branch_range.1] {
+                    parse_continuation_fields(col(line, 9, 80), &mut rb.continuation);
+                }
+            }
+            continue;
+        }
+
+        match rec_type {
             "P" => parent = Some(parse_parent_record(line)?),
             "N" => {
                 if let Some(br) = parse_uncertain(col(line, 31, 39), col(line, 39, 41))? {
@@ -308,21 +334,28 @@ fn parse_dataset_block(lines: &[&str]) -> Result<Option<DecayDataset>, EnsdfErro
                 }
             }
             "L" => {
-                let level_e = parse_uncertain(col(line, 9, 19), col(line, 19, 21))?
-                    .unwrap_or_else(|| Uncertain::exact(0.0));
+                let (level_opt, energy_offset) =
+                    parse_uncertain_with_offset(col(line, 9, 19), col(line, 19, 21))?;
+                let level_e = level_opt.unwrap_or_else(|| Uncertain::exact(0.0));
                 current_level = Some(DaughterLevel {
                     energy_kev: level_e,
+                    energy_offset,
                     spin_parities: parse_spin_parity(col(line, 21, 39)),
                 });
+                last_branch_range = (raw_branches.len(), raw_branches.len());
             }
             "B" => {
                 if let Some(lvl) = current_level.clone() {
+                    let start = raw_branches.len();
                     raw_branches.push(parse_beta_record(line, lvl)?);
+                    last_branch_range = (start, raw_branches.len());
                 }
             }
             "E" => {
                 if let Some(lvl) = current_level.clone() {
+                    let start = raw_branches.len();
                     parse_ec_records(line, lvl, &mut raw_branches)?;
+                    last_branch_range = (start, raw_branches.len());
                 }
             }
             _ => {}
@@ -361,6 +394,7 @@ struct RawBranch {
     intensity: Option<Uncertain>,
     log_ft: Option<Uncertain>,
     un_flag: Option<String>,
+    continuation: BranchContinuation,
 }
 
 /// Verify daughter/parent nuclide relation for a decay dataset (helper used in validation).
@@ -380,6 +414,7 @@ mod tests {
         " 90SR  P 0.0         0+                28.80 Y   7              545.9     14    \n",
         " 90Y   N 1.0         1.0       1         1.0                                    \n",
         " 90Y   L 0           2-                2.6684 D  13                             \n",
+        " 90Y 2 L FLAG=T                                                                 \n",
         " 90Y   B 545.9     14100                 9.4                                 1U \n",
     );
 
