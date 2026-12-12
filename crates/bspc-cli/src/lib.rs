@@ -227,7 +227,7 @@ pub fn execute(cli: &Cli) -> Result<String, Box<dyn Error>> {
                     (u.nominal, u.mean_energy_kev.sigma())
                 }
                 Some(UncertaintyArg::Mc) => {
-                    let u = propagate_uncertainty_mc(&engine, ds, &grid, 10, 42)?;
+                    let u = propagate_uncertainty_mc(&engine, ds, &grid, 10, None)?;
                     (u.nominal, u.mean_energy_kev.sigma())
                 }
             };

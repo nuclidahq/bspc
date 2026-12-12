@@ -158,5 +158,5 @@ class SpectrumEngine:
         dataset: DecayDataset,
         grid: EnergyGrid,
         n_samples: int = 0,
-        seed: int = 42,
+        seed: int | None = None,
     ) -> UncertaintyResult: ...

@@ -119,7 +119,7 @@ def test_non_unique_and_uncertainty_propagation() -> None:
     assert lin.total_beta_pdf_1sigma.shape == (121,)
     assert abs(lin.nominal.mean_energy_kev - lin.mean_energy_kev) < 1e-12
 
-    mc = engine.compute_with_uncertainty(bi210, grid, n_samples=20, seed=7)
+    mc = engine.compute_with_uncertainty(bi210, grid, n_samples=20)
     assert mc.method == "monte_carlo"
     assert mc.samples == 20
     assert mc.mean_energy_sigma_kev > 0.0
