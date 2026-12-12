@@ -492,48 +492,48 @@
   "performance": [
     {
       "benchmark": "FastAnalytical 32P (500 pts)",
-      "ms_per_iter": 1.36866444,
-      "throughput": "731 spectra/s"
+      "ms_per_iter": 1.356899565,
+      "throughput": "737 spectra/s"
     },
     {
       "benchmark": "FastAnalytical 60Co multi-branch (500 pts)",
-      "ms_per_iter": 5.180749770000001,
+      "ms_per_iter": 5.193316209999999,
       "throughput": "193 spectra/s"
     },
     {
       "benchmark": "StandardDirac 63Ni + Mougeot exchange (500 pts)",
-      "ms_per_iter": 43.17240495,
-      "throughput": "23.2 spectra/s"
+      "ms_per_iter": 42.92396935000001,
+      "throughput": "23.3 spectra/s"
     },
     {
       "benchmark": "HighPrecision 63Ni + DHFS + Lowdin exchange (500 pts)",
-      "ms_per_iter": 69.947132,
-      "throughput": "14.3 spectra/s"
+      "ms_per_iter": 69.6672732,
+      "throughput": "14.4 spectra/s"
     },
     {
       "benchmark": "StandardDirac 55Fe Electron Capture",
-      "ms_per_iter": 62.306789650000006,
-      "throughput": "16.0 decays/s"
+      "ms_per_iter": 61.6970974,
+      "throughput": "16.2 decays/s"
     },
     {
       "benchmark": "Rayon batch: all 29 DDEP datasets (FastAnalytical)",
-      "ms_per_iter": 631.0316894,
+      "ms_per_iter": 633.7998838,
       "throughput": "46 datasets/s"
     },
     {
       "benchmark": "Rayon batch: all 29 DDEP datasets (StandardDirac)",
-      "ms_per_iter": 2076.9404686666667,
-      "throughput": "14.0 datasets/s"
+      "ms_per_iter": 1565.3679126666666,
+      "throughput": "18.5 datasets/s"
     },
     {
       "benchmark": "ENSDF streaming EnsdfReader (1160 datasets, 3.95 MiB)",
-      "ms_per_iter": 20.9659068,
-      "throughput": "188.2 MiB/s (55328 ds/s)"
+      "ms_per_iter": 20.1972554,
+      "throughput": "195.3 MiB/s (57434 ds/s)"
     },
     {
       "benchmark": "ENSDF 80-col writer (29 datasets)",
-      "ms_per_iter": 0.33733751999999995,
-      "throughput": "85967 datasets/s"
+      "ms_per_iter": 0.31784692000000003,
+      "throughput": "91239 datasets/s"
     }
   ]
 }

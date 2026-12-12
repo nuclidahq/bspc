@@ -60,8 +60,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo llvm-cov --workspace --exclude bspc-py --all-targets \
   --fail-under-lines 100 --fail-under-regions 100
 
-# Release-mode physics validation & throughput benchmark report
-cargo run --release -p bspc-engine --example validation_report -- --write
+# Full reproducible benchmark suite + scientific PDF report (report/benchmark_report.pdf)
+./report/make_report.sh
 
 # Python bindings, lint, type-check & 100% branch coverage
 maturin develop --release
@@ -70,7 +70,7 @@ ruff check python tools
 mypy --strict python
 ```
 
-See [docs/BENCHMARKS.md](docs/BENCHMARKS.md) for the full physics validation and performance benchmark report, and [docs/SPEC.md](docs/SPEC.md) for the architecture and physics specification.
+See [report/benchmark_report.pdf](report/benchmark_report.pdf) (and [docs/BENCHMARKS.md](docs/BENCHMARKS.md)) for the full physics validation and performance benchmark report, and [docs/SPEC.md](docs/SPEC.md) for the architecture and physics specification.
 
 ## License
 MIT

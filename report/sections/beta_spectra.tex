@@ -1,0 +1,43 @@
+\chapter{Beta-Minus and Beta-Plus Spectrum Validation}
+
+\section{Differential Spectrum Overlays}
+Figure~\ref{fig:overlays} compares normalized differential spectra $dN/dE$ computed by \texttt{bspc} (\texttt{StandardDirac}) against evaluated IAEA LiveChart \texttt{bin\_beta} histograms across six representative physics regimes: allowed $\beta^-$ (\nuc{P}{32}), low-energy high-$Z$ atomic-exchange-dominated $\beta^-$ (\nuc{Pu}{241}), 1st unique forbidden (\nuc{Sr}{90}), 3rd unique forbidden (\nuc{K}{40}), 1st non-unique forbidden (\nuc{Bi}{210}), and positron emission (\nuc{Cu}{64} $\beta^+$). Across all six regimes, the computed curves track the evaluated histograms closely ($r \in [0.99816, 0.99999]$, $\mathrm{TV} \in [0.0012, 0.0089]$).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_spectra_overlays.pdf}
+\caption{Normalized differential beta/positron spectra $dN/dE$ computed by \texttt{bspc} (\texttt{StandardDirac}, dashed orange) versus IAEA LiveChart \texttt{bin\_beta} evaluations (solid gray) across six representative decay regimes.}
+\label{fig:overlays}
+\end{figure}
+
+\section{Preset Comparison and Regime Analysis}
+Figure~\ref{fig:mean_err} and Table~\ref{tab:beta_full} summarize mean-energy deviations across all 23 golden $\beta^-$ and $\beta^+$ spectra for \texttt{FastAnalytical}, \texttt{StandardDirac}, and \texttt{HighPrecision}, while Figure~\ref{fig:shape_metrics} shows the full-spectrum Pearson $r$ and Total Variation distance for every nuclide.
+
+Key physical findings:
+\begin{itemize}
+  \item \textbf{Allowed $\beta^-$ and $\beta^+$ decays} (\nuc{H}{3}, \nuc{C}{14}, \nuc{P}{32}, \nuc{S}{35}, \nuc{Co}{60}, \nuc{Au}{198}, \nuc{F}{18}, \nuc{Na}{22}, \nuc{Cu}{64}, \nuc{Ga}{68}): mean energies agree within $0.03\%$--$1.4\%$ and differential spectrum correlations exceed $r = 0.9994$ ($r \ge 0.99995$ on all four positron emitters).
+  \item \textbf{Low-energy atomic exchange} (\nuc{Ni}{63}, \nuc{Ru}{106}, \nuc{Pu}{241}): on high-$Z$, low-endpoint \nuc{Pu}{241} ($Z=94$, $E_0 = 20.8\,\text{keV}$), numerical Dirac + atomic exchange (\texttt{StandardDirac}) halves the mean-energy error relative to \texttt{FastAnalytical} ($0.94\%$ vs.\ $1.84\%$) and achieves $r = 0.99942$ ($\mathrm{TV} = 0.0077$).
+  \item \textbf{Unique forbidden transitions} (\nuc{Sr}{90}, \nuc{Y}{90}, \nuc{Kr}{85}, \nuc{K}{40}): exact Behrens--B\"uhring $C_U^{(L)}$ shape factors up to 3rd unique forbidden (\nuc{K}{40}, $\Delta J = 4$) reproduce mean energies within $0.05\%$--$0.52\%$ and shapes with $r \ge 0.99816$.
+  \item \textbf{Non-unique forbidden transitions} (\nuc{Bi}{210}, \nuc{Cs}{137}, \nuc{Tc}{99}, \nuc{Sm}{151}, \nuc{Rb}{87}): combining curated experimental shape factors and Woods--Saxon + $\Lambda_{\text{CVC}}$ form factors yields $0.52\%$ error on \nuc{Bi}{210} ($r = 0.99976$) and $0.54\%$ on \nuc{Cs}{137}. The largest residual in the entire corpus is 2nd non-unique forbidden \nuc{Tc}{99} ($3.91\%$, $\mathrm{TV} = 0.0319$), reflecting sensitivity to the specific shell-model matrix element parameterization.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/fig_mean_energy_comparison.pdf}
+\caption{Relative mean-energy deviation $|\Delta\Eavg|$ (\%) across all 23 golden spectra for \texttt{FastAnalytical}, \texttt{StandardDirac}, and \texttt{HighPrecision}.}
+\label{fig:mean_err}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_shape_metrics.pdf}
+\caption{Differential spectrum agreement across all 23 golden spectra (\texttt{StandardDirac}): $1 - r$ on a logarithmic scale (top) and Total Variation distance (bottom).}
+\label{fig:shape_metrics}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Complete 23-spectrum beta-minus and beta-plus validation table against IAEA LiveChart \texttt{bin\_beta}. Errors are color-coded: \textcolor{ok}{$\le 1\%$}, \textcolor{warn}{$1$--$3\%$}, \textcolor{bad}{$>3\%$}.}
+\label{tab:beta_full}
+\input{build/tables/beta_table.tex}
+\end{table}

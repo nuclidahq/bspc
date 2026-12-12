@@ -64,15 +64,15 @@ Evaluated against LNHB DDEP `CK`/`CL`/`CM` capture fractions and $EC/\beta^+$ br
 
 | Benchmark | Latency (ms/iter) | Throughput |
 |---|---:|---:|
-| FastAnalytical 32P (500 pts) | 1.369 | 731 spectra/s |
-| FastAnalytical 60Co multi-branch (500 pts) | 5.181 | 193 spectra/s |
-| StandardDirac 63Ni + Mougeot exchange (500 pts) | 43.172 | 23.2 spectra/s |
-| HighPrecision 63Ni + DHFS + Lowdin exchange (500 pts) | 69.947 | 14.3 spectra/s |
-| StandardDirac 55Fe Electron Capture | 62.307 | 16.0 decays/s |
-| Rayon batch: all 29 DDEP datasets (FastAnalytical) | 631.032 | 46 datasets/s |
-| Rayon batch: all 29 DDEP datasets (StandardDirac) | 2076.940 | 14.0 datasets/s |
-| ENSDF streaming EnsdfReader (1160 datasets, 3.95 MiB) | 20.966 | 188.2 MiB/s (55328 ds/s) |
-| ENSDF 80-col writer (29 datasets) | 0.337 | 85967 datasets/s |
+| FastAnalytical 32P (500 pts) | 1.357 | 737 spectra/s |
+| FastAnalytical 60Co multi-branch (500 pts) | 5.193 | 193 spectra/s |
+| StandardDirac 63Ni + Mougeot exchange (500 pts) | 42.924 | 23.3 spectra/s |
+| HighPrecision 63Ni + DHFS + Lowdin exchange (500 pts) | 69.667 | 14.4 spectra/s |
+| StandardDirac 55Fe Electron Capture | 61.697 | 16.2 decays/s |
+| Rayon batch: all 29 DDEP datasets (FastAnalytical) | 633.800 | 46 datasets/s |
+| Rayon batch: all 29 DDEP datasets (StandardDirac) | 1565.368 | 18.5 datasets/s |
+| ENSDF streaming EnsdfReader (1160 datasets, 3.95 MiB) | 20.197 | 195.3 MiB/s (57434 ds/s) |
+| ENSDF 80-col writer (29 datasets) | 0.318 | 91239 datasets/s |
 
 ## Reproducing This Report
 
