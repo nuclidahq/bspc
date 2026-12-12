@@ -8,6 +8,10 @@ repository.workspace = true
 authors.workspace = true
 description = "Command-line interface and benchmark runner for bspc."
 
+[[bin]]
+name = "bspc"
+path = "src/main.rs"
+
 [dependencies]
 bspc-engine.workspace = true
 bspc-ensdf.workspace = true

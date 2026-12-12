@@ -5,7 +5,7 @@ use std::process::Command;
 
 #[test]
 fn cli_binary_version_compute_and_error_exit() {
-    let bin = env!("CARGO_BIN_EXE_bspc-cli");
+    let bin = env!("CARGO_BIN_EXE_bspc");
 
     let out_ver = Command::new(bin)
         .arg("version")
