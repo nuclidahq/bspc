@@ -18,8 +18,9 @@ pub use bremsstrahlung::{
 pub mod traits;
 
 pub use corrections::{
-    NoRadiative, NoScreening, RoseScreeningModel, SirlinHigherOrderRadiativeModel,
-    SirlinRadiativeModel, recoil_correction, spence_l,
+    CVC_WEAK_MAGNETISM_RATIO, NoRadiative, NoScreening, RecoilChannel, RoseScreeningModel,
+    SirlinHigherOrderRadiativeModel, SirlinRadiativeModel, nuclear_mass_me, recoil_correction,
+    spence_l, weak_magnetism_correction,
 };
 pub use ec::{EcBranchResult, EcShellCapture, EcTransitionInput, compute_ec_branch};
 pub use error::PhysicsError;
