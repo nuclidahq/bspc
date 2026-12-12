@@ -40,7 +40,7 @@
         "d_symbol": "Ni",
         "ensdf_publication_cut-off": "31-Dec-2012",
         "ensdf_authors": "E. BROWNE and  J. K. TULI",
-        "Extraction_date": "2026-12-10"
+        "Extraction_date": "2026-12-12"
       },
       {
         "mean_energy": "95.77",
@@ -78,7 +78,7 @@
         "d_symbol": "Ni",
         "ensdf_publication_cut-off": "31-Dec-2012",
         "ensdf_authors": "E. BROWNE and  J. K. TULI",
-        "Extraction_date": "2026-12-10"
+        "Extraction_date": "2026-12-12"
       },
       {
         "mean_energy": "248.45",
@@ -116,7 +116,7 @@
         "d_symbol": "Ni",
         "ensdf_publication_cut-off": "31-Dec-2012",
         "ensdf_authors": "E. BROWNE and  J. K. TULI",
-        "Extraction_date": "2026-12-10"
+        "Extraction_date": "2026-12-12"
       },
       {
         "mean_energy": "605.99",
@@ -154,7 +154,7 @@
         "d_symbol": "Ni",
         "ensdf_publication_cut-off": "31-Dec-2012",
         "ensdf_authors": "E. BROWNE and  J. K. TULI",
-        "Extraction_date": "2026-12-10"
+        "Extraction_date": "2026-12-12"
       },
       {
         "mean_energy": "625.87",
@@ -192,7 +192,7 @@
         "d_symbol": "Ni",
         "ensdf_publication_cut-off": "31-Dec-2012",
         "ensdf_authors": "E. BROWNE and  J. K. TULI",
-        "Extraction_date": "2026-12-10"
+        "Extraction_date": "2026-12-12"
       }
     ]
   },
@@ -211,7 +211,7 @@
         "unc_dn_de": "0.00000597259",
         "dn_de_nu": "0",
         "unc_dn_de_nu": "0",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -226,7 +226,7 @@
         "unc_dn_de": "0.00000593103",
         "dn_de_nu": "0.000000202225",
         "unc_dn_de_nu": "0.00000000094334",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -241,7 +241,7 @@
         "unc_dn_de": "0.00000588934",
         "dn_de_nu": "0.000000806771",
         "unc_dn_de_nu": "0.00000000376409",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -256,7 +256,7 @@
         "unc_dn_de": "0.00000584752",
         "dn_de_nu": "0.00000181045",
         "unc_dn_de_nu": "0.00000000844833",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -271,7 +271,7 @@
         "unc_dn_de": "0.00000580566",
         "dn_de_nu": "0.00000321008",
         "unc_dn_de_nu": "0.0000000149822",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -286,7 +286,7 @@
         "unc_dn_de": "0.00000576384",
         "dn_de_nu": "0.0000050025",
         "unc_dn_de_nu": "0.0000000233519",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -301,7 +301,7 @@
         "unc_dn_de": "0.00000572218",
         "dn_de_nu": "0.00000718454",
         "unc_dn_de_nu": "0.0000000335435",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -316,7 +316,7 @@
         "unc_dn_de": "0.00000568073",
         "dn_de_nu": "0.00000975303",
         "unc_dn_de_nu": "0.0000000455433",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -331,7 +331,7 @@
         "unc_dn_de": "0.00000563955",
         "dn_de_nu": "0.0000127048",
         "unc_dn_de_nu": "0.0000000593376",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -346,7 +346,7 @@
         "unc_dn_de": "0.00000559863",
         "dn_de_nu": "0.0000160368",
         "unc_dn_de_nu": "0.0000000749125",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -361,7 +361,7 @@
         "unc_dn_de": "0.00000555801",
         "dn_de_nu": "0.0000197458",
         "unc_dn_de_nu": "0.0000000922545",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -376,7 +376,7 @@
         "unc_dn_de": "0.00000551766",
         "dn_de_nu": "0.0000238287",
         "unc_dn_de_nu": "0.00000011135",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -391,7 +391,7 @@
         "unc_dn_de": "0.00000547758",
         "dn_de_nu": "0.0000282823",
         "unc_dn_de_nu": "0.000000132185",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -406,7 +406,7 @@
         "unc_dn_de": "0.00000543774",
         "dn_de_nu": "0.0000331036",
         "unc_dn_de_nu": "0.000000154746",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -421,7 +421,7 @@
         "unc_dn_de": "0.00000539812",
         "dn_de_nu": "0.0000382894",
         "unc_dn_de_nu": "0.00000017902",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -436,7 +436,7 @@
         "unc_dn_de": "0.00000535869",
         "dn_de_nu": "0.0000438368",
         "unc_dn_de_nu": "0.000000204992",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -451,7 +451,7 @@
         "unc_dn_de": "0.00000531944",
         "dn_de_nu": "0.0000497424",
         "unc_dn_de_nu": "0.000000232651",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -466,7 +466,7 @@
         "unc_dn_de": "0.00000528032",
         "dn_de_nu": "0.0000560033",
         "unc_dn_de_nu": "0.000000261981",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -481,7 +481,7 @@
         "unc_dn_de": "0.00000524134",
         "dn_de_nu": "0.0000626163",
         "unc_dn_de_nu": "0.00000029297",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -496,7 +496,7 @@
         "unc_dn_de": "0.00000520243",
         "dn_de_nu": "0.0000695785",
         "unc_dn_de_nu": "0.000000325603",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -511,7 +511,7 @@
         "unc_dn_de": "0.00000516362",
         "dn_de_nu": "0.0000768867",
         "unc_dn_de_nu": "0.000000359868",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -526,7 +526,7 @@
         "unc_dn_de": "0.00000512486",
         "dn_de_nu": "0.0000845379",
         "unc_dn_de_nu": "0.000000395752",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -541,7 +541,7 @@
         "unc_dn_de": "0.00000508612",
         "dn_de_nu": "0.0000925291",
         "unc_dn_de_nu": "0.000000433241",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -556,7 +556,7 @@
         "unc_dn_de": "0.00000504742",
         "dn_de_nu": "0.000100857",
         "unc_dn_de_nu": "0.000000472321",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -571,7 +571,7 @@
         "unc_dn_de": "0.00000500872",
         "dn_de_nu": "0.000109519",
         "unc_dn_de_nu": "0.00000051298",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -586,7 +586,7 @@
         "unc_dn_de": "0.00000496999",
         "dn_de_nu": "0.000118512",
         "unc_dn_de_nu": "0.000000555204",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -601,7 +601,7 @@
         "unc_dn_de": "0.00000493125",
         "dn_de_nu": "0.000127831",
         "unc_dn_de_nu": "0.00000059898",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -616,7 +616,7 @@
         "unc_dn_de": "0.00000489248",
         "dn_de_nu": "0.000137477",
         "unc_dn_de_nu": "0.000000644294",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -631,7 +631,7 @@
         "unc_dn_de": "0.00000485366",
         "dn_de_nu": "0.000147444",
         "unc_dn_de_nu": "0.000000691133",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -646,7 +646,7 @@
         "unc_dn_de": "0.00000481478",
         "dn_de_nu": "0.00015773",
         "unc_dn_de_nu": "0.000000739486",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -661,7 +661,7 @@
         "unc_dn_de": "0.00000477582",
         "dn_de_nu": "0.000168331",
         "unc_dn_de_nu": "0.000000789337",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -676,7 +676,7 @@
         "unc_dn_de": "0.00000473681",
         "dn_de_nu": "0.000179245",
         "unc_dn_de_nu": "0.000000840674",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -691,7 +691,7 @@
         "unc_dn_de": "0.00000469771",
         "dn_de_nu": "0.000190469",
         "unc_dn_de_nu": "0.000000893485",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -706,7 +706,7 @@
         "unc_dn_de": "0.00000465853",
         "dn_de_nu": "0.000202",
         "unc_dn_de_nu": "0.000000947757",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -721,7 +721,7 @@
         "unc_dn_de": "0.00000461925",
         "dn_de_nu": "0.000213835",
         "unc_dn_de_nu": "0.00000100348",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -736,7 +736,7 @@
         "unc_dn_de": "0.00000457988",
         "dn_de_nu": "0.000225971",
         "unc_dn_de_nu": "0.00000106063",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -751,7 +751,7 @@
         "unc_dn_de": "0.00000454042",
         "dn_de_nu": "0.000238404",
         "unc_dn_de_nu": "0.0000011192",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -766,7 +766,7 @@
         "unc_dn_de": "0.00000450085",
         "dn_de_nu": "0.000251133",
         "unc_dn_de_nu": "0.00000117919",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -781,7 +781,7 @@
         "unc_dn_de": "0.00000446117",
         "dn_de_nu": "0.000264152",
         "unc_dn_de_nu": "0.00000124056",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -796,7 +796,7 @@
         "unc_dn_de": "0.00000442138",
         "dn_de_nu": "0.000277462",
         "unc_dn_de_nu": "0.00000130332",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -811,7 +811,7 @@
         "unc_dn_de": "0.00000438149",
         "dn_de_nu": "0.000291057",
         "unc_dn_de_nu": "0.00000136745",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -826,7 +826,7 @@
         "unc_dn_de": "0.00000434149",
         "dn_de_nu": "0.000304936",
         "unc_dn_de_nu": "0.00000143293",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -841,7 +841,7 @@
         "unc_dn_de": "0.00000430138",
         "dn_de_nu": "0.000319095",
         "unc_dn_de_nu": "0.00000149977",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -856,7 +856,7 @@
         "unc_dn_de": "0.00000426116",
         "dn_de_nu": "0.000333533",
         "unc_dn_de_nu": "0.00000156793",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -871,7 +871,7 @@
         "unc_dn_de": "0.00000422083",
         "dn_de_nu": "0.000348244",
         "unc_dn_de_nu": "0.00000163741",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -886,7 +886,7 @@
         "unc_dn_de": "0.00000418039",
         "dn_de_nu": "0.000363227",
         "unc_dn_de_nu": "0.0000017082",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -901,7 +901,7 @@
         "unc_dn_de": "0.00000413984",
         "dn_de_nu": "0.000378479",
         "unc_dn_de_nu": "0.00000178028",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -916,7 +916,7 @@
         "unc_dn_de": "0.00000409918",
         "dn_de_nu": "0.000393996",
         "unc_dn_de_nu": "0.00000185364",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -931,7 +931,7 @@
         "unc_dn_de": "0.00000405841",
         "dn_de_nu": "0.000409776",
         "unc_dn_de_nu": "0.00000192827",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -946,7 +946,7 @@
         "unc_dn_de": "0.00000401754",
         "dn_de_nu": "0.000425817",
         "unc_dn_de_nu": "0.00000200415",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -961,7 +961,7 @@
         "unc_dn_de": "0.00000397657",
         "dn_de_nu": "0.000442115",
         "unc_dn_de_nu": "0.00000208128",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -976,7 +976,7 @@
         "unc_dn_de": "0.0000039355",
         "dn_de_nu": "0.000458668",
         "unc_dn_de_nu": "0.00000215965",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -991,7 +991,7 @@
         "unc_dn_de": "0.00000389433",
         "dn_de_nu": "0.000475472",
         "unc_dn_de_nu": "0.00000223922",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1006,7 +1006,7 @@
         "unc_dn_de": "0.00000385307",
         "dn_de_nu": "0.000492524",
         "unc_dn_de_nu": "0.00000232001",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1021,7 +1021,7 @@
         "unc_dn_de": "0.00000381172",
         "dn_de_nu": "0.000509822",
         "unc_dn_de_nu": "0.00000240198",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1036,7 +1036,7 @@
         "unc_dn_de": "0.00000377027",
         "dn_de_nu": "0.000527365",
         "unc_dn_de_nu": "0.00000248514",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1051,7 +1051,7 @@
         "unc_dn_de": "0.00000372875",
         "dn_de_nu": "0.000545147",
         "unc_dn_de_nu": "0.00000256947",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1066,7 +1066,7 @@
         "unc_dn_de": "0.00000368714",
         "dn_de_nu": "0.000563166",
         "unc_dn_de_nu": "0.00000265496",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1081,7 +1081,7 @@
         "unc_dn_de": "0.00000364546",
         "dn_de_nu": "0.000581421",
         "unc_dn_de_nu": "0.00000274158",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1096,7 +1096,7 @@
         "unc_dn_de": "0.0000036037",
         "dn_de_nu": "0.000599907",
         "unc_dn_de_nu": "0.00000282934",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1111,7 +1111,7 @@
         "unc_dn_de": "0.00000356189",
         "dn_de_nu": "0.000618622",
         "unc_dn_de_nu": "0.00000291822",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1126,7 +1126,7 @@
         "unc_dn_de": "0.00000352",
         "dn_de_nu": "0.000637564",
         "unc_dn_de_nu": "0.0000030082",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1141,7 +1141,7 @@
         "unc_dn_de": "0.00000347806",
         "dn_de_nu": "0.000656728",
         "unc_dn_de_nu": "0.00000309928",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1156,7 +1156,7 @@
         "unc_dn_de": "0.00000343607",
         "dn_de_nu": "0.000676114",
         "unc_dn_de_nu": "0.00000319145",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1171,7 +1171,7 @@
         "unc_dn_de": "0.00000339403",
         "dn_de_nu": "0.000695718",
         "unc_dn_de_nu": "0.00000328469",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1186,7 +1186,7 @@
         "unc_dn_de": "0.00000335195",
         "dn_de_nu": "0.000715537",
         "unc_dn_de_nu": "0.00000337898",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1201,7 +1201,7 @@
         "unc_dn_de": "0.00000330984",
         "dn_de_nu": "0.000735569",
         "unc_dn_de_nu": "0.00000347432",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1216,7 +1216,7 @@
         "unc_dn_de": "0.00000326769",
         "dn_de_nu": "0.00075581",
         "unc_dn_de_nu": "0.00000357069",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1231,7 +1231,7 @@
         "unc_dn_de": "0.00000322552",
         "dn_de_nu": "0.000776259",
         "unc_dn_de_nu": "0.00000366809",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1246,7 +1246,7 @@
         "unc_dn_de": "0.00000318334",
         "dn_de_nu": "0.000796912",
         "unc_dn_de_nu": "0.00000376651",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1261,7 +1261,7 @@
         "unc_dn_de": "0.00000314115",
         "dn_de_nu": "0.000817767",
         "unc_dn_de_nu": "0.00000386592",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1276,7 +1276,7 @@
         "unc_dn_de": "0.00000309897",
         "dn_de_nu": "0.00083882",
         "unc_dn_de_nu": "0.0000039663",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1291,7 +1291,7 @@
         "unc_dn_de": "0.00000305678",
         "dn_de_nu": "0.00086007",
         "unc_dn_de_nu": "0.00000406767",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1306,7 +1306,7 @@
         "unc_dn_de": "0.00000301464",
         "dn_de_nu": "0.000881512",
         "unc_dn_de_nu": "0.00000417001",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1321,7 +1321,7 @@
         "unc_dn_de": "0.00000297257",
         "dn_de_nu": "0.000903146",
         "unc_dn_de_nu": "0.00000427329",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1336,7 +1336,7 @@
         "unc_dn_de": "0.00000293052",
         "dn_de_nu": "0.000924969",
         "unc_dn_de_nu": "0.00000437752",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1351,7 +1351,7 @@
         "unc_dn_de": "0.00000288852",
         "dn_de_nu": "0.000946976",
         "unc_dn_de_nu": "0.00000448268",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1366,7 +1366,7 @@
         "unc_dn_de": "0.00000284656",
         "dn_de_nu": "0.000969166",
         "unc_dn_de_nu": "0.00000458874",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1381,7 +1381,7 @@
         "unc_dn_de": "0.00000280467",
         "dn_de_nu": "0.000991536",
         "unc_dn_de_nu": "0.00000469571",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1396,7 +1396,7 @@
         "unc_dn_de": "0.00000276283",
         "dn_de_nu": "0.00101408",
         "unc_dn_de_nu": "0.00000480358",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1411,7 +1411,7 @@
         "unc_dn_de": "0.00000272108",
         "dn_de_nu": "0.00103681",
         "unc_dn_de_nu": "0.00000491233",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1426,7 +1426,7 @@
         "unc_dn_de": "0.0000026794",
         "dn_de_nu": "0.0010597",
         "unc_dn_de_nu": "0.00000502194",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1441,7 +1441,7 @@
         "unc_dn_de": "0.00000263784",
         "dn_de_nu": "0.00108277",
         "unc_dn_de_nu": "0.00000513241",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1456,7 +1456,7 @@
         "unc_dn_de": "0.00000259637",
         "dn_de_nu": "0.001106",
         "unc_dn_de_nu": "0.00000524373",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1471,7 +1471,7 @@
         "unc_dn_de": "0.00000255503",
         "dn_de_nu": "0.00112939",
         "unc_dn_de_nu": "0.00000535588",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1486,7 +1486,7 @@
         "unc_dn_de": "0.00000251383",
         "dn_de_nu": "0.00115295",
         "unc_dn_de_nu": "0.00000546886",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1501,7 +1501,7 @@
         "unc_dn_de": "0.00000247278",
         "dn_de_nu": "0.00117667",
         "unc_dn_de_nu": "0.00000558266",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1516,7 +1516,7 @@
         "unc_dn_de": "0.00000243188",
         "dn_de_nu": "0.00120054",
         "unc_dn_de_nu": "0.00000569724",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1531,7 +1531,7 @@
         "unc_dn_de": "0.00000239116",
         "dn_de_nu": "0.00122457",
         "unc_dn_de_nu": "0.00000581262",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1546,7 +1546,7 @@
         "unc_dn_de": "0.00000235063",
         "dn_de_nu": "0.00124874",
         "unc_dn_de_nu": "0.00000592878",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1561,7 +1561,7 @@
         "unc_dn_de": "0.00000231031",
         "dn_de_nu": "0.00127307",
         "unc_dn_de_nu": "0.00000604569",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1576,7 +1576,7 @@
         "unc_dn_de": "0.00000227021",
         "dn_de_nu": "0.00129754",
         "unc_dn_de_nu": "0.00000616337",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1591,7 +1591,7 @@
         "unc_dn_de": "0.00000223035",
         "dn_de_nu": "0.00132216",
         "unc_dn_de_nu": "0.00000628179",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1606,7 +1606,7 @@
         "unc_dn_de": "0.00000219075",
         "dn_de_nu": "0.00134692",
         "unc_dn_de_nu": "0.00000640095",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1621,7 +1621,7 @@
         "unc_dn_de": "0.00000215144",
         "dn_de_nu": "0.00137181",
         "unc_dn_de_nu": "0.00000652082",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1636,7 +1636,7 @@
         "unc_dn_de": "0.00000211241",
         "dn_de_nu": "0.00139684",
         "unc_dn_de_nu": "0.0000066414",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1651,7 +1651,7 @@
         "unc_dn_de": "0.00000207372",
         "dn_de_nu": "0.00142201",
         "unc_dn_de_nu": "0.00000676269",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1666,7 +1666,7 @@
         "unc_dn_de": "0.00000203535",
         "dn_de_nu": "0.00144731",
         "unc_dn_de_nu": "0.00000688465",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1681,7 +1681,7 @@
         "unc_dn_de": "0.00000199736",
         "dn_de_nu": "0.00147273",
         "unc_dn_de_nu": "0.0000070073",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1696,7 +1696,7 @@
         "unc_dn_de": "0.00000195975",
         "dn_de_nu": "0.00149828",
         "unc_dn_de_nu": "0.00000713061",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1711,7 +1711,7 @@
         "unc_dn_de": "0.00000192257",
         "dn_de_nu": "0.00152395",
         "unc_dn_de_nu": "0.00000725457",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1726,7 +1726,7 @@
         "unc_dn_de": "0.00000177856",
         "dn_de_nu": "0.00162783",
         "unc_dn_de_nu": "0.00000775674",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1741,7 +1741,7 @@
         "unc_dn_de": "0.0000016437",
         "dn_de_nu": "0.00173348",
         "unc_dn_de_nu": "0.0000082685",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1756,7 +1756,7 @@
         "unc_dn_de": "0.00000152045",
         "dn_de_nu": "0.00184074",
         "unc_dn_de_nu": "0.00000878915",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1771,7 +1771,7 @@
         "unc_dn_de": "0.00000141171",
         "dn_de_nu": "0.00194947",
         "unc_dn_de_nu": "0.00000931801",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1786,7 +1786,7 @@
         "unc_dn_de": "0.0000013208",
         "dn_de_nu": "0.0020595",
         "unc_dn_de_nu": "0.00000985438",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1801,7 +1801,7 @@
         "unc_dn_de": "0.00000125114",
         "dn_de_nu": "0.00217069",
         "unc_dn_de_nu": "0.0000103976",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1816,7 +1816,7 @@
         "unc_dn_de": "0.00000120578",
         "dn_de_nu": "0.00228289",
         "unc_dn_de_nu": "0.000010947",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1831,7 +1831,7 @@
         "unc_dn_de": "0.00000118733",
         "dn_de_nu": "0.00239593",
         "unc_dn_de_nu": "0.0000115019",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1846,7 +1846,7 @@
         "unc_dn_de": "0.00000119541",
         "dn_de_nu": "0.00250968",
         "unc_dn_de_nu": "0.0000120618",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1861,7 +1861,7 @@
         "unc_dn_de": "0.00000122835",
         "dn_de_nu": "0.002624",
         "unc_dn_de_nu": "0.0000126257",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1876,7 +1876,7 @@
         "unc_dn_de": "0.00000128297",
         "dn_de_nu": "0.00273874",
         "unc_dn_de_nu": "0.0000131934",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1891,7 +1891,7 @@
         "unc_dn_de": "0.00000135535",
         "dn_de_nu": "0.00285376",
         "unc_dn_de_nu": "0.0000137639",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1906,7 +1906,7 @@
         "unc_dn_de": "0.00000144143",
         "dn_de_nu": "0.00296892",
         "unc_dn_de_nu": "0.0000143368",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1921,7 +1921,7 @@
         "unc_dn_de": "0.0000015375",
         "dn_de_nu": "0.00308407",
         "unc_dn_de_nu": "0.0000149114",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1936,7 +1936,7 @@
         "unc_dn_de": "0.00000164041",
         "dn_de_nu": "0.00319909",
         "unc_dn_de_nu": "0.0000154872",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1951,7 +1951,7 @@
         "unc_dn_de": "0.00000174753",
         "dn_de_nu": "0.00331383",
         "unc_dn_de_nu": "0.0000160634",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1966,7 +1966,7 @@
         "unc_dn_de": "0.00000185671",
         "dn_de_nu": "0.00342818",
         "unc_dn_de_nu": "0.0000166396",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1981,7 +1981,7 @@
         "unc_dn_de": "0.00000196622",
         "dn_de_nu": "0.00354199",
         "unc_dn_de_nu": "0.000017215",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -1996,7 +1996,7 @@
         "unc_dn_de": "0.0000020746",
         "dn_de_nu": "0.00365514",
         "unc_dn_de_nu": "0.0000177892",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2011,7 +2011,7 @@
         "unc_dn_de": "0.00000218069",
         "dn_de_nu": "0.0037675",
         "unc_dn_de_nu": "0.0000183615",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2026,7 +2026,7 @@
         "unc_dn_de": "0.00000228345",
         "dn_de_nu": "0.00387895",
         "unc_dn_de_nu": "0.0000189314",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2041,7 +2041,7 @@
         "unc_dn_de": "0.00000238201",
         "dn_de_nu": "0.00398935",
         "unc_dn_de_nu": "0.0000194984",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2056,7 +2056,7 @@
         "unc_dn_de": "0.0000024756",
         "dn_de_nu": "0.0040986",
         "unc_dn_de_nu": "0.0000200618",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2071,7 +2071,7 @@
         "unc_dn_de": "0.00000256352",
         "dn_de_nu": "0.00420657",
         "unc_dn_de_nu": "0.000020621",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2086,7 +2086,7 @@
         "unc_dn_de": "0.00000264513",
         "dn_de_nu": "0.00431315",
         "unc_dn_de_nu": "0.0000211757",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2101,7 +2101,7 @@
         "unc_dn_de": "0.00000271986",
         "dn_de_nu": "0.00441822",
         "unc_dn_de_nu": "0.000021725",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2116,7 +2116,7 @@
         "unc_dn_de": "0.00000278715",
         "dn_de_nu": "0.00452166",
         "unc_dn_de_nu": "0.0000222687",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2131,7 +2131,7 @@
         "unc_dn_de": "0.00000284648",
         "dn_de_nu": "0.00462339",
         "unc_dn_de_nu": "0.0000228061",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2146,7 +2146,7 @@
         "unc_dn_de": "0.00000289734",
         "dn_de_nu": "0.00472328",
         "unc_dn_de_nu": "0.0000233366",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2161,7 +2161,7 @@
         "unc_dn_de": "0.00000293925",
         "dn_de_nu": "0.00482124",
         "unc_dn_de_nu": "0.0000238597",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2176,7 +2176,7 @@
         "unc_dn_de": "0.00000297173",
         "dn_de_nu": "0.00491716",
         "unc_dn_de_nu": "0.0000243748",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2191,7 +2191,7 @@
         "unc_dn_de": "0.00000299431",
         "dn_de_nu": "0.00501097",
         "unc_dn_de_nu": "0.0000248815",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2206,7 +2206,7 @@
         "unc_dn_de": "0.00000300654",
         "dn_de_nu": "0.00510256",
         "unc_dn_de_nu": "0.0000253791",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2221,7 +2221,7 @@
         "unc_dn_de": "0.00000300796",
         "dn_de_nu": "0.00519185",
         "unc_dn_de_nu": "0.000025867",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2236,7 +2236,7 @@
         "unc_dn_de": "0.00000299814",
         "dn_de_nu": "0.00527877",
         "unc_dn_de_nu": "0.0000263445",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2251,7 +2251,7 @@
         "unc_dn_de": "0.0000029766",
         "dn_de_nu": "0.00536326",
         "unc_dn_de_nu": "0.0000268113",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2266,7 +2266,7 @@
         "unc_dn_de": "0.00000294292",
         "dn_de_nu": "0.00544524",
         "unc_dn_de_nu": "0.0000272663",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2281,7 +2281,7 @@
         "unc_dn_de": "0.00000289666",
         "dn_de_nu": "0.0055247",
         "unc_dn_de_nu": "0.0000277088",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2296,7 +2296,7 @@
         "unc_dn_de": "0.00000283736",
         "dn_de_nu": "0.00560159",
         "unc_dn_de_nu": "0.0000281382",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2311,7 +2311,7 @@
         "unc_dn_de": "0.00000276486",
         "dn_de_nu": "0.00567591",
         "unc_dn_de_nu": "0.0000285533",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2326,7 +2326,7 @@
         "unc_dn_de": "0.00000267891",
         "dn_de_nu": "0.00574767",
         "unc_dn_de_nu": "0.000028953",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2341,7 +2341,7 @@
         "unc_dn_de": "0.00000257863",
         "dn_de_nu": "0.00581693",
         "unc_dn_de_nu": "0.0000293358",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2356,7 +2356,7 @@
         "unc_dn_de": "0.00000246358",
         "dn_de_nu": "0.00588376",
         "unc_dn_de_nu": "0.0000297002",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2371,7 +2371,7 @@
         "unc_dn_de": "0.0000023333",
         "dn_de_nu": "0.00594832",
         "unc_dn_de_nu": "0.0000300438",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2386,7 +2386,7 @@
         "unc_dn_de": "0.00000218735",
         "dn_de_nu": "0.00601083",
         "unc_dn_de_nu": "0.0000303638",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2401,7 +2401,7 @@
         "unc_dn_de": "0.00000202526",
         "dn_de_nu": "0.00607159",
         "unc_dn_de_nu": "0.0000306564",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2416,7 +2416,7 @@
         "unc_dn_de": "0.00000184658",
         "dn_de_nu": "0.00613106",
         "unc_dn_de_nu": "0.0000309167",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2431,7 +2431,7 @@
         "unc_dn_de": "0.00000165085",
         "dn_de_nu": "0.00618986",
         "unc_dn_de_nu": "0.0000311377",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2446,7 +2446,7 @@
         "unc_dn_de": "0.00000143762",
         "dn_de_nu": "0.00624885",
         "unc_dn_de_nu": "0.0000313109",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2461,7 +2461,7 @@
         "unc_dn_de": "0.00000120639",
         "dn_de_nu": "0.00630916",
         "unc_dn_de_nu": "0.0000314264",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2476,7 +2476,7 @@
         "unc_dn_de": "0.000000956721",
         "dn_de_nu": "0.00637231",
         "unc_dn_de_nu": "0.0000314778",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2491,7 +2491,7 @@
         "unc_dn_de": "0.000000688126",
         "dn_de_nu": "0.00643988",
         "unc_dn_de_nu": "0.0000314823",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2506,7 +2506,7 @@
         "unc_dn_de": "0.00000040013",
         "dn_de_nu": "0.00651264",
         "unc_dn_de_nu": "0.0000315433",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2521,7 +2521,7 @@
         "unc_dn_de": "0.0000000922572",
         "dn_de_nu": "0.00658775",
         "unc_dn_de_nu": "0.0000318744",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2536,7 +2536,7 @@
         "unc_dn_de": "0.000000000309063",
         "dn_de_nu": "0.000000584795",
         "unc_dn_de_nu": "0.000000000175439",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2551,7 +2551,7 @@
         "unc_dn_de": "0.000000000309813",
         "dn_de_nu": "0.000000592611",
         "unc_dn_de_nu": "0.000000000177783",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2566,7 +2566,7 @@
         "unc_dn_de": "0.000000000310554",
         "dn_de_nu": "0.000000600362",
         "unc_dn_de_nu": "0.000000000180109",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2581,7 +2581,7 @@
         "unc_dn_de": "0.00000000031128",
         "dn_de_nu": "0.000000608047",
         "unc_dn_de_nu": "0.000000000182414",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2596,7 +2596,7 @@
         "unc_dn_de": "0.000000000311994",
         "dn_de_nu": "0.000000615666",
         "unc_dn_de_nu": "0.0000000001847",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2611,7 +2611,7 @@
         "unc_dn_de": "0.000000000312696",
         "dn_de_nu": "0.000000623219",
         "unc_dn_de_nu": "0.000000000186966",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2626,7 +2626,7 @@
         "unc_dn_de": "0.000000000313386",
         "dn_de_nu": "0.000000630705",
         "unc_dn_de_nu": "0.000000000189212",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2641,7 +2641,7 @@
         "unc_dn_de": "0.000000000314064",
         "dn_de_nu": "0.000000638124",
         "unc_dn_de_nu": "0.000000000191437",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2656,7 +2656,7 @@
         "unc_dn_de": "0.00000000031473",
         "dn_de_nu": "0.000000645475",
         "unc_dn_de_nu": "0.000000000193643",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2671,7 +2671,7 @@
         "unc_dn_de": "0.000000000315381",
         "dn_de_nu": "0.000000652758",
         "unc_dn_de_nu": "0.000000000195828",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2686,7 +2686,7 @@
         "unc_dn_de": "0.000000000316023",
         "dn_de_nu": "0.000000659973",
         "unc_dn_de_nu": "0.000000000197992",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2701,7 +2701,7 @@
         "unc_dn_de": "0.000000000316653",
         "dn_de_nu": "0.00000066712",
         "unc_dn_de_nu": "0.000000000200136",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2716,7 +2716,7 @@
         "unc_dn_de": "0.000000000317271",
         "dn_de_nu": "0.000000674197",
         "unc_dn_de_nu": "0.000000000202259",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2731,7 +2731,7 @@
         "unc_dn_de": "0.000000000317877",
         "dn_de_nu": "0.000000681206",
         "unc_dn_de_nu": "0.000000000204362",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2746,7 +2746,7 @@
         "unc_dn_de": "0.000000000318471",
         "dn_de_nu": "0.000000688146",
         "unc_dn_de_nu": "0.000000000206444",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2761,7 +2761,7 @@
         "unc_dn_de": "0.00000000031905",
         "dn_de_nu": "0.000000695017",
         "unc_dn_de_nu": "0.000000000208505",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2776,7 +2776,7 @@
         "unc_dn_de": "0.00000000031962",
         "dn_de_nu": "0.000000701819",
         "unc_dn_de_nu": "0.000000000210546",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2791,7 +2791,7 @@
         "unc_dn_de": "0.000000000320178",
         "dn_de_nu": "0.000000708552",
         "unc_dn_de_nu": "0.000000000212566",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2806,7 +2806,7 @@
         "unc_dn_de": "0.000000000320724",
         "dn_de_nu": "0.000000715216",
         "unc_dn_de_nu": "0.000000000214565",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2821,7 +2821,7 @@
         "unc_dn_de": "0.000000000321258",
         "dn_de_nu": "0.000000721811",
         "unc_dn_de_nu": "0.000000000216543",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2836,7 +2836,7 @@
         "unc_dn_de": "0.00000000032178",
         "dn_de_nu": "0.000000728337",
         "unc_dn_de_nu": "0.000000000218501",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2851,7 +2851,7 @@
         "unc_dn_de": "0.00000000032229",
         "dn_de_nu": "0.000000734794",
         "unc_dn_de_nu": "0.000000000220438",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2866,7 +2866,7 @@
         "unc_dn_de": "0.000000000322788",
         "dn_de_nu": "0.000000741182",
         "unc_dn_de_nu": "0.000000000222355",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2881,7 +2881,7 @@
         "unc_dn_de": "0.000000000323274",
         "dn_de_nu": "0.000000747502",
         "unc_dn_de_nu": "0.000000000224251",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2896,7 +2896,7 @@
         "unc_dn_de": "0.000000000323748",
         "dn_de_nu": "0.000000753754",
         "unc_dn_de_nu": "0.000000000226126",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2911,7 +2911,7 @@
         "unc_dn_de": "0.00000000032421",
         "dn_de_nu": "0.000000759938",
         "unc_dn_de_nu": "0.000000000227982",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2926,7 +2926,7 @@
         "unc_dn_de": "0.00000000032466",
         "dn_de_nu": "0.000000766054",
         "unc_dn_de_nu": "0.000000000229816",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2941,7 +2941,7 @@
         "unc_dn_de": "0.000000000325101",
         "dn_de_nu": "0.000000772102",
         "unc_dn_de_nu": "0.000000000231631",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2956,7 +2956,7 @@
         "unc_dn_de": "0.000000000325527",
         "dn_de_nu": "0.000000778083",
         "unc_dn_de_nu": "0.000000000233425",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2971,7 +2971,7 @@
         "unc_dn_de": "0.000000000325941",
         "dn_de_nu": "0.000000783997",
         "unc_dn_de_nu": "0.000000000235199",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -2986,7 +2986,7 @@
         "unc_dn_de": "0.000000000326343",
         "dn_de_nu": "0.000000789844",
         "unc_dn_de_nu": "0.000000000236953",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3001,7 +3001,7 @@
         "unc_dn_de": "0.000000000326733",
         "dn_de_nu": "0.000000795625",
         "unc_dn_de_nu": "0.000000000238688",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3016,7 +3016,7 @@
         "unc_dn_de": "0.000000000327114",
         "dn_de_nu": "0.000000801339",
         "unc_dn_de_nu": "0.000000000240402",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3031,7 +3031,7 @@
         "unc_dn_de": "0.00000000032748",
         "dn_de_nu": "0.000000806988",
         "unc_dn_de_nu": "0.000000000242097",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3046,7 +3046,7 @@
         "unc_dn_de": "0.000000000327834",
         "dn_de_nu": "0.000000812571",
         "unc_dn_de_nu": "0.000000000243771",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3061,7 +3061,7 @@
         "unc_dn_de": "0.000000000328176",
         "dn_de_nu": "0.000000818089",
         "unc_dn_de_nu": "0.000000000245427",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3076,7 +3076,7 @@
         "unc_dn_de": "0.000000000328509",
         "dn_de_nu": "0.000000823543",
         "unc_dn_de_nu": "0.000000000247063",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3091,7 +3091,7 @@
         "unc_dn_de": "0.000000000328827",
         "dn_de_nu": "0.000000828932",
         "unc_dn_de_nu": "0.00000000024868",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3106,7 +3106,7 @@
         "unc_dn_de": "0.000000000329133",
         "dn_de_nu": "0.000000834257",
         "unc_dn_de_nu": "0.000000000250277",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3121,7 +3121,7 @@
         "unc_dn_de": "0.00000000032943",
         "dn_de_nu": "0.000000839518",
         "unc_dn_de_nu": "0.000000000251856",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3136,7 +3136,7 @@
         "unc_dn_de": "0.000000000329712",
         "dn_de_nu": "0.000000844716",
         "unc_dn_de_nu": "0.000000000253415",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3151,7 +3151,7 @@
         "unc_dn_de": "0.000000000329982",
         "dn_de_nu": "0.000000849852",
         "unc_dn_de_nu": "0.000000000254956",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3166,7 +3166,7 @@
         "unc_dn_de": "0.00000000033024",
         "dn_de_nu": "0.000000854925",
         "unc_dn_de_nu": "0.000000000256478",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3181,7 +3181,7 @@
         "unc_dn_de": "0.000000000330489",
         "dn_de_nu": "0.000000859936",
         "unc_dn_de_nu": "0.000000000257981",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3196,7 +3196,7 @@
         "unc_dn_de": "0.000000000330723",
         "dn_de_nu": "0.000000864886",
         "unc_dn_de_nu": "0.000000000259466",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3211,7 +3211,7 @@
         "unc_dn_de": "0.000000000330945",
         "dn_de_nu": "0.000000869775",
         "unc_dn_de_nu": "0.000000000260933",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3226,7 +3226,7 @@
         "unc_dn_de": "0.000000000331155",
         "dn_de_nu": "0.000000874603",
         "unc_dn_de_nu": "0.000000000262381",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3241,7 +3241,7 @@
         "unc_dn_de": "0.000000000331353",
         "dn_de_nu": "0.00000087937",
         "unc_dn_de_nu": "0.000000000263811",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3256,7 +3256,7 @@
         "unc_dn_de": "0.000000000331539",
         "dn_de_nu": "0.000000884078",
         "unc_dn_de_nu": "0.000000000265223",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3271,7 +3271,7 @@
         "unc_dn_de": "0.000000000331716",
         "dn_de_nu": "0.000000888727",
         "unc_dn_de_nu": "0.000000000266618",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3286,7 +3286,7 @@
         "unc_dn_de": "0.000000000331878",
         "dn_de_nu": "0.000000893316",
         "unc_dn_de_nu": "0.000000000267995",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3301,7 +3301,7 @@
         "unc_dn_de": "0.000000000332028",
         "dn_de_nu": "0.000000897847",
         "unc_dn_de_nu": "0.000000000269354",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3316,7 +3316,7 @@
         "unc_dn_de": "0.000000000332166",
         "dn_de_nu": "0.00000090232",
         "unc_dn_de_nu": "0.000000000270696",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3331,7 +3331,7 @@
         "unc_dn_de": "0.000000000332289",
         "dn_de_nu": "0.000000906735",
         "unc_dn_de_nu": "0.000000000272021",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3346,7 +3346,7 @@
         "unc_dn_de": "0.000000000332403",
         "dn_de_nu": "0.000000911093",
         "unc_dn_de_nu": "0.000000000273328",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3361,7 +3361,7 @@
         "unc_dn_de": "0.000000000332505",
         "dn_de_nu": "0.000000915394",
         "unc_dn_de_nu": "0.000000000274618",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3376,7 +3376,7 @@
         "unc_dn_de": "0.000000000332595",
         "dn_de_nu": "0.000000919639",
         "unc_dn_de_nu": "0.000000000275892",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3391,7 +3391,7 @@
         "unc_dn_de": "0.000000000332673",
         "dn_de_nu": "0.000000923828",
         "unc_dn_de_nu": "0.000000000277148",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3406,7 +3406,7 @@
         "unc_dn_de": "0.000000000332736",
         "dn_de_nu": "0.000000927961",
         "unc_dn_de_nu": "0.000000000278388",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3421,7 +3421,7 @@
         "unc_dn_de": "0.00000000033279",
         "dn_de_nu": "0.000000932038",
         "unc_dn_de_nu": "0.000000000279611",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3436,7 +3436,7 @@
         "unc_dn_de": "0.000000000332829",
         "dn_de_nu": "0.000000936062",
         "unc_dn_de_nu": "0.000000000280819",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3451,7 +3451,7 @@
         "unc_dn_de": "0.000000000332859",
         "dn_de_nu": "0.00000094003",
         "unc_dn_de_nu": "0.000000000282009",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3466,7 +3466,7 @@
         "unc_dn_de": "0.000000000332874",
         "dn_de_nu": "0.000000943945",
         "unc_dn_de_nu": "0.000000000283184",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3481,7 +3481,7 @@
         "unc_dn_de": "0.000000000332877",
         "dn_de_nu": "0.000000947806",
         "unc_dn_de_nu": "0.000000000284342",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3496,7 +3496,7 @@
         "unc_dn_de": "0.000000000332868",
         "dn_de_nu": "0.000000951614",
         "unc_dn_de_nu": "0.000000000285484",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3511,7 +3511,7 @@
         "unc_dn_de": "0.000000000332847",
         "dn_de_nu": "0.000000955369",
         "unc_dn_de_nu": "0.000000000286611",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3526,7 +3526,7 @@
         "unc_dn_de": "0.000000000332814",
         "dn_de_nu": "0.000000959071",
         "unc_dn_de_nu": "0.000000000287721",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3541,7 +3541,7 @@
         "unc_dn_de": "0.000000000332769",
         "dn_de_nu": "0.000000962722",
         "unc_dn_de_nu": "0.000000000288817",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3556,7 +3556,7 @@
         "unc_dn_de": "0.000000000332712",
         "dn_de_nu": "0.000000966321",
         "unc_dn_de_nu": "0.000000000289896",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3571,7 +3571,7 @@
         "unc_dn_de": "0.000000000332643",
         "dn_de_nu": "0.000000969868",
         "unc_dn_de_nu": "0.00000000029096",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3586,7 +3586,7 @@
         "unc_dn_de": "0.000000000332562",
         "dn_de_nu": "0.000000973364",
         "unc_dn_de_nu": "0.000000000292009",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3601,7 +3601,7 @@
         "unc_dn_de": "0.000000000332466",
         "dn_de_nu": "0.00000097681",
         "unc_dn_de_nu": "0.000000000293043",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3616,7 +3616,7 @@
         "unc_dn_de": "0.000000000332361",
         "dn_de_nu": "0.000000980206",
         "unc_dn_de_nu": "0.000000000294062",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3631,7 +3631,7 @@
         "unc_dn_de": "0.000000000332241",
         "dn_de_nu": "0.000000983551",
         "unc_dn_de_nu": "0.000000000295065",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3646,7 +3646,7 @@
         "unc_dn_de": "0.000000000332109",
         "dn_de_nu": "0.000000986847",
         "unc_dn_de_nu": "0.000000000296054",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3661,7 +3661,7 @@
         "unc_dn_de": "0.000000000331965",
         "dn_de_nu": "0.000000990093",
         "unc_dn_de_nu": "0.000000000297028",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3676,7 +3676,7 @@
         "unc_dn_de": "0.000000000331809",
         "dn_de_nu": "0.00000099329",
         "unc_dn_de_nu": "0.000000000297987",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3691,7 +3691,7 @@
         "unc_dn_de": "0.000000000331641",
         "dn_de_nu": "0.000000996439",
         "unc_dn_de_nu": "0.000000000298932",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3706,7 +3706,7 @@
         "unc_dn_de": "0.000000000331461",
         "dn_de_nu": "0.000000999539",
         "unc_dn_de_nu": "0.000000000299862",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3721,7 +3721,7 @@
         "unc_dn_de": "0.000000000331269",
         "dn_de_nu": "0.00000100259",
         "unc_dn_de_nu": "0.000000000300777",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3736,7 +3736,7 @@
         "unc_dn_de": "0.000000000331062",
         "dn_de_nu": "0.00000100559",
         "unc_dn_de_nu": "0.000000000301677",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3751,7 +3751,7 @@
         "unc_dn_de": "0.000000000330846",
         "dn_de_nu": "0.00000100855",
         "unc_dn_de_nu": "0.000000000302565",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3766,7 +3766,7 @@
         "unc_dn_de": "0.000000000330615",
         "dn_de_nu": "0.00000101146",
         "unc_dn_de_nu": "0.000000000303438",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3781,7 +3781,7 @@
         "unc_dn_de": "0.000000000330372",
         "dn_de_nu": "0.00000101432",
         "unc_dn_de_nu": "0.000000000304296",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3796,7 +3796,7 @@
         "unc_dn_de": "0.000000000330117",
         "dn_de_nu": "0.00000101714",
         "unc_dn_de_nu": "0.000000000305142",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3811,7 +3811,7 @@
         "unc_dn_de": "0.00000000032985",
         "dn_de_nu": "0.00000101991",
         "unc_dn_de_nu": "0.000000000305973",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3826,7 +3826,7 @@
         "unc_dn_de": "0.000000000329571",
         "dn_de_nu": "0.00000102263",
         "unc_dn_de_nu": "0.000000000306789",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3841,7 +3841,7 @@
         "unc_dn_de": "0.000000000329277",
         "dn_de_nu": "0.00000102531",
         "unc_dn_de_nu": "0.000000000307593",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3856,7 +3856,7 @@
         "unc_dn_de": "0.000000000328974",
         "dn_de_nu": "0.00000102794",
         "unc_dn_de_nu": "0.000000000308382",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3871,7 +3871,7 @@
         "unc_dn_de": "0.000000000328656",
         "dn_de_nu": "0.00000103052",
         "unc_dn_de_nu": "0.000000000309156",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3886,7 +3886,7 @@
         "unc_dn_de": "0.000000000328326",
         "dn_de_nu": "0.00000103306",
         "unc_dn_de_nu": "0.000000000309918",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3901,7 +3901,7 @@
         "unc_dn_de": "0.000000000327984",
         "dn_de_nu": "0.00000103555",
         "unc_dn_de_nu": "0.000000000310665",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3916,7 +3916,7 @@
         "unc_dn_de": "0.00000000032763",
         "dn_de_nu": "0.000001038",
         "unc_dn_de_nu": "0.0000000003114",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3931,7 +3931,7 @@
         "unc_dn_de": "0.000000000327264",
         "dn_de_nu": "0.00000104041",
         "unc_dn_de_nu": "0.000000000312123",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3946,7 +3946,7 @@
         "unc_dn_de": "0.000000000326883",
         "dn_de_nu": "0.00000104277",
         "unc_dn_de_nu": "0.000000000312831",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3961,7 +3961,7 @@
         "unc_dn_de": "0.00000000032649",
         "dn_de_nu": "0.00000104508",
         "unc_dn_de_nu": "0.000000000313524",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3976,7 +3976,7 @@
         "unc_dn_de": "0.000000000326085",
         "dn_de_nu": "0.00000104735",
         "unc_dn_de_nu": "0.000000000314205",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -3991,7 +3991,7 @@
         "unc_dn_de": "0.000000000325668",
         "dn_de_nu": "0.00000104958",
         "unc_dn_de_nu": "0.000000000314874",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4006,7 +4006,7 @@
         "unc_dn_de": "0.000000000325239",
         "dn_de_nu": "0.00000105176",
         "unc_dn_de_nu": "0.000000000315528",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4021,7 +4021,7 @@
         "unc_dn_de": "0.000000000324795",
         "dn_de_nu": "0.0000010539",
         "unc_dn_de_nu": "0.00000000031617",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4036,7 +4036,7 @@
         "unc_dn_de": "0.000000000324342",
         "dn_de_nu": "0.000001056",
         "unc_dn_de_nu": "0.0000000003168",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4051,7 +4051,7 @@
         "unc_dn_de": "0.000000000323874",
         "dn_de_nu": "0.00000105805",
         "unc_dn_de_nu": "0.000000000317415",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4066,7 +4066,7 @@
         "unc_dn_de": "0.000000000323391",
         "dn_de_nu": "0.00000106005",
         "unc_dn_de_nu": "0.000000000318015",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4081,7 +4081,7 @@
         "unc_dn_de": "0.000000000322899",
         "dn_de_nu": "0.00000106202",
         "unc_dn_de_nu": "0.000000000318606",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4096,7 +4096,7 @@
         "unc_dn_de": "0.000000000322392",
         "dn_de_nu": "0.00000106394",
         "unc_dn_de_nu": "0.000000000319182",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4111,7 +4111,7 @@
         "unc_dn_de": "0.000000000321873",
         "dn_de_nu": "0.00000106582",
         "unc_dn_de_nu": "0.000000000319746",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4126,7 +4126,7 @@
         "unc_dn_de": "0.000000000321342",
         "dn_de_nu": "0.00000106766",
         "unc_dn_de_nu": "0.000000000320298",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4141,7 +4141,7 @@
         "unc_dn_de": "0.000000000320796",
         "dn_de_nu": "0.00000106945",
         "unc_dn_de_nu": "0.000000000320835",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4156,7 +4156,7 @@
         "unc_dn_de": "0.000000000320238",
         "dn_de_nu": "0.0000010712",
         "unc_dn_de_nu": "0.00000000032136",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4171,7 +4171,7 @@
         "unc_dn_de": "0.000000000319668",
         "dn_de_nu": "0.00000107291",
         "unc_dn_de_nu": "0.000000000321873",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4186,7 +4186,7 @@
         "unc_dn_de": "0.000000000319086",
         "dn_de_nu": "0.00000107457",
         "unc_dn_de_nu": "0.000000000322371",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4201,7 +4201,7 @@
         "unc_dn_de": "0.000000000318489",
         "dn_de_nu": "0.0000010762",
         "unc_dn_de_nu": "0.00000000032286",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4216,7 +4216,7 @@
         "unc_dn_de": "0.00000000031788",
         "dn_de_nu": "0.00000107778",
         "unc_dn_de_nu": "0.000000000323334",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4231,7 +4231,7 @@
         "unc_dn_de": "0.000000000317256",
         "dn_de_nu": "0.00000107931",
         "unc_dn_de_nu": "0.000000000323793",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4246,7 +4246,7 @@
         "unc_dn_de": "0.00000000031662",
         "dn_de_nu": "0.00000108081",
         "unc_dn_de_nu": "0.000000000324243",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4261,7 +4261,7 @@
         "unc_dn_de": "0.000000000315972",
         "dn_de_nu": "0.00000108227",
         "unc_dn_de_nu": "0.000000000324681",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4276,7 +4276,7 @@
         "unc_dn_de": "0.000000000315312",
         "dn_de_nu": "0.00000108368",
         "unc_dn_de_nu": "0.000000000325104",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4291,7 +4291,7 @@
         "unc_dn_de": "0.000000000314637",
         "dn_de_nu": "0.00000108505",
         "unc_dn_de_nu": "0.000000000325515",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4306,7 +4306,7 @@
         "unc_dn_de": "0.000000000313947",
         "dn_de_nu": "0.00000108638",
         "unc_dn_de_nu": "0.000000000325914",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4321,7 +4321,7 @@
         "unc_dn_de": "0.000000000313245",
         "dn_de_nu": "0.00000108766",
         "unc_dn_de_nu": "0.000000000326298",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4336,7 +4336,7 @@
         "unc_dn_de": "0.000000000312531",
         "dn_de_nu": "0.00000108891",
         "unc_dn_de_nu": "0.000000000326673",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4351,7 +4351,7 @@
         "unc_dn_de": "0.000000000311802",
         "dn_de_nu": "0.00000109011",
         "unc_dn_de_nu": "0.000000000327033",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4366,7 +4366,7 @@
         "unc_dn_de": "0.000000000311058",
         "dn_de_nu": "0.00000109127",
         "unc_dn_de_nu": "0.000000000327381",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4381,7 +4381,7 @@
         "unc_dn_de": "0.000000000310305",
         "dn_de_nu": "0.00000109239",
         "unc_dn_de_nu": "0.000000000327717",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4396,7 +4396,7 @@
         "unc_dn_de": "0.000000000309534",
         "dn_de_nu": "0.00000109347",
         "unc_dn_de_nu": "0.000000000328041",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4411,7 +4411,7 @@
         "unc_dn_de": "0.000000000308751",
         "dn_de_nu": "0.00000109451",
         "unc_dn_de_nu": "0.000000000328353",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4426,7 +4426,7 @@
         "unc_dn_de": "0.000000000307953",
         "dn_de_nu": "0.0000010955",
         "unc_dn_de_nu": "0.00000000032865",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4441,7 +4441,7 @@
         "unc_dn_de": "0.000000000307143",
         "dn_de_nu": "0.00000109646",
         "unc_dn_de_nu": "0.000000000328938",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4456,7 +4456,7 @@
         "unc_dn_de": "0.000000000306318",
         "dn_de_nu": "0.00000109737",
         "unc_dn_de_nu": "0.000000000329211",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4471,7 +4471,7 @@
         "unc_dn_de": "0.000000000305481",
         "dn_de_nu": "0.00000109824",
         "unc_dn_de_nu": "0.000000000329472",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4486,7 +4486,7 @@
         "unc_dn_de": "0.000000000304629",
         "dn_de_nu": "0.00000109907",
         "unc_dn_de_nu": "0.000000000329721",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4501,7 +4501,7 @@
         "unc_dn_de": "0.000000000303762",
         "dn_de_nu": "0.00000109986",
         "unc_dn_de_nu": "0.000000000329958",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4516,7 +4516,7 @@
         "unc_dn_de": "0.00000000030288",
         "dn_de_nu": "0.00000110061",
         "unc_dn_de_nu": "0.000000000330183",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4531,7 +4531,7 @@
         "unc_dn_de": "0.000000000301986",
         "dn_de_nu": "0.00000110132",
         "unc_dn_de_nu": "0.000000000330396",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4546,7 +4546,7 @@
         "unc_dn_de": "0.000000000301077",
         "dn_de_nu": "0.00000110198",
         "unc_dn_de_nu": "0.000000000330594",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4561,7 +4561,7 @@
         "unc_dn_de": "0.000000000300153",
         "dn_de_nu": "0.0000011026",
         "unc_dn_de_nu": "0.00000000033078",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4576,7 +4576,7 @@
         "unc_dn_de": "0.000000000299214",
         "dn_de_nu": "0.00000110319",
         "unc_dn_de_nu": "0.000000000330957",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4591,7 +4591,7 @@
         "unc_dn_de": "0.000000000298261",
         "dn_de_nu": "0.00000110373",
         "unc_dn_de_nu": "0.000000000331119",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4606,7 +4606,7 @@
         "unc_dn_de": "0.000000000297293",
         "dn_de_nu": "0.00000110423",
         "unc_dn_de_nu": "0.000000000331269",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4621,7 +4621,7 @@
         "unc_dn_de": "0.000000000296311",
         "dn_de_nu": "0.00000110469",
         "unc_dn_de_nu": "0.000000000331407",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4636,7 +4636,7 @@
         "unc_dn_de": "0.000000000295313",
         "dn_de_nu": "0.00000110511",
         "unc_dn_de_nu": "0.000000000331533",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4651,7 +4651,7 @@
         "unc_dn_de": "0.000000000294301",
         "dn_de_nu": "0.00000110549",
         "unc_dn_de_nu": "0.000000000331647",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4666,7 +4666,7 @@
         "unc_dn_de": "0.000000000293274",
         "dn_de_nu": "0.00000110583",
         "unc_dn_de_nu": "0.000000000331749",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4681,7 +4681,7 @@
         "unc_dn_de": "0.000000000292231",
         "dn_de_nu": "0.00000110612",
         "unc_dn_de_nu": "0.000000000331836",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4696,7 +4696,7 @@
         "unc_dn_de": "0.000000000291173",
         "dn_de_nu": "0.00000110638",
         "unc_dn_de_nu": "0.000000000331914",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4711,7 +4711,7 @@
         "unc_dn_de": "0.0000000002901",
         "dn_de_nu": "0.00000110659",
         "unc_dn_de_nu": "0.000000000331977",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4726,7 +4726,7 @@
         "unc_dn_de": "0.000000000289011",
         "dn_de_nu": "0.00000110677",
         "unc_dn_de_nu": "0.000000000332031",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4741,7 +4741,7 @@
         "unc_dn_de": "0.000000000287907",
         "dn_de_nu": "0.0000011069",
         "unc_dn_de_nu": "0.00000000033207",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4756,7 +4756,7 @@
         "unc_dn_de": "0.000000000286787",
         "dn_de_nu": "0.00000110699",
         "unc_dn_de_nu": "0.000000000332097",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4771,7 +4771,7 @@
         "unc_dn_de": "0.000000000285651",
         "dn_de_nu": "0.00000110704",
         "unc_dn_de_nu": "0.000000000332112",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4786,7 +4786,7 @@
         "unc_dn_de": "0.000000000284499",
         "dn_de_nu": "0.00000110705",
         "unc_dn_de_nu": "0.000000000332115",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4801,7 +4801,7 @@
         "unc_dn_de": "0.000000000283331",
         "dn_de_nu": "0.00000110702",
         "unc_dn_de_nu": "0.000000000332106",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4816,7 +4816,7 @@
         "unc_dn_de": "0.000000000282147",
         "dn_de_nu": "0.00000110695",
         "unc_dn_de_nu": "0.000000000332085",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4831,7 +4831,7 @@
         "unc_dn_de": "0.000000000280947",
         "dn_de_nu": "0.00000110684",
         "unc_dn_de_nu": "0.000000000332052",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4846,7 +4846,7 @@
         "unc_dn_de": "0.000000000279731",
         "dn_de_nu": "0.00000110669",
         "unc_dn_de_nu": "0.000000000332007",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4861,7 +4861,7 @@
         "unc_dn_de": "0.000000000278497",
         "dn_de_nu": "0.0000011065",
         "unc_dn_de_nu": "0.00000000033195",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4876,7 +4876,7 @@
         "unc_dn_de": "0.000000000277247",
         "dn_de_nu": "0.00000110626",
         "unc_dn_de_nu": "0.000000000331878",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4891,7 +4891,7 @@
         "unc_dn_de": "0.000000000275981",
         "dn_de_nu": "0.00000110599",
         "unc_dn_de_nu": "0.000000000331797",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4906,7 +4906,7 @@
         "unc_dn_de": "0.000000000274697",
         "dn_de_nu": "0.00000110568",
         "unc_dn_de_nu": "0.000000000331704",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4921,7 +4921,7 @@
         "unc_dn_de": "0.000000000273397",
         "dn_de_nu": "0.00000110532",
         "unc_dn_de_nu": "0.000000000331596",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4936,7 +4936,7 @@
         "unc_dn_de": "0.000000000272079",
         "dn_de_nu": "0.00000110493",
         "unc_dn_de_nu": "0.000000000331479",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4951,7 +4951,7 @@
         "unc_dn_de": "0.000000000270744",
         "dn_de_nu": "0.00000110449",
         "unc_dn_de_nu": "0.000000000331347",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4966,7 +4966,7 @@
         "unc_dn_de": "0.000000000269391",
         "dn_de_nu": "0.00000110402",
         "unc_dn_de_nu": "0.000000000331206",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4981,7 +4981,7 @@
         "unc_dn_de": "0.000000000268022",
         "dn_de_nu": "0.0000011035",
         "unc_dn_de_nu": "0.00000000033105",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -4996,7 +4996,7 @@
         "unc_dn_de": "0.000000000266634",
         "dn_de_nu": "0.00000110294",
         "unc_dn_de_nu": "0.000000000330882",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5011,7 +5011,7 @@
         "unc_dn_de": "0.000000000265229",
         "dn_de_nu": "0.00000110235",
         "unc_dn_de_nu": "0.000000000330705",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5026,7 +5026,7 @@
         "unc_dn_de": "0.000000000263805",
         "dn_de_nu": "0.00000110171",
         "unc_dn_de_nu": "0.000000000330513",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5041,7 +5041,7 @@
         "unc_dn_de": "0.000000000262364",
         "dn_de_nu": "0.00000110103",
         "unc_dn_de_nu": "0.000000000330309",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5056,7 +5056,7 @@
         "unc_dn_de": "0.000000000260905",
         "dn_de_nu": "0.00000110032",
         "unc_dn_de_nu": "0.000000000330096",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5071,7 +5071,7 @@
         "unc_dn_de": "0.000000000259427",
         "dn_de_nu": "0.00000109956",
         "unc_dn_de_nu": "0.000000000329868",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5086,7 +5086,7 @@
         "unc_dn_de": "0.00000000025793",
         "dn_de_nu": "0.00000109876",
         "unc_dn_de_nu": "0.000000000329628",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5101,7 +5101,7 @@
         "unc_dn_de": "0.000000000256416",
         "dn_de_nu": "0.00000109792",
         "unc_dn_de_nu": "0.000000000329376",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5116,7 +5116,7 @@
         "unc_dn_de": "0.000000000254882",
         "dn_de_nu": "0.00000109705",
         "unc_dn_de_nu": "0.000000000329115",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5131,7 +5131,7 @@
         "unc_dn_de": "0.00000000025333",
         "dn_de_nu": "0.00000109613",
         "unc_dn_de_nu": "0.000000000328839",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5146,7 +5146,7 @@
         "unc_dn_de": "0.000000000251759",
         "dn_de_nu": "0.00000109517",
         "unc_dn_de_nu": "0.000000000328551",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5161,7 +5161,7 @@
         "unc_dn_de": "0.000000000250169",
         "dn_de_nu": "0.00000109417",
         "unc_dn_de_nu": "0.000000000328251",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5176,7 +5176,7 @@
         "unc_dn_de": "0.000000000248559",
         "dn_de_nu": "0.00000109313",
         "unc_dn_de_nu": "0.000000000327939",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5191,7 +5191,7 @@
         "unc_dn_de": "0.000000000246931",
         "dn_de_nu": "0.00000109206",
         "unc_dn_de_nu": "0.000000000327618",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5206,7 +5206,7 @@
         "unc_dn_de": "0.000000000245282",
         "dn_de_nu": "0.00000109094",
         "unc_dn_de_nu": "0.000000000327282",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5221,7 +5221,7 @@
         "unc_dn_de": "0.000000000243615",
         "dn_de_nu": "0.00000108978",
         "unc_dn_de_nu": "0.000000000326934",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5236,7 +5236,7 @@
         "unc_dn_de": "0.000000000241928",
         "dn_de_nu": "0.00000108859",
         "unc_dn_de_nu": "0.000000000326577",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5251,7 +5251,7 @@
         "unc_dn_de": "0.000000000240221",
         "dn_de_nu": "0.00000108735",
         "unc_dn_de_nu": "0.000000000326205",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5266,7 +5266,7 @@
         "unc_dn_de": "0.000000000238494",
         "dn_de_nu": "0.00000108607",
         "unc_dn_de_nu": "0.000000000325821",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5281,7 +5281,7 @@
         "unc_dn_de": "0.000000000236747",
         "dn_de_nu": "0.00000108476",
         "unc_dn_de_nu": "0.000000000325428",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5296,7 +5296,7 @@
         "unc_dn_de": "0.000000000234981",
         "dn_de_nu": "0.0000010834",
         "unc_dn_de_nu": "0.00000000032502",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5311,7 +5311,7 @@
         "unc_dn_de": "0.000000000233194",
         "dn_de_nu": "0.000001082",
         "unc_dn_de_nu": "0.0000000003246",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5326,7 +5326,7 @@
         "unc_dn_de": "0.000000000231387",
         "dn_de_nu": "0.00000108057",
         "unc_dn_de_nu": "0.000000000324171",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5341,7 +5341,7 @@
         "unc_dn_de": "0.000000000229559",
         "dn_de_nu": "0.00000107909",
         "unc_dn_de_nu": "0.000000000323727",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5356,7 +5356,7 @@
         "unc_dn_de": "0.000000000227712",
         "dn_de_nu": "0.00000107758",
         "unc_dn_de_nu": "0.000000000323274",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5371,7 +5371,7 @@
         "unc_dn_de": "0.000000000225844",
         "dn_de_nu": "0.00000107602",
         "unc_dn_de_nu": "0.000000000322806",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5386,7 +5386,7 @@
         "unc_dn_de": "0.000000000223955",
         "dn_de_nu": "0.00000107443",
         "unc_dn_de_nu": "0.000000000322329",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5401,7 +5401,7 @@
         "unc_dn_de": "0.000000000222046",
         "dn_de_nu": "0.0000010728",
         "unc_dn_de_nu": "0.00000000032184",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5416,7 +5416,7 @@
         "unc_dn_de": "0.000000000220116",
         "dn_de_nu": "0.00000107112",
         "unc_dn_de_nu": "0.000000000321336",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5431,7 +5431,7 @@
         "unc_dn_de": "0.000000000218165",
         "dn_de_nu": "0.00000106941",
         "unc_dn_de_nu": "0.000000000320823",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5446,7 +5446,7 @@
         "unc_dn_de": "0.000000000216194",
         "dn_de_nu": "0.00000106766",
         "unc_dn_de_nu": "0.000000000320298",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5461,7 +5461,7 @@
         "unc_dn_de": "0.000000000214202",
         "dn_de_nu": "0.00000106587",
         "unc_dn_de_nu": "0.000000000319761",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5476,7 +5476,7 @@
         "unc_dn_de": "0.00000000021219",
         "dn_de_nu": "0.00000106403",
         "unc_dn_de_nu": "0.000000000319209",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5491,7 +5491,7 @@
         "unc_dn_de": "0.000000000210157",
         "dn_de_nu": "0.00000106216",
         "unc_dn_de_nu": "0.000000000318648",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5506,7 +5506,7 @@
         "unc_dn_de": "0.000000000208103",
         "dn_de_nu": "0.00000106025",
         "unc_dn_de_nu": "0.000000000318075",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5521,7 +5521,7 @@
         "unc_dn_de": "0.000000000206028",
         "dn_de_nu": "0.0000010583",
         "unc_dn_de_nu": "0.00000000031749",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5536,7 +5536,7 @@
         "unc_dn_de": "0.000000000203932",
         "dn_de_nu": "0.00000105631",
         "unc_dn_de_nu": "0.000000000316893",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5551,7 +5551,7 @@
         "unc_dn_de": "0.000000000201816",
         "dn_de_nu": "0.00000105428",
         "unc_dn_de_nu": "0.000000000316284",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5566,7 +5566,7 @@
         "unc_dn_de": "0.000000000199679",
         "dn_de_nu": "0.00000105221",
         "unc_dn_de_nu": "0.000000000315663",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5581,7 +5581,7 @@
         "unc_dn_de": "0.000000000197521",
         "dn_de_nu": "0.0000010501",
         "unc_dn_de_nu": "0.00000000031503",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5596,7 +5596,7 @@
         "unc_dn_de": "0.000000000195343",
         "dn_de_nu": "0.00000104795",
         "unc_dn_de_nu": "0.000000000314385",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5611,7 +5611,7 @@
         "unc_dn_de": "0.000000000193144",
         "dn_de_nu": "0.00000104575",
         "unc_dn_de_nu": "0.000000000313725",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5626,7 +5626,7 @@
         "unc_dn_de": "0.000000000190925",
         "dn_de_nu": "0.00000104352",
         "unc_dn_de_nu": "0.000000000313056",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5641,7 +5641,7 @@
         "unc_dn_de": "0.000000000188686",
         "dn_de_nu": "0.00000104125",
         "unc_dn_de_nu": "0.000000000312375",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5656,7 +5656,7 @@
         "unc_dn_de": "0.000000000186426",
         "dn_de_nu": "0.00000103894",
         "unc_dn_de_nu": "0.000000000311682",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5671,7 +5671,7 @@
         "unc_dn_de": "0.000000000184146",
         "dn_de_nu": "0.00000103659",
         "unc_dn_de_nu": "0.000000000310977",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5686,7 +5686,7 @@
         "unc_dn_de": "0.000000000181847",
         "dn_de_nu": "0.0000010342",
         "unc_dn_de_nu": "0.00000000031026",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5701,7 +5701,7 @@
         "unc_dn_de": "0.000000000179528",
         "dn_de_nu": "0.00000103176",
         "unc_dn_de_nu": "0.000000000309528",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5716,7 +5716,7 @@
         "unc_dn_de": "0.000000000177189",
         "dn_de_nu": "0.00000102929",
         "unc_dn_de_nu": "0.000000000308787",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5731,7 +5731,7 @@
         "unc_dn_de": "0.000000000174831",
         "dn_de_nu": "0.00000102678",
         "unc_dn_de_nu": "0.000000000308034",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5746,7 +5746,7 @@
         "unc_dn_de": "0.000000000172453",
         "dn_de_nu": "0.00000102422",
         "unc_dn_de_nu": "0.000000000307266",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5761,7 +5761,7 @@
         "unc_dn_de": "0.000000000170057",
         "dn_de_nu": "0.00000102162",
         "unc_dn_de_nu": "0.000000000306486",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5776,7 +5776,7 @@
         "unc_dn_de": "0.000000000167642",
         "dn_de_nu": "0.00000101898",
         "unc_dn_de_nu": "0.000000000305694",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5791,7 +5791,7 @@
         "unc_dn_de": "0.000000000165208",
         "dn_de_nu": "0.0000010163",
         "unc_dn_de_nu": "0.00000000030489",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5806,7 +5806,7 @@
         "unc_dn_de": "0.000000000162757",
         "dn_de_nu": "0.00000101358",
         "unc_dn_de_nu": "0.000000000304074",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5821,7 +5821,7 @@
         "unc_dn_de": "0.000000000160287",
         "dn_de_nu": "0.00000101082",
         "unc_dn_de_nu": "0.000000000303246",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5836,7 +5836,7 @@
         "unc_dn_de": "0.000000000157801",
         "dn_de_nu": "0.00000100801",
         "unc_dn_de_nu": "0.000000000302403",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5851,7 +5851,7 @@
         "unc_dn_de": "0.000000000155297",
         "dn_de_nu": "0.00000100517",
         "unc_dn_de_nu": "0.000000000301551",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5866,7 +5866,7 @@
         "unc_dn_de": "0.000000000152776",
         "dn_de_nu": "0.00000100228",
         "unc_dn_de_nu": "0.000000000300684",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5881,7 +5881,7 @@
         "unc_dn_de": "0.000000000150239",
         "dn_de_nu": "0.000000999342",
         "unc_dn_de_nu": "0.000000000299803",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5896,7 +5896,7 @@
         "unc_dn_de": "0.000000000147686",
         "dn_de_nu": "0.000000996366",
         "unc_dn_de_nu": "0.00000000029891",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5911,7 +5911,7 @@
         "unc_dn_de": "0.000000000145118",
         "dn_de_nu": "0.000000993346",
         "unc_dn_de_nu": "0.000000000298004",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5926,7 +5926,7 @@
         "unc_dn_de": "0.000000000142535",
         "dn_de_nu": "0.000000990282",
         "unc_dn_de_nu": "0.000000000297085",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5941,7 +5941,7 @@
         "unc_dn_de": "0.000000000139937",
         "dn_de_nu": "0.000000987174",
         "unc_dn_de_nu": "0.000000000296152",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5956,7 +5956,7 @@
         "unc_dn_de": "0.000000000137325",
         "dn_de_nu": "0.000000984022",
         "unc_dn_de_nu": "0.000000000295207",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5971,7 +5971,7 @@
         "unc_dn_de": "0.000000000134701",
         "dn_de_nu": "0.000000980825",
         "unc_dn_de_nu": "0.000000000294248",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -5986,7 +5986,7 @@
         "unc_dn_de": "0.000000000132063",
         "dn_de_nu": "0.000000977584",
         "unc_dn_de_nu": "0.000000000293275",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6001,7 +6001,7 @@
         "unc_dn_de": "0.000000000129414",
         "dn_de_nu": "0.000000974297",
         "unc_dn_de_nu": "0.000000000292289",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6016,7 +6016,7 @@
         "unc_dn_de": "0.000000000126753",
         "dn_de_nu": "0.000000970964",
         "unc_dn_de_nu": "0.000000000291289",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6031,7 +6031,7 @@
         "unc_dn_de": "0.000000000124081",
         "dn_de_nu": "0.000000967585",
         "unc_dn_de_nu": "0.000000000290276",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6046,7 +6046,7 @@
         "unc_dn_de": "0.0000000001214",
         "dn_de_nu": "0.000000964159",
         "unc_dn_de_nu": "0.000000000289248",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6061,7 +6061,7 @@
         "unc_dn_de": "0.000000000118709",
         "dn_de_nu": "0.000000960686",
         "unc_dn_de_nu": "0.000000000288206",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6076,7 +6076,7 @@
         "unc_dn_de": "0.00000000011601",
         "dn_de_nu": "0.000000957165",
         "unc_dn_de_nu": "0.00000000028715",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6091,7 +6091,7 @@
         "unc_dn_de": "0.000000000113303",
         "dn_de_nu": "0.000000953597",
         "unc_dn_de_nu": "0.000000000286079",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6106,7 +6106,7 @@
         "unc_dn_de": "0.000000000110589",
         "dn_de_nu": "0.00000094998",
         "unc_dn_de_nu": "0.000000000284994",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6121,7 +6121,7 @@
         "unc_dn_de": "0.000000000107871",
         "dn_de_nu": "0.000000946314",
         "unc_dn_de_nu": "0.000000000283894",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6136,7 +6136,7 @@
         "unc_dn_de": "0.000000000105147",
         "dn_de_nu": "0.000000942599",
         "unc_dn_de_nu": "0.00000000028278",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6151,7 +6151,7 @@
         "unc_dn_de": "0.000000000102419",
         "dn_de_nu": "0.000000938833",
         "unc_dn_de_nu": "0.00000000028165",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6166,7 +6166,7 @@
         "unc_dn_de": "0.0000000000996891",
         "dn_de_nu": "0.000000935016",
         "unc_dn_de_nu": "0.000000000280505",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6181,7 +6181,7 @@
         "unc_dn_de": "0.0000000000969574",
         "dn_de_nu": "0.000000931149",
         "unc_dn_de_nu": "0.000000000279345",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6196,7 +6196,7 @@
         "unc_dn_de": "0.0000000000942253",
         "dn_de_nu": "0.000000927229",
         "unc_dn_de_nu": "0.000000000278169",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6211,7 +6211,7 @@
         "unc_dn_de": "0.0000000000914938",
         "dn_de_nu": "0.000000923257",
         "unc_dn_de_nu": "0.000000000276977",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6226,7 +6226,7 @@
         "unc_dn_de": "0.0000000000887642",
         "dn_de_nu": "0.000000919231",
         "unc_dn_de_nu": "0.000000000275769",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6241,7 +6241,7 @@
         "unc_dn_de": "0.0000000000860381",
         "dn_de_nu": "0.000000915152",
         "unc_dn_de_nu": "0.000000000274546",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6256,7 +6256,7 @@
         "unc_dn_de": "0.0000000000833166",
         "dn_de_nu": "0.000000911018",
         "unc_dn_de_nu": "0.000000000273305",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6271,7 +6271,7 @@
         "unc_dn_de": "0.000000000080601",
         "dn_de_nu": "0.000000906828",
         "unc_dn_de_nu": "0.000000000272048",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6286,7 +6286,7 @@
         "unc_dn_de": "0.0000000000778927",
         "dn_de_nu": "0.000000902583",
         "unc_dn_de_nu": "0.000000000270775",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6301,7 +6301,7 @@
         "unc_dn_de": "0.0000000000751936",
         "dn_de_nu": "0.000000898281",
         "unc_dn_de_nu": "0.000000000269484",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6316,7 +6316,7 @@
         "unc_dn_de": "0.0000000000725051",
         "dn_de_nu": "0.000000893921",
         "unc_dn_de_nu": "0.000000000268176",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6331,7 +6331,7 @@
         "unc_dn_de": "0.0000000000698282",
         "dn_de_nu": "0.000000889503",
         "unc_dn_de_nu": "0.000000000266851",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6346,7 +6346,7 @@
         "unc_dn_de": "0.0000000000671655",
         "dn_de_nu": "0.000000885025",
         "unc_dn_de_nu": "0.000000000265508",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6361,7 +6361,7 @@
         "unc_dn_de": "0.0000000000645183",
         "dn_de_nu": "0.000000880488",
         "unc_dn_de_nu": "0.000000000264146",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6376,7 +6376,7 @@
         "unc_dn_de": "0.0000000000618883",
         "dn_de_nu": "0.00000087589",
         "unc_dn_de_nu": "0.000000000262767",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6391,7 +6391,7 @@
         "unc_dn_de": "0.0000000000592775",
         "dn_de_nu": "0.00000087123",
         "unc_dn_de_nu": "0.000000000261369",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6406,7 +6406,7 @@
         "unc_dn_de": "0.0000000000566876",
         "dn_de_nu": "0.000000866509",
         "unc_dn_de_nu": "0.000000000259953",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6421,7 +6421,7 @@
         "unc_dn_de": "0.0000000000541212",
         "dn_de_nu": "0.000000861723",
         "unc_dn_de_nu": "0.000000000258517",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6436,7 +6436,7 @@
         "unc_dn_de": "0.0000000000515797",
         "dn_de_nu": "0.000000856874",
         "unc_dn_de_nu": "0.000000000257062",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6451,7 +6451,7 @@
         "unc_dn_de": "0.0000000000490651",
         "dn_de_nu": "0.000000851961",
         "unc_dn_de_nu": "0.000000000255588",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6466,7 +6466,7 @@
         "unc_dn_de": "0.0000000000465803",
         "dn_de_nu": "0.000000846981",
         "unc_dn_de_nu": "0.000000000254094",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6481,7 +6481,7 @@
         "unc_dn_de": "0.0000000000441273",
         "dn_de_nu": "0.000000841936",
         "unc_dn_de_nu": "0.000000000252581",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6496,7 +6496,7 @@
         "unc_dn_de": "0.0000000000417082",
         "dn_de_nu": "0.000000836824",
         "unc_dn_de_nu": "0.000000000251047",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6511,7 +6511,7 @@
         "unc_dn_de": "0.0000000000393257",
         "dn_de_nu": "0.000000831645",
         "unc_dn_de_nu": "0.000000000249494",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6526,7 +6526,7 @@
         "unc_dn_de": "0.0000000000369818",
         "dn_de_nu": "0.000000826398",
         "unc_dn_de_nu": "0.000000000247919",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6541,7 +6541,7 @@
         "unc_dn_de": "0.00000000003468",
         "dn_de_nu": "0.000000821083",
         "unc_dn_de_nu": "0.000000000246325",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6556,7 +6556,7 @@
         "unc_dn_de": "0.000000000032422",
         "dn_de_nu": "0.0000008157",
         "unc_dn_de_nu": "0.00000000024471",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6571,7 +6571,7 @@
         "unc_dn_de": "0.0000000000302111",
         "dn_de_nu": "0.000000810248",
         "unc_dn_de_nu": "0.000000000243074",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6586,7 +6586,7 @@
         "unc_dn_de": "0.00000000002805",
         "dn_de_nu": "0.000000804729",
         "unc_dn_de_nu": "0.000000000241419",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6601,7 +6601,7 @@
         "unc_dn_de": "0.0000000000259416",
         "dn_de_nu": "0.000000799143",
         "unc_dn_de_nu": "0.000000000239743",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6616,7 +6616,7 @@
         "unc_dn_de": "0.0000000000238889",
         "dn_de_nu": "0.000000793491",
         "unc_dn_de_nu": "0.000000000238047",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6631,7 +6631,7 @@
         "unc_dn_de": "0.000000000021895",
         "dn_de_nu": "0.000000787774",
         "unc_dn_de_nu": "0.000000000236332",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6646,7 +6646,7 @@
         "unc_dn_de": "0.000000000019963",
         "dn_de_nu": "0.000000781995",
         "unc_dn_de_nu": "0.000000000234599",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6661,7 +6661,7 @@
         "unc_dn_de": "0.0000000000180964",
         "dn_de_nu": "0.000000776156",
         "unc_dn_de_nu": "0.000000000232847",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6676,7 +6676,7 @@
         "unc_dn_de": "0.0000000000162983",
         "dn_de_nu": "0.000000770262",
         "unc_dn_de_nu": "0.000000000231079",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6691,7 +6691,7 @@
         "unc_dn_de": "0.0000000000145724",
         "dn_de_nu": "0.000000764318",
         "unc_dn_de_nu": "0.000000000229295",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6706,7 +6706,7 @@
         "unc_dn_de": "0.0000000000129222",
         "dn_de_nu": "0.000000758331",
         "unc_dn_de_nu": "0.000000000227499",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6721,7 +6721,7 @@
         "unc_dn_de": "0.0000000000113513",
         "dn_de_nu": "0.00000075231",
         "unc_dn_de_nu": "0.000000000225693",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6736,7 +6736,7 @@
         "unc_dn_de": "0.00000000000986368",
         "dn_de_nu": "0.000000746266",
         "unc_dn_de_nu": "0.00000000022388",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6751,7 +6751,7 @@
         "unc_dn_de": "0.00000000000846305",
         "dn_de_nu": "0.000000740215",
         "unc_dn_de_nu": "0.000000000222065",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6766,7 +6766,7 @@
         "unc_dn_de": "0.00000000000715351",
         "dn_de_nu": "0.000000734178",
         "unc_dn_de_nu": "0.000000000220253",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6781,7 +6781,7 @@
         "unc_dn_de": "0.00000000000593911",
         "dn_de_nu": "0.00000072818",
         "unc_dn_de_nu": "0.000000000218454",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6796,7 +6796,7 @@
         "unc_dn_de": "0.00000000000482413",
         "dn_de_nu": "0.000000722257",
         "unc_dn_de_nu": "0.000000000216677",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6811,7 +6811,7 @@
         "unc_dn_de": "0.00000000000381289",
         "dn_de_nu": "0.000000716454",
         "unc_dn_de_nu": "0.000000000214936",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6826,7 +6826,7 @@
         "unc_dn_de": "0.00000000000290988",
         "dn_de_nu": "0.000000710834",
         "unc_dn_de_nu": "0.00000000021325",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6841,7 +6841,7 @@
         "unc_dn_de": "0.00000000000211964",
         "dn_de_nu": "0.000000705477",
         "unc_dn_de_nu": "0.000000000211643",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6856,7 +6856,7 @@
         "unc_dn_de": "0.00000000000144692",
         "dn_de_nu": "0.000000700491",
         "unc_dn_de_nu": "0.000000000210147",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6871,7 +6871,7 @@
         "unc_dn_de": "0.000000000000896521",
         "dn_de_nu": "0.000000696012",
         "unc_dn_de_nu": "0.000000000208804",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6886,7 +6886,7 @@
         "unc_dn_de": "0.000000000000473422",
         "dn_de_nu": "0.000000692194",
         "unc_dn_de_nu": "0.000000000207658",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6901,7 +6901,7 @@
         "unc_dn_de": "0.000000000000182707",
         "dn_de_nu": "0.000000689137",
         "unc_dn_de_nu": "0.000000000206741",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6916,7 +6916,7 @@
         "unc_dn_de": "0.0000000000000293498",
         "dn_de_nu": "0.000000686663",
         "unc_dn_de_nu": "0.000000000205999",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       },
       {
         "p_z": "27",
@@ -6931,7 +6931,7 @@
         "unc_dn_de": "0",
         "dn_de_nu": "0.00000068551",
         "unc_dn_de_nu": "0.000000000205653",
-        "extraction_date": "2026-12-10"
+        "extraction_date": "2026-12-12"
       }
     ]
   }

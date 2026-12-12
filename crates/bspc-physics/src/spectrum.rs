@@ -126,7 +126,7 @@ pub fn compute_beta_branch(
         } else {
             1.0
         };
-        phase_space * fl * scr * exch * rad * shape * rec
+        (phase_space * fl * scr * exch * rad * shape * rec).max(0.0)
     };
 
     // High-order composite Gauss-Legendre quadrature in W (16 panels * 16 pts = 256 nodes)
