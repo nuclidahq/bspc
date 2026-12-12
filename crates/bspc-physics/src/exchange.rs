@@ -241,6 +241,32 @@ fn log_energy_nodes(w0: f64, n_nodes: usize) -> Vec<f64> {
         .collect()
 }
 
+/// Potential difference $V(r) - V'(r)$ (parent minus daughter) on the continuum grid.
+fn potential_difference_on(
+    cont: &ContinuumWavefunction,
+    parent_pot: &dyn RadialPotential,
+    daughter_pot: &dyn RadialPotential,
+) -> Vec<f64> {
+    cont.r_grid
+        .iter()
+        .map(|&r| parent_pot.potential_electron(r) - daughter_pot.potential_electron(r))
+        .collect()
+}
+
+/// How the continuum-parent overlap $\langle E'|n\rangle$ is evaluated.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OverlapMethod {
+    /// Dirac Green's identity (Harston & Pyper 1992; Mougeot & Bisch 2014). Because
+    /// $H' \psi'_E = W \psi'_E$ and $H \psi_n = W_n \psi_n$, with $H - H' = V - V'$:
+    /// $$\langle E'|n\rangle = -\frac{1}{W - W_n}\int (V(r) - V'(r))(P'_E P_n + Q'_E Q_n)\,dr.$$
+    /// The small overlap is computed directly, not as a difference of two large integrals.
+    GreensIdentity,
+    /// Direct quadrature with the numerical daughter-bound components projected out.
+    /// Kept as an independent cross-check of the Green's identity in the tests.
+    #[cfg_attr(not(test), allow(dead_code))]
+    DirectProjected,
+}
+
 struct BoundChannel {
     /// Occupied parent orbitals $|n\kappa\rangle$ and their fractional occupancy.
     parents: Vec<(SplinedOrbital, f64)>,
@@ -299,25 +325,37 @@ impl BoundChannel {
         }
     }
 
+    /// Outer radius of the overlap integrals and the taper used when the phase cap cuts the range.
+    fn integration_range(&self, p_mom: f64) -> (f64, Option<(f64, f64)>) {
+        let r_phase = MAX_OVERLAP_PHASE / p_mom;
+        if self.r_extent > r_phase {
+            (r_phase, Some(((1.0 - TAPER_FRACTION) * r_phase, r_phase)))
+        } else {
+            (self.r_extent, None)
+        }
+    }
+
     /// Solve the daughter continuum $(W, \kappa)$ far enough for this channel and return
     /// $T_\kappa(W)$ with the continuum wavefunction.
     fn amplitude_at(
         &self,
+        parent_pot: &dyn RadialPotential,
         daughter_pot: &dyn RadialPotential,
         w: f64,
         p_mom: f64,
         kappa: i32,
     ) -> (f64, ContinuumWavefunction) {
-        let r_phase = MAX_OVERLAP_PHASE / p_mom;
-        let (r_int, taper) = if self.r_extent > r_phase {
-            (r_phase, Some(((1.0 - TAPER_FRACTION) * r_phase, r_phase)))
-        } else {
-            (self.r_extent, None)
-        };
+        let (r_int, taper) = self.integration_range(p_mom);
         let wf =
             solve_continuum_dirac_to_radius(daughter_pot, w, kappa, DecayMode::BetaMinus, r_int)
                 .expect("valid continuum w > 1");
-        let t = self.eval_t(&wf, kappa < 0, taper);
+        let t = self.eval_t(
+            &wf,
+            kappa < 0,
+            taper,
+            OverlapMethod::GreensIdentity,
+            &potential_difference_on(&wf, parent_pot, daughter_pot),
+        );
         (t, wf)
     }
 
@@ -325,32 +363,52 @@ impl BoundChannel {
     /// $$T = -\sum_n \frac{\langle E'|n\rangle\, g'_n(R)}{\langle n'|n\rangle\, g'_E(R)}$$
     /// with $g = P$ for $\kappa = -1$ and $g = Q$ for $\kappa = +1$. The bound amplitude at the
     /// nucleus is the daughter orbital's, because the $\beta$ electron is created in the daughter
-    /// atom. Numerical daughter-bound components of the continuum, which are exactly zero for exact
-    /// eigenstates, are projected out to cancel correlated quadrature error.
-    fn eval_t(&self, cont: &ContinuumWavefunction, use_p: bool, taper: Option<(f64, f64)>) -> f64 {
+    /// atom. The overlaps $\langle E'|n\rangle$ are evaluated by `method` (see [`OverlapMethod`]);
+    /// `dv` is $V - V'$ on the continuum grid and is used only by the Green's identity.
+    fn eval_t(
+        &self,
+        cont: &ContinuumWavefunction,
+        use_p: bool,
+        taper: Option<(f64, f64)>,
+        method: OverlapMethod,
+        dv: &[f64],
+    ) -> f64 {
         if self.parents.is_empty() {
             return 0.0;
         }
         let (r_c, p_c, q_c) = (&cont.r_grid, &cont.p_grid, &cont.q_grid);
-        let ov_d: Vec<f64> = self
-            .daughters
-            .iter()
-            .map(|o| o.overlap_with(r_c, p_c, q_c, taper))
-            .collect();
-        let ov_p: Vec<f64> = self
-            .parents
-            .iter()
-            .enumerate()
-            .map(|(k, (o, _))| {
-                let raw = o.overlap_with(r_c, p_c, q_c, taper);
-                let spurious: f64 = ov_d
+        let ov_p: Vec<f64> = match method {
+            OverlapMethod::GreensIdentity => {
+                let dvp: Vec<f64> = dv.iter().zip(p_c).map(|(d, p)| d * p).collect();
+                let dvq: Vec<f64> = dv.iter().zip(q_c).map(|(d, q)| d * q).collect();
+                self.parents
+                    .iter()
+                    .map(|(o, _)| {
+                        -o.overlap_with(r_c, &dvp, &dvq, taper) / (cont.energy_w - o.wf.energy_w)
+                    })
+                    .collect()
+            }
+            OverlapMethod::DirectProjected => {
+                let ov_d: Vec<f64> = self
+                    .daughters
+                    .iter()
+                    .map(|o| o.overlap_with(r_c, p_c, q_c, taper))
+                    .collect();
+                self.parents
                     .iter()
                     .enumerate()
-                    .map(|(m, &od)| od * self.s_mat[m][k])
-                    .sum();
-                raw - spurious
-            })
-            .collect();
+                    .map(|(k, (o, _))| {
+                        let raw = o.overlap_with(r_c, p_c, q_c, taper);
+                        let spurious: f64 = ov_d
+                            .iter()
+                            .enumerate()
+                            .map(|(m, &od)| od * self.s_mat[m][k])
+                            .sum();
+                        raw - spurious
+                    })
+                    .collect()
+            }
+        };
 
         let wf_c_nuc = if use_p {
             cont.p_at_r_nuc
@@ -419,8 +477,8 @@ impl DiracExchangeModel {
         for &s in &s_nodes {
             let w = 1.0 + s.exp();
             let p_mom = (w * w - 1.0).sqrt();
-            let (ts, wf_s) = s_chan.amplitude_at(daughter_pot, w, p_mom, -1);
-            let (tp, wf_p) = p_chan.amplitude_at(daughter_pot, w, p_mom, 1);
+            let (ts, wf_s) = s_chan.amplitude_at(parent_pot, daughter_pot, w, p_mom, -1);
+            let (tp, wf_p) = p_chan.amplitude_at(parent_pot, daughter_pot, w, p_mom, 1);
 
             let ps_sq = wf_s.p_at_r_nuc * wf_s.p_at_r_nuc;
             let qp_sq = wf_p.q_at_r_nuc * wf_p.q_at_r_nuc;
@@ -613,6 +671,38 @@ mod tests {
             prev = f;
             let diff = (ex_24.evaluate(w) - f).abs();
             assert!(diff < 2.0e-4, "24-node table off by {diff} at {e_kev} keV");
+        }
+    }
+
+    #[test]
+    fn greens_identity_matches_projected_direct_overlap() {
+        // Two independent overlap evaluations must give the same exchange amplitude
+        for (z, a_r, e0) in [(28u8, 5.0, 66.945), (82, 7.1, 63.5)] {
+            let zp = AtomicNumber::new(z).expect("zp");
+            let zd = AtomicNumber::new(z + 1).expect("zd");
+            let p_pot =
+                MoliereScreenedPotential::new(UniformSphereNucleus::new(zp, a_r).expect("p"));
+            let d_pot =
+                MoliereScreenedPotential::new(UniformSphereNucleus::new(zd, a_r).expect("d"));
+            for (kappa, scheme) in [
+                (-1, ExchangeScheme::MougeotOrthogonal),
+                (1, ExchangeScheme::LowdinNonOrthogonal),
+            ] {
+                let chan = BoundChannel::build(&p_pot, &d_pot, zp, kappa, scheme);
+                for e_kev in [0.3, 2.0, 10.0, e0, 1500.0] {
+                    let w = kev_to_total_w(e_kev);
+                    let p_mom = (w * w - 1.0).sqrt();
+                    let (t_green, wf) = chan.amplitude_at(&p_pot, &d_pot, w, p_mom, kappa);
+                    let dv = potential_difference_on(&wf, &p_pot, &d_pot);
+                    let taper = chan.integration_range(p_mom).1;
+                    let t_direct =
+                        chan.eval_t(&wf, kappa < 0, taper, OverlapMethod::DirectProjected, &dv);
+                    assert!(
+                        (t_green - t_direct).abs() < 2.0e-4 * t_green.abs() + 1.0e-7,
+                        "Z={z} kappa={kappa} E={e_kev} keV: {t_green} vs {t_direct}"
+                    );
+                }
+            }
         }
     }
 
