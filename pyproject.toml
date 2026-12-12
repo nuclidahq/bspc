@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Production-grade ENSDF beta-decay and electron-capture spectrum library in Rust with Python bindings"
 readme = "README.md"
 license = { text = "MIT" }
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.14"
 dependencies = [
     "numpy>=1.26",
 ]
@@ -22,6 +22,9 @@ dev = [
     "ruff>=0.7",
     "mypy>=1.11",
     "httpx>=0.27",
+]
+examples = [
+    "matplotlib>=3.8",
 ]
 
 [tool.maturin]
