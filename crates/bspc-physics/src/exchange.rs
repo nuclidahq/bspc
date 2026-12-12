@@ -79,6 +79,36 @@ pub(crate) fn radial_overlap(
     integrate_trapezoid(&r_sub, &integrand).expect("overlap grid has >= 2 points")
 }
 
+/// Compute exact continuum-bound Dirac overlap $\langle \psi_c | \psi_b \rangle$ using the
+/// Dirac Green's / Wronskian identity (Harston & Pyper 1992; Mougeot & Bisch 2014):
+/// $$\langle \psi_c | \psi_b \rangle = -\frac{1}{W_c - W_b} \int_0^\infty (V_p(r) - V_d(r))(P_b P_c + Q_b Q_c)\,dr$$
+///
+/// Integrated on the fine continuum radial grid `wf_c.r_grid` (~25 steps/radian) to eliminate
+/// aliasing of the oscillating continuum wavefunction and preserve exact orthogonality when $V_p = V_d$.
+fn continuum_bound_overlap(
+    parent_pot: &dyn RadialPotential,
+    daughter_pot: &dyn RadialPotential,
+    orb: &BoundWavefunction,
+    wf_c: &bspc_atomic::ContinuumWavefunction,
+) -> f64 {
+    let r_lim =
+        (*orb.r_grid.last().expect("non-empty")).min(*wf_c.r_grid.last().expect("non-empty"));
+    let mut r_sub = Vec::with_capacity(wf_c.r_grid.len());
+    let mut integrand = Vec::with_capacity(wf_c.r_grid.len());
+    for i in 0..wf_c.r_grid.len() {
+        let r = wf_c.r_grid[i];
+        if r > r_lim {
+            break;
+        }
+        let (pb, qb) = interp_pq(&orb.r_grid, &orb.p_grid, &orb.q_grid, r);
+        let dv = parent_pot.potential_electron(r) - daughter_pot.potential_electron(r);
+        r_sub.push(r);
+        integrand.push(dv * (pb * wf_c.p_grid[i] + qb * wf_c.q_grid[i]));
+    }
+    let integral = integrate_trapezoid(&r_sub, &integrand).expect("overlap grid has >= 2 points");
+    -integral / (wf_c.energy_w - orb.energy_w)
+}
+
 /// Invert a small diagonally-dominant square matrix $S$ ($N \times N$, $N \ge 1$) via Gauss-Jordan.
 fn invert_overlap_matrix(mat: &[Vec<f64>]) -> Vec<Vec<f64>> {
     let n = mat.len();
@@ -109,7 +139,8 @@ fn invert_overlap_matrix(mat: &[Vec<f64>]) -> Vec<Vec<f64>> {
 }
 
 struct BoundChannel {
-    orbitals: Vec<(BoundWavefunction, f64)>,
+    /// Occupied subshells: `(parent_wf, daughter_p_at_r_nuc, daughter_q_at_r_nuc, occ_frac)`.
+    orbitals: Vec<(BoundWavefunction, f64, f64, f64)>,
     s_inv: Option<Vec<Vec<f64>>>,
 }
 
@@ -123,22 +154,20 @@ impl BoundChannel {
     ) -> Self {
         let cfg = electronic_configuration(z_parent);
         let mut orbitals = Vec::new();
+        let mut daughter_orbs = Vec::new();
         for sub in cfg {
             if sub.kappa == kappa {
-                let wf = solve_bound_dirac(parent_pot, sub.n, kappa).expect("valid bound orbital");
+                let p_wf =
+                    solve_bound_dirac(parent_pot, sub.n, kappa).expect("valid bound orbital");
+                let d_wf =
+                    solve_bound_dirac(daughter_pot, sub.n, kappa).expect("valid daughter orbital");
                 let occ_frac = f64::from(sub.electrons) / 2.0;
-                orbitals.push((wf, occ_frac));
+                orbitals.push((p_wf, d_wf.p_at_r_nuc, d_wf.q_at_r_nuc, occ_frac));
+                daughter_orbs.push(d_wf);
             }
         }
 
         let s_inv = if scheme == ExchangeScheme::LowdinNonOrthogonal && !orbitals.is_empty() {
-            let mut daughter_orbs = Vec::with_capacity(orbitals.len());
-            for (p_orb, _) in &orbitals {
-                daughter_orbs.push(
-                    solve_bound_dirac(daughter_pot, p_orb.n, kappa)
-                        .expect("valid daughter orbital"),
-                );
-            }
             let n = orbitals.len();
             let mut s_mat = vec![vec![0.0; n]; n];
             for i in 0..n {
@@ -162,18 +191,32 @@ impl BoundChannel {
     }
 
     /// Evaluate the exchange amplitude $T_\kappa(W)$ for either $\kappa = -1$ (use $P$) or $\kappa = +1$ (use $Q$).
-    fn eval_t(&self, r_c: &[f64], p_c: &[f64], q_c: &[f64], wf_c_nuc: f64, use_p: bool) -> f64 {
+    ///
+    /// Uses the daughter bound-state amplitude $\psi'_{n\kappa}(R)$ at the nuclear radius
+    /// per Harston & Pyper (1992) / Mougeot & Bisch (2014) Eq. (8).
+    fn eval_t(
+        &self,
+        parent_pot: &dyn RadialPotential,
+        daughter_pot: &dyn RadialPotential,
+        wf_c: &bspc_atomic::ContinuumWavefunction,
+        use_p: bool,
+    ) -> f64 {
         if self.orbitals.is_empty() {
             return 0.0;
         }
+        let wf_c_nuc = if use_p {
+            wf_c.p_at_r_nuc
+        } else {
+            wf_c.q_at_r_nuc
+        };
         let raw_overlaps: Vec<f64> = self
             .orbitals
             .iter()
-            .map(|(orb, _)| radial_overlap(&orb.r_grid, &orb.p_grid, &orb.q_grid, r_c, p_c, q_c))
+            .map(|(orb, _, _, _)| continuum_bound_overlap(parent_pot, daughter_pot, orb, wf_c))
             .collect();
 
         let mut t_sum = 0.0;
-        for (i, (orb, occ_frac)) in self.orbitals.iter().enumerate() {
+        for (i, &(_, d_p_nuc, d_q_nuc, occ_frac)) in self.orbitals.iter().enumerate() {
             let eff_overlap = self.s_inv.as_ref().map_or_else(
                 || raw_overlaps[i],
                 |s_inv| {
@@ -184,11 +227,7 @@ impl BoundChannel {
                     acc
                 },
             );
-            let wf_b_nuc = if use_p {
-                orb.p_at_r_nuc
-            } else {
-                orb.q_at_r_nuc
-            };
+            let wf_b_nuc = if use_p { d_p_nuc } else { d_q_nuc };
             t_sum += -occ_frac * (eff_overlap / wf_c_nuc) * wf_b_nuc;
         }
         t_sum
@@ -242,20 +281,8 @@ impl DiracExchangeModel {
             let wf_p = solve_continuum_dirac(daughter_pot, w, 1, DecayMode::BetaMinus)
                 .expect("valid continuum w > 1");
 
-            let ts = s_chan.eval_t(
-                &wf_s.r_grid,
-                &wf_s.p_grid,
-                &wf_s.q_grid,
-                wf_s.p_at_r_nuc,
-                true,
-            );
-            let tp = p_chan.eval_t(
-                &wf_p.r_grid,
-                &wf_p.p_grid,
-                &wf_p.q_grid,
-                wf_p.q_at_r_nuc,
-                false,
-            );
+            let ts = s_chan.eval_t(parent_pot, daughter_pot, &wf_s, true);
+            let tp = p_chan.eval_t(parent_pot, daughter_pot, &wf_p, false);
 
             let ps_sq = wf_s.p_at_r_nuc * wf_s.p_at_r_nuc;
             let qp_sq = wf_p.q_at_r_nuc * wf_p.q_at_r_nuc;
@@ -267,7 +294,8 @@ impl DiracExchangeModel {
             eta_vals.push(eta);
         }
 
-        let eta_spline = CubicSpline::new(u_nodes, eta_vals).expect("u_nodes strictly increasing");
+        let eta_spline =
+            CubicSpline::new_pchip(u_nodes, eta_vals).expect("u_nodes strictly increasing");
         Ok(Self {
             scheme,
             u_min,
@@ -358,7 +386,21 @@ mod tests {
         let f_low_m = ex_m.evaluate(w_low);
         let f_high_m = ex_m.evaluate(w_high);
         assert!(f_low_m > 1.05 && f_low_m < 1.5, "f_low_m={f_low_m}");
-        assert!(f_high_m < f_low_m && f_high_m > 0.99, "f_high_m={f_high_m}");
+        assert!(f_high_m < f_low_m && f_high_m > 1.0, "f_high_m={f_high_m}");
+
+        // Analytical non-relativistic hydrogenic 1s check at 50 keV for Z=28:
+        // T_1s(E) = (8/Z) * exp(-2*atan(x)/x) / (1 + x^2)^2, x = sqrt(E / B_1s)
+        let b1s_kev = 0.5
+            * (28.0 * bspc_types::constants::FINE_STRUCTURE_ALPHA).powi(2)
+            * bspc_types::constants::ELECTRON_MASS_KEV;
+        let x50 = (50.0 / b1s_kev).sqrt();
+        let t1s_analytic =
+            (8.0 / 28.0) * (-2.0 * x50.atan() / x50).exp() / (1.0 + x50 * x50).powi(2);
+        let f50_analytic = 1.0 + 2.0 * t1s_analytic + t1s_analytic * t1s_analytic;
+        assert!(
+            (f_high_m - f50_analytic).abs() / f50_analytic < 0.005,
+            "63Ni 50 keV: numeric={f_high_m:.6} vs analytic={f50_analytic:.6}"
+        );
 
         let f_low_l = ex_l.evaluate(w_low);
         assert!(f_low_l > 1.05 && f_low_l < 1.5, "f_low_l={f_low_l}");
@@ -402,5 +444,53 @@ mod tests {
         assert!((p0 - 10.0).abs() < 1e-15 && (q0 - 30.0).abs() < 1e-15);
         let (p1, q1) = interp_pq(&[1.0, 2.0], &[10.0, 20.0], &[30.0, 40.0], 3.0);
         assert!((p1 - 20.0).abs() < 1e-15 && (q1 - 40.0).abs() < 1e-15);
+    }
+
+    #[test]
+    fn greens_identity_orthogonality_and_p32_monotonicity() {
+        // Exact orthogonality: identical parent and daughter potentials yield eta_T == 0
+        let zp = AtomicNumber::new(28).expect("Ni");
+        let pot = MoliereScreenedPotential::new(UniformSphereNucleus::new(zp, 5.0).expect("ni"));
+        let ex_zero = DiracExchangeModel::build(
+            &pot,
+            &pot,
+            zp,
+            DecayMode::BetaMinus,
+            kev_to_total_w(66.945),
+            8,
+            ExchangeScheme::MougeotOrthogonal,
+        )
+        .expect("identical potentials");
+        assert!((ex_zero.evaluate(kev_to_total_w(2.0)) - 1.0).abs() < 1e-14);
+        assert!((ex_zero.evaluate(kev_to_total_w(50.0)) - 1.0).abs() < 1e-14);
+
+        // 32P (E0 = 1710 keV): PCHIP interpolation must remain strictly monotonic >= 1.0
+        // with zero cubic-spline ringing between 1 keV and 500 keV
+        let zp_p = AtomicNumber::new(15).expect("P");
+        let zd_p = AtomicNumber::new(16).expect("S");
+        let ex_p = DiracExchangeModel::build(
+            &MoliereScreenedPotential::new(UniformSphereNucleus::new(zp_p, 4.1).expect("p")),
+            &MoliereScreenedPotential::new(UniformSphereNucleus::new(zd_p, 4.1).expect("d")),
+            zp_p,
+            DecayMode::BetaMinus,
+            kev_to_total_w(1710.0),
+            16,
+            ExchangeScheme::MougeotOrthogonal,
+        )
+        .expect("p32");
+        let mut prev_p = ex_p.evaluate(kev_to_total_w(1.0));
+        assert!(prev_p > 1.02, "32P at 1 keV should be enhanced: {prev_p}");
+        for &e_kev in &[5.0, 10.0, 20.0, 35.0, 50.0, 100.0, 200.0, 500.0] {
+            let val = ex_p.evaluate(kev_to_total_w(e_kev));
+            assert!(
+                val >= 1.0,
+                "32P exchange dipped below 1.0 at {e_kev} keV: {val}"
+            );
+            assert!(
+                val <= prev_p + 1e-12,
+                "32P exchange oscillated at {e_kev} keV: {val} > {prev_p}"
+            );
+            prev_p = val;
+        }
     }
 }

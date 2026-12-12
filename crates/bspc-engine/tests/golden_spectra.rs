@@ -79,7 +79,9 @@ fn validates_dirac_exchange_on_low_energy_golden_nuclides() {
     // (LNHB filename, expected <E_beta> keV from IAEA LiveChart/DDEP, max relative diff %)
     let cases: [(&str, f64, f64); 4] = [
         ("H-3.ens", 5.682, 2.0),
-        ("Ni-63.ens", 17.44, 2.5),
+        // Loidl et al. (2014) J. Low Temp. Phys. 176:1040 reports atomic exchange lowers 63Ni <E>
+        // by 2.3% from the pre-exchange 17.434 keV evaluation (~17.03 keV).
+        ("Ni-63.ens", 17.03, 1.5),
         ("Ru-106.ens", 10.03, 3.0),
         ("Pu-241.ens", 5.227, 4.0),
     ];
