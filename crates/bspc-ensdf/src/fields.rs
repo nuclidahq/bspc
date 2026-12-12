@@ -3,6 +3,7 @@
 use bspc_types::{Nuclide, Parity, Qualifier, SpinParity, Uncertain};
 
 use crate::error::EnsdfError;
+use crate::model::BranchContinuation;
 
 /// Seconds per Julian year (365.2422 days, standard nuclear data convention).
 const SECONDS_PER_YEAR: f64 = 31_556_926.0;
@@ -38,24 +39,40 @@ fn last_digit_unit(val_str: &str) -> f64 {
     10.0_f64.powi(exp - frac_digits)
 }
 
-/// Parse an ENSDF value + uncertainty column pair into `Option<Uncertain>`.
-///
-/// Handles standard ENSDF last-digit uncertainties (e.g. `"545.9"` + `"14"` $\implies 545.9 \pm 1.4$)
-/// as well as qualitative flags (`LT`, `LE`, `GT`, `GE`, `AP`, `CA`, `SY`).
-pub fn parse_uncertain(val_str: &str, unc_str: &str) -> Result<Option<Uncertain>, EnsdfError> {
+/// Split an optional ENSDF floating-band suffix (e.g. `"+X"`, `"+Y"`) without breaking `1.2E+3`.
+fn split_energy_offset(v_trim: &str) -> (&str, Option<String>) {
+    for (idx, ch) in v_trim.char_indices() {
+        if ch == '+' && idx > 0 {
+            let after = v_trim[idx + 1..].trim();
+            if after
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_ascii_alphabetic())
+            {
+                return (v_trim[..idx].trim(), Some(format!("+{after}")));
+            }
+        }
+    }
+    (v_trim, None)
+}
+
+/// Parse an ENSDF value + uncertainty column pair along with any floating-band suffix (`+X`, `+Y`).
+pub fn parse_uncertain_with_offset(
+    val_str: &str,
+    unc_str: &str,
+) -> Result<(Option<Uncertain>, Option<String>), EnsdfError> {
     let v_trim = val_str.trim();
     if v_trim.is_empty() {
-        return Ok(None);
+        return Ok((None, None));
     }
-    // Strip trailing ENSDF level-shift markers like "+X" if present
-    let numeric_part = v_trim.split('+').next().unwrap_or(v_trim).trim();
+    let (numeric_part, offset) = split_energy_offset(v_trim);
     let value: f64 = numeric_part
         .parse()
         .map_err(|_| EnsdfError::InvalidNumber(v_trim.to_string()))?;
 
     let u_trim = unc_str.trim();
     if u_trim.is_empty() {
-        return Ok(Some(Uncertain::exact(value)));
+        return Ok((Some(Uncertain::exact(value)), offset));
     }
 
     let qualifier = match u_trim.to_ascii_uppercase().as_str() {
@@ -69,15 +86,54 @@ pub fn parse_uncertain(val_str: &str, unc_str: &str) -> Result<Option<Uncertain>
         _ => None,
     };
     if let Some(q) = qualifier {
-        return Ok(Some(Uncertain::qualified(value, q)));
+        return Ok((Some(Uncertain::qualified(value, q)), offset));
     }
 
     let unit = last_digit_unit(numeric_part);
     if let Ok(digits) = u_trim.parse::<u32>() {
-        return Ok(Some(Uncertain::symmetric(value, f64::from(digits) * unit)));
+        return Ok((
+            Some(Uncertain::symmetric(value, f64::from(digits) * unit)),
+            offset,
+        ));
     }
 
     Err(EnsdfError::InvalidNumber(format!("{v_trim} ({u_trim})")))
+}
+
+/// Parse an ENSDF value + uncertainty column pair into `Option<Uncertain>`.
+///
+/// Handles standard ENSDF last-digit uncertainties (e.g. `"545.9"` + `"14"` $\implies 545.9 \pm 1.4$)
+/// as well as qualitative flags (`LT`, `LE`, `GT`, `GE`, `AP`, `CA`, `SY`).
+pub fn parse_uncertain(val_str: &str, unc_str: &str) -> Result<Option<Uncertain>, EnsdfError> {
+    Ok(parse_uncertain_with_offset(val_str, unc_str)?.0)
+}
+
+/// Parse `$`-delimited key-value entries from an ENSDF continuation record (`2B`, `S B`, `2E`, `S E`)
+/// into a [`BranchContinuation`] struct.
+pub fn parse_continuation_fields(text: &str, target: &mut BranchContinuation) {
+    for raw_entry in text.split('$') {
+        let entry = raw_entry.trim();
+        let Some((key_raw, rhs_raw)) = entry.split_once('=') else {
+            continue;
+        };
+        let key = key_raw.trim().to_ascii_uppercase();
+        let mut parts = rhs_raw.split_whitespace();
+        let Some(val_tok) = parts.next() else {
+            continue;
+        };
+        let unc_tok = parts.next().unwrap_or("");
+        let Ok(Some(parsed)) = parse_uncertain(val_tok, unc_tok) else {
+            continue;
+        };
+        match key.as_str() {
+            "EAV" => target.eav_kev = Some(parsed),
+            "CK" => target.ck = Some(parsed),
+            "CL" => target.cl = Some(parsed),
+            "CM" => target.cm = Some(parsed),
+            "CM+" | "CN+" => target.cnp = Some(parsed),
+            _ => {}
+        }
+    }
 }
 
 /// Parse an ENSDF half-life field (`"28.80 Y"`, `"5.2711 Y"`, `"12.7004 H"`, `"STABLE"`)
@@ -283,5 +339,30 @@ mod tests {
 
         // Malformed / missing parity / bad denominator / overflow are skipped cleanly
         assert_eq!(parse_spin_parity("2,3/4+,x/2+,x+,40000+, "), Vec::new());
+    }
+
+    #[test]
+    fn offset_and_continuation_field_parsing() {
+        let (u, off) = parse_uncertain_with_offset("123.4+X", "5").expect("ok");
+        assert!((u.expect("val").value - 123.4).abs() < 1e-12);
+        assert_eq!(off.as_deref(), Some("+X"));
+
+        // Scientific E+3 must NOT be split as an offset
+        let (sci, sci_off) = parse_uncertain_with_offset("1.2E+3", "").expect("ok");
+        assert!((sci.expect("val").value - 1200.0).abs() < 1e-12);
+        assert_eq!(sci_off, None);
+
+        let mut cont = BranchContinuation::default();
+        assert!(cont.is_empty());
+        parse_continuation_fields(
+            "NOEQUALS$EAV=$CK=bad$EAV=195.8 6$CK=0.812 5$CL=0.142 3$CM=0.036 2$CM+=0.010 1$OTHER=5",
+            &mut cont,
+        );
+        assert!(!cont.is_empty());
+        assert!((cont.eav_kev.expect("eav").value - 195.8).abs() < 1e-12);
+        assert!((cont.ck.expect("ck").value - 0.812).abs() < 1e-12);
+        assert!((cont.cl.expect("cl").value - 0.142).abs() < 1e-12);
+        assert!((cont.cm.expect("cm").value - 0.036).abs() < 1e-12);
+        assert!((cont.cnp.expect("cnp").value - 0.010).abs() < 1e-12);
     }
 }

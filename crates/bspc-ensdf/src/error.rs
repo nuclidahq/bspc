@@ -24,4 +24,8 @@ pub enum EnsdfError {
     /// Reference CSV table is malformed.
     #[error("invalid reference CSV row: {0}")]
     InvalidCsv(String),
+
+    /// I/O error while reading or writing an ENSDF stream.
+    #[error("ENSDF stream I/O error: {0}")]
+    Io(String),
 }
