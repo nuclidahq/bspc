@@ -21,8 +21,8 @@ use bspc_physics::{
     EcBranchResult, EcTransitionInput, ExchangeModel, ExchangeScheme, InternalBremsstrahlungResult,
     NoExchange, NoRadiative, NoScreening, RadiativeModel, RoseScreeningModel, ScreeningModel,
     ShapeFactorModel, SirlinHigherOrderRadiativeModel, SirlinRadiativeModel,
-    TabulatedDiracFermiModel, TabulatedDiracShapeModel, atomic_binding_mismatch_kev,
-    compute_beta_branch, compute_ec_branch, compute_ec_relaxation, compute_internal_bremsstrahlung,
+    TabulatedDiracFermiModel, TabulatedDiracShapeModel, compute_beta_branch, compute_ec_branch,
+    compute_ec_relaxation, compute_internal_bremsstrahlung,
 };
 use bspc_types::constants::kev_to_total_w;
 use bspc_types::{AtomicNumber, DecayMode, EnergyGrid, Nuclide, TransitionClass};
@@ -239,13 +239,13 @@ impl SpectrumEngine {
             if self.config.use_woods_saxon_fallback
                 && transition_class == TransitionClass::NonUniqueForbidden(1)
             {
-                return Some(woods_saxon_first_non_unique_entry(
+                return woods_saxon_first_non_unique_entry(
                     parent,
                     daughter,
                     daughter_level_kev,
                     w0,
                     r_nuc_fm,
-                ));
+                );
             }
         }
         None
@@ -450,13 +450,7 @@ impl SpectrumEngine {
             let Some(ep) = b.endpoint_kev else {
                 continue;
             };
-            let endpoint_kev = if self.config.apply_binding_mismatch {
-                let db =
-                    atomic_binding_mismatch_kev(dataset.parent.nuclide.z(), dataset.daughter.z());
-                (ep.value - db).max(0.1)
-            } else {
-                ep.value
-            };
+            let endpoint_kev = ep.value;
             let input = BetaTransitionInput {
                 z_daughter: dataset.daughter.z(),
                 mass_number: dataset.daughter.a(),
@@ -754,66 +748,49 @@ mod tests {
     }
 
     #[test]
-    fn woods_saxon_fallback_and_binding_mismatch_wiring() {
-        let mut ds = parse_first_decay(CO60_ENSDF).expect("parse co60");
-        ds.branches[0].transition_class = TransitionClass::NonUniqueForbidden(1);
-        let grid = EnergyGrid::linear_kev(0.0, 400.0, 81).expect("grid");
-
+    fn woods_saxon_fallback_wiring() {
+        let nuc = |z: u8, a: u16| {
+            Nuclide::new(
+                AtomicNumber::new(z).expect("z"),
+                bspc_types::MassNumber::new(a).expect("a"),
+            )
+            .expect("nuclide")
+        };
+        let nu1 = TransitionClass::NonUniqueForbidden(1);
         let mut cfg = PhysicsConfig::analytical();
         cfg.use_woods_saxon_fallback = true;
-        cfg.apply_binding_mismatch = true;
         let engine = SpectrumEngine::new(cfg);
-        let res = engine
-            .compute_dataset(&ds, &grid)
-            .expect("compute with ws+db");
 
-        // Endpoint is lowered by atomic_binding_mismatch_kev(Co=27 -> Ni=28) > 0
-        let db = atomic_binding_mismatch_kev(ds.parent.nuclide.z(), ds.daughter.z());
-        assert!(db > 2.0 && db < 5.0, "dB={db}");
-        let orig_ep = ds.branches[0].endpoint_kev.expect("ep").value;
-        assert!((res.branches[0].endpoint_kev - (orig_ep - db)).abs() < 1e-12);
-        assert!(
-            res.branches[0]
-                .spectrum
-                .provenance
-                .shape_factor_source
-                .contains("Woods-Saxon")
-        );
+        // Registry hit (210Bi) wins over the fallback
+        let bi = engine
+            .lookup_custom_shape(nuc(83, 210), nuc(84, 210), nu1, 0.0, 3.2, 7.2)
+            .expect("210Bi registry entry");
+        assert!(!bi.reference.contains("Woods-Saxon"));
 
-        // Cover lookup_custom_shape provider hit (210Bi) and fallback-disabled miss
-        let bi210 = Nuclide::new(
-            AtomicNumber::new(83).expect("Bi"),
-            bspc_types::MassNumber::new(210).expect("210"),
-        )
-        .expect("bi210");
-        let po210 = Nuclide::new(
-            AtomicNumber::new(84).expect("Po"),
-            bspc_types::MassNumber::new(210).expect("210"),
-        )
-        .expect("po210");
+        // Unmeasured 141Ce -> 141Pr (1f7/2 -> 1d5/2) uses the single-particle estimate
+        let ce = engine
+            .lookup_custom_shape(nuc(58, 141), nuc(59, 141), nu1, 145.4, 1.9, 6.2)
+            .expect("141Ce estimate");
+        assert!(ce.reference.contains("Woods-Saxon"));
+
+        // 60Co -> 60Ni orbitals (0f5/2 -> 0f7/2) cannot form a 1NU pair: no estimate
+        let mut ds = parse_first_decay(CO60_ENSDF).expect("parse co60");
+        ds.branches[0].transition_class = nu1;
         assert!(
             engine
-                .lookup_custom_shape(
-                    bi210,
-                    po210,
-                    TransitionClass::NonUniqueForbidden(1),
-                    0.0,
-                    3.2,
-                    7.2
-                )
-                .is_some()
+                .lookup_custom_shape(ds.parent.nuclide, ds.daughter, nu1, 0.0, 2.0, 4.8)
+                .is_none()
         );
+        let grid = EnergyGrid::linear_kev(0.0, 400.0, 81).expect("grid");
+        let res = engine.compute_dataset(&ds, &grid).expect("compute");
+        let orig_ep = ds.branches[0].endpoint_kev.expect("ep").value;
+        assert!((res.branches[0].endpoint_kev - orig_ep).abs() < 1e-12);
+
+        // Fallback disabled: no estimate
         let no_ws = SpectrumEngine::new(PhysicsConfig::analytical());
         assert!(
             no_ws
-                .lookup_custom_shape(
-                    ds.parent.nuclide,
-                    ds.daughter,
-                    TransitionClass::NonUniqueForbidden(1),
-                    0.0,
-                    2.0,
-                    4.8
-                )
+                .lookup_custom_shape(nuc(58, 141), nuc(59, 141), nu1, 145.4, 1.9, 6.2)
                 .is_none()
         );
     }

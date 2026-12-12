@@ -260,22 +260,112 @@ impl NuclearMatrixElementProvider for ExperimentalShapeRegistry {
     }
 }
 
+/// Spherical shell-model orbitals $(n_r, \ell, 2j)$ in filling order up to $N, Z = 82$
+/// (Mayer & Jensen), each holding $2j + 1$ nucleons.
+const SHELL_ORDER_TO_82: [(u8, u8, u8); 16] = [
+    (0, 0, 1),
+    (0, 1, 3),
+    (0, 1, 1),
+    (0, 2, 5),
+    (1, 0, 1),
+    (0, 2, 3),
+    (0, 3, 7),
+    (1, 1, 3),
+    (0, 3, 5),
+    (1, 1, 1),
+    (0, 4, 9),
+    (0, 4, 7),
+    (1, 2, 5),
+    (1, 2, 3),
+    (2, 0, 1),
+    (0, 5, 11),
+];
+
+/// Proton orbitals above $Z = 82$.
+const PROTON_ORDER_ABOVE_82: [(u8, u8, u8); 6] = [
+    (0, 5, 9),
+    (1, 3, 7),
+    (0, 6, 13),
+    (1, 3, 5),
+    (2, 1, 3),
+    (2, 1, 1),
+];
+
+/// Neutron orbitals above $N = 82$ (through and beyond $N = 126$).
+const NEUTRON_ORDER_ABOVE_82: [(u8, u8, u8); 13] = [
+    (1, 3, 7),
+    (0, 5, 9),
+    (1, 3, 5),
+    (2, 1, 3),
+    (2, 1, 1),
+    (0, 6, 13),
+    (1, 4, 9),
+    (0, 6, 11),
+    (0, 7, 15),
+    (2, 2, 5),
+    (3, 0, 1),
+    (1, 4, 7),
+    (2, 2, 3),
+];
+
+/// Orbital that holds the `count`-th proton or neutron (1-based) in the naive spherical shell
+/// model.
+fn valence_orbital(count: u32, neutron: bool) -> Option<(u8, u8, u8)> {
+    let upper: &[(u8, u8, u8)] = if neutron {
+        &NEUTRON_ORDER_ABOVE_82
+    } else {
+        &PROTON_ORDER_ABOVE_82
+    };
+    let mut filled = 0_u32;
+    SHELL_ORDER_TO_82
+        .iter()
+        .chain(upper)
+        .copied()
+        .find(|&(_, _, two_j)| {
+            filled += u32::from(two_j) + 1;
+            count <= filled
+        })
+}
+
 /// Construct a Woods-Saxon + $\Lambda_{\text{CVC}}$ single-particle Behrens-Bühring shape-factor
-/// entry for an unmeasured first-forbidden non-unique ($K = 1$) transition.
+/// estimate for an unmeasured first-forbidden non-unique ($K = 1$) transition.
+///
+/// The decaying nucleon is taken from the last filled parent orbital and placed in the first open
+/// daughter orbital of the naive spherical shell model ($\beta^-$: neutron to proton; $\beta^+$/EC:
+/// proton to neutron). Returns `None` when these orbitals cannot form a first-forbidden
+/// non-unique pair (no parity change or $|\Delta j| > 1$), or when a Woods-Saxon state is not
+/// bound. This is a rough single-particle estimate: it ignores deformation, pairing and
+/// configuration mixing.
 pub fn woods_saxon_first_non_unique_entry(
     parent: Nuclide,
     daughter: Nuclide,
     daughter_level_kev: f64,
     w0: f64,
     r_nuc_fm: f64,
-) -> ShapeFactorEntry {
-    let init_ws = crate::woods_saxon::WoodsSaxonParams::for_nuclide(parent.z(), parent.a(), false);
+) -> Option<ShapeFactorEntry> {
+    let (zp, ap) = (u32::from(parent.z().value()), u32::from(parent.a().value()));
+    let (zd, ad) = (
+        u32::from(daughter.z().value()),
+        u32::from(daughter.a().value()),
+    );
+    let beta_minus = zd > zp;
+    // beta-: neutron (count N_p) -> proton (count Z_d); beta+/EC: proton (Z_p) -> neutron (N_d)
+    let (init_count, fin_count) = if beta_minus {
+        (ap - zp, zd)
+    } else {
+        (zp, ad - zd)
+    };
+    let (ni, li, ji) = valence_orbital(init_count, beta_minus)?;
+    let (nf, lf, jf) = valence_orbital(fin_count, !beta_minus)?;
+    if (li + lf) % 2 == 0 || ji.abs_diff(jf) > 2 {
+        return None;
+    }
+    let init_ws =
+        crate::woods_saxon::WoodsSaxonParams::for_nuclide(parent.z(), parent.a(), !beta_minus);
     let fin_ws =
-        crate::woods_saxon::WoodsSaxonParams::for_nuclide(daughter.z(), daughter.a(), true);
-    let init_wf =
-        crate::woods_saxon::solve_nucleon_state(&init_ws, 0, 1, 3).expect("valid neutron orbital");
-    let fin_wf =
-        crate::woods_saxon::solve_nucleon_state(&fin_ws, 0, 0, 1).expect("valid proton orbital");
+        crate::woods_saxon::WoodsSaxonParams::for_nuclide(daughter.z(), daughter.a(), beta_minus);
+    let init_wf = crate::woods_saxon::solve_nucleon_state(&init_ws, ni, li, ji).ok()?;
+    let fin_wf = crate::woods_saxon::solve_nucleon_state(&fin_ws, nf, lf, jf).ok()?;
     let r_nuc_nat = bspc_types::constants::fm_to_natural(r_nuc_fm);
     let ff = crate::form_factors::single_particle_form_factors_k1(
         &init_wf,
@@ -286,13 +376,26 @@ pub fn woods_saxon_first_non_unique_entry(
         r_nuc_nat,
         crate::form_factors::FREE_GA_OVER_GV,
     );
-    ShapeFactorEntry {
+    Some(ShapeFactorEntry {
         parent_z: parent.z().value(),
         parent_a: parent.a().value(),
         daughter_level_kev,
-        reference: "Woods-Saxon + CVC single-particle Behrens-Buhring (K=1)".to_string(),
+        reference: format!(
+            "Woods-Saxon + CVC single-particle estimate (K=1, {}{}{}/2 -> {}{}{}/2)",
+            ni,
+            orbital_letter(li),
+            ji,
+            nf,
+            orbital_letter(lf),
+            jf
+        ),
         param: ShapeFactorParam::BehrensBuhring(ff),
-    }
+    })
+}
+
+/// Spectroscopic letter for orbital angular momentum $\ell \le 7$.
+fn orbital_letter(l: u8) -> char {
+    ['s', 'p', 'd', 'f', 'g', 'h', 'i', 'j'][usize::from(l)]
 }
 
 #[cfg(test)]
@@ -321,8 +424,40 @@ mod tests {
             MassNumber::new(59).expect("59"),
         )
         .expect("co59");
-        let ws_entry = woods_saxon_first_non_unique_entry(fe59, co59, 0.0, 2.5, 4.9);
-        assert!(ws_entry.param.evaluate(27.0, 0.013, 1.5, 2.5, 1.0, 1.0) > 0.0);
+        // 59Fe (N = 33, 0f5/2) -> 59Co (Z = 27, 0f7/2): no parity change
+        assert!(woods_saxon_first_non_unique_entry(fe59, co59, 0.0, 2.5, 4.9).is_none());
+
+        // 89Sr (N = 51, 1d5/2) -> 89Y (Z = 39, 1p1/2): parity change but |dj| = 2 -> unique
+        let nuc = |z: u8, a: u16| {
+            Nuclide::new(
+                AtomicNumber::new(z).expect("z"),
+                MassNumber::new(a).expect("a"),
+            )
+            .expect("nuclide")
+        };
+        assert!(
+            woods_saxon_first_non_unique_entry(nuc(38, 89), nuc(39, 89), 0.0, 4.0, 5.4).is_none()
+        );
+
+        // 141Ce (N = 83, 1f7/2) -> 141Pr (Z = 59, 1d5/2): 1NU single-particle estimate exists
+        let ws_entry =
+            woods_saxon_first_non_unique_entry(nuc(58, 141), nuc(59, 141), 145.4, 1.9, 6.2)
+                .expect("141Ce 1NU estimate");
+        assert!(
+            ws_entry.reference.contains("1f7/2 -> 1d5/2"),
+            "{}",
+            ws_entry.reference
+        );
+        assert!(ws_entry.param.evaluate(59.0, 0.016, 1.5, 1.9, 1.0, 1.0) > 0.0);
+
+        // beta+ direction: proton -> neutron
+        let bp = woods_saxon_first_non_unique_entry(nuc(59, 141), nuc(58, 141), 0.0, 1.9, 6.2);
+        assert!(bp.is_some());
+        assert_eq!(orbital_letter(7), 'j');
+        assert!(valence_orbital(10_000, true).is_none());
+        // 83rd proton (0h9/2) and 83rd neutron (1f7/2) differ above the 82 shell closure
+        assert_eq!(valence_orbital(83, false), Some((0, 5, 9)));
+        assert_eq!(valence_orbital(83, true), Some((1, 3, 7)));
 
         // JSON round-trip and error handling
         let json = reg.to_json();

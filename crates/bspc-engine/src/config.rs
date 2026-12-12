@@ -53,12 +53,9 @@ pub struct PhysicsConfig {
     pub nuclear_recoil: bool,
     /// Apply curated experimental / many-body shape factors to non-unique forbidden transitions.
     pub use_experimental_shapes: bool,
-    /// Fall back to Woods-Saxon + $\Lambda_{\text{CVC}}$ single-particle Behrens-Bühring form factors
-    /// for unmeasured first-forbidden non-unique transitions.
+    /// Fall back to a Woods-Saxon + $\Lambda_{\text{CVC}}$ single-particle Behrens-Bühring estimate
+    /// for unmeasured first-forbidden non-unique transitions (rough; off in every preset).
     pub use_woods_saxon_fallback: bool,
-    /// Subtract the total atomic electron binding energy mismatch $\Delta B_{\text{atom}} = B(Z_d) - B(Z_p)$
-    /// from atomic ENSDF endpoints to obtain the bare-nucleus endpoint $Q_{\text{nuc}}$.
-    pub apply_binding_mismatch: bool,
 }
 
 impl PhysicsConfig {
@@ -73,7 +70,6 @@ impl PhysicsConfig {
             nuclear_recoil: true,
             use_experimental_shapes: true,
             use_woods_saxon_fallback: false,
-            apply_binding_mismatch: false,
         }
     }
 
@@ -89,7 +85,6 @@ impl PhysicsConfig {
             nuclear_recoil: true,
             use_experimental_shapes: true,
             use_woods_saxon_fallback: false,
-            apply_binding_mismatch: false,
         }
     }
 
@@ -105,7 +100,6 @@ impl PhysicsConfig {
             nuclear_recoil: true,
             use_experimental_shapes: true,
             use_woods_saxon_fallback: false,
-            apply_binding_mismatch: false,
         }
     }
 
@@ -121,7 +115,6 @@ impl PhysicsConfig {
             nuclear_recoil: true,
             use_experimental_shapes: true,
             use_woods_saxon_fallback: false,
-            apply_binding_mismatch: false,
         }
     }
 
@@ -136,7 +129,6 @@ impl PhysicsConfig {
             nuclear_recoil: false,
             use_experimental_shapes: false,
             use_woods_saxon_fallback: false,
-            apply_binding_mismatch: false,
         }
     }
 }
