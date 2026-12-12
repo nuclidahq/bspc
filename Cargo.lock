@@ -191,6 +191,8 @@ version = "0.1.0"
 dependencies = [
  "bspc-engine",
  "bspc-ensdf",
+ "bspc-nuclear",
+ "bspc-physics",
  "bspc-types",
  "numpy",
  "pyo3",

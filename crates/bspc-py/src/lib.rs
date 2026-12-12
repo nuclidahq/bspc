@@ -12,6 +12,10 @@ use bspc_engine::{
 use bspc_ensdf::{
     DecayDataset as RustDecayDataset, ReferenceTable as RustReferenceTable, parse_ensdf,
 };
+use bspc_nuclear::ExperimentalShapeRegistry as RustShapeRegistry;
+use bspc_physics::{
+    AtomicRelaxationResult as RustRelaxationResult, InternalBremsstrahlungResult as RustIbResult,
+};
 use bspc_types::{EnergyGrid as RustEnergyGrid, TransitionClass};
 use numpy::{PyArray1, ToPyArray};
 use pyo3::exceptions::PyValueError;
@@ -267,6 +271,133 @@ impl PyEcBranchResult {
     const fn log_ft(&self) -> Option<f64> {
         self.inner.capture.log_ft
     }
+
+    /// Compute post-EC atomic relaxation (fluorescence X-rays and Auger electrons) for daughter $Z_d$.
+    fn relaxation(&self, z_daughter: u8) -> PyAtomicRelaxationResult {
+        PyAtomicRelaxationResult {
+            inner: self.inner.relaxation(z_daughter),
+        }
+    }
+}
+
+/// Post-EC atomic vacancy relaxation yields (fluorescence X-rays and Auger electrons).
+#[pyclass(name = "AtomicRelaxationResult")]
+pub struct PyAtomicRelaxationResult {
+    inner: RustRelaxationResult,
+}
+
+#[pymethods]
+impl PyAtomicRelaxationResult {
+    /// Daughter atomic number $Z_d$.
+    #[getter]
+    const fn z_daughter(&self) -> u8 {
+        self.inner.z_daughter
+    }
+
+    /// $K$-shell fluorescence yield $\omega_K(Z_d)$.
+    #[getter]
+    const fn omega_k(&self) -> f64 {
+        self.inner.omega_k
+    }
+
+    /// Mean $L$-shell fluorescence yield $\bar{\omega}_L(Z_d)$.
+    #[getter]
+    const fn omega_l(&self) -> f64 {
+        self.inner.omega_l
+    }
+
+    /// Total $K$ X-rays per EC decay ($P_K \omega_K$).
+    #[getter]
+    const fn k_xray_per_ec(&self) -> f64 {
+        self.inner.k_xray_per_ec
+    }
+
+    /// $K_\alpha$ X-rays per EC decay.
+    #[getter]
+    const fn k_alpha_per_ec(&self) -> f64 {
+        self.inner.k_alpha_per_ec
+    }
+
+    /// $K_\beta$ X-rays per EC decay.
+    #[getter]
+    const fn k_beta_per_ec(&self) -> f64 {
+        self.inner.k_beta_per_ec
+    }
+
+    /// Characteristic $K_\alpha$ energy in keV.
+    #[getter]
+    const fn k_alpha_energy_kev(&self) -> f64 {
+        self.inner.k_alpha_energy_kev
+    }
+
+    /// Characteristic $K_\beta$ energy in keV.
+    #[getter]
+    const fn k_beta_energy_kev(&self) -> f64 {
+        self.inner.k_beta_energy_kev
+    }
+
+    /// $K$-Auger electrons per EC decay ($P_K (1 - \omega_K)$).
+    #[getter]
+    const fn k_auger_per_ec(&self) -> f64 {
+        self.inner.k_auger_per_ec
+    }
+
+    /// Characteristic $K$-Auger kinetic energy in keV.
+    #[getter]
+    const fn k_auger_energy_kev(&self) -> f64 {
+        self.inner.k_auger_energy_kev
+    }
+
+    /// Total $L$-shell vacancies per EC decay.
+    #[getter]
+    const fn total_l_vacancies_per_ec(&self) -> f64 {
+        self.inner.total_l_vacancies_per_ec
+    }
+
+    /// Total $L$ X-rays per EC decay.
+    #[getter]
+    const fn l_xray_per_ec(&self) -> f64 {
+        self.inner.l_xray_per_ec
+    }
+
+    /// Total $L$-Auger electrons per EC decay.
+    #[getter]
+    const fn l_auger_per_ec(&self) -> f64 {
+        self.inner.l_auger_per_ec
+    }
+}
+
+/// Internal bremsstrahlung (KUB + Lewis--Ford) photon spectrum accompanying beta decay.
+#[pyclass(name = "InternalBremsstrahlungResult")]
+pub struct PyInternalBremsstrahlungResult {
+    inner: RustIbResult,
+}
+
+#[pymethods]
+impl PyInternalBremsstrahlungResult {
+    /// Photon energy grid $k$ in keV as a 1D NumPy `float64` array.
+    #[getter]
+    fn photon_energy_kev<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<f64>> {
+        self.inner.photon_energy_kev.to_pyarray(py)
+    }
+
+    /// Differential photon yield $dN_{\text{IB}}/dk$ per beta decay per keV as a 1D NumPy array.
+    #[getter]
+    fn dn_dk_per_kev<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray1<f64>> {
+        self.inner.dn_dk_per_kev.to_pyarray(py)
+    }
+
+    /// Total integrated internal bremsstrahlung photons per beta decay over the grid.
+    #[getter]
+    const fn total_photons(&self) -> f64 {
+        self.inner.total_photons
+    }
+
+    /// Total mean internal bremsstrahlung energy emitted per beta decay in keV.
+    #[getter]
+    const fn total_energy_kev(&self) -> f64 {
+        self.inner.total_energy_kev
+    }
 }
 
 /// Intensity-weighted total decay spectrum and per-branch breakdown.
@@ -334,6 +465,17 @@ impl PyDecayResult {
             .map(|inner| PyEcBranchResult { inner })
             .collect()
     }
+
+    /// Compute the accompanying internal bremsstrahlung (KUB + Lewis--Ford) photon spectrum on `photon_grid`.
+    fn internal_bremsstrahlung(
+        &self,
+        photon_grid: &PyEnergyGrid,
+    ) -> PyResult<PyInternalBremsstrahlungResult> {
+        self.inner
+            .internal_bremsstrahlung(&photon_grid.inner)
+            .map(|inner| PyInternalBremsstrahlungResult { inner })
+            .map_err(|e| PyValueError::new_err(e.to_string()))
+    }
 }
 
 /// Propagated 1-sigma uncertainties for a decay spectrum calculation.
@@ -397,10 +539,15 @@ pub struct PySpectrumEngine {
 
 #[pymethods]
 impl PySpectrumEngine {
-    /// Construct a `SpectrumEngine` from a `PhysicsConfig` (and optional LiveChart reference CSV path).
+    /// Construct a `SpectrumEngine` from a `PhysicsConfig`, optional LiveChart reference CSV path,
+    /// and optional custom JSON nuclear shape-factor / NME table string.
     #[new]
-    #[pyo3(signature = (config=None, reference_csv_path=None))]
-    fn new(config: Option<PyPhysicsConfig>, reference_csv_path: Option<&str>) -> PyResult<Self> {
+    #[pyo3(signature = (config=None, reference_csv_path=None, nme_json=None))]
+    fn new(
+        config: Option<PyPhysicsConfig>,
+        reference_csv_path: Option<&str>,
+        nme_json: Option<&str>,
+    ) -> PyResult<Self> {
         let cfg = config.map_or_else(RustPhysicsConfig::analytical, |c| c.inner);
         let mut engine = RustSpectrumEngine::new(cfg);
         if let Some(path) = reference_csv_path {
@@ -408,6 +555,11 @@ impl PySpectrumEngine {
             let tbl = RustReferenceTable::from_livechart_csv(&csv)
                 .map_err(|e| PyValueError::new_err(e.to_string()))?;
             engine = engine.with_reference_table(Arc::new(tbl));
+        }
+        if let Some(json_str) = nme_json {
+            let reg = RustShapeRegistry::from_json(json_str)
+                .map_err(|e| PyValueError::new_err(e.to_string()))?;
+            engine = engine.with_nme_provider(Arc::new(reg));
         }
         Ok(Self { inner: engine })
     }
@@ -448,6 +600,8 @@ fn _bspc(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyDecayDataset>()?;
     m.add_class::<PyBranchResult>()?;
     m.add_class::<PyEcBranchResult>()?;
+    m.add_class::<PyAtomicRelaxationResult>()?;
+    m.add_class::<PyInternalBremsstrahlungResult>()?;
     m.add_class::<PyDecayResult>()?;
     m.add_class::<PyUncertaintyResult>()?;
     m.add_class::<PySpectrumEngine>()?;
