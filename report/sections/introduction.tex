@@ -1,0 +1,24 @@
+\chapter{Introduction}
+
+Accurate beta-decay and electron-capture spectra are foundational inputs across reactor antineutrino physics, medical dosimetry, radionuclide metrology, decay-heat modeling, and environmental radiation monitoring. Standard nuclear data evaluations distributed in the Evaluated Nuclear Structure Data File (ENSDF) format specify parent and daughter nuclear levels, branching intensities, $Q$-values, spin-parity assignments, and evaluated $\log ft$ values, but leave the reconstruction of continuous differential spectra $dN/dE$ and subshell capture probabilities $(P_K, P_L, P_M, P_{N+})$ to downstream physics codes.
+
+\texttt{bspc} is a production-grade, MIT-licensed Rust library with native Python bindings (\texttt{PyO3} + \texttt{maturin} + \texttt{rust-numpy}) and a command-line interface designed to compute high-fidelity $\beta^-$, $\beta^+$, and EC spectra directly from 80-column ENSDF datasets. Its software architecture enforces strict safety and reliability guarantees:
+\begin{itemize}
+  \item \texttt{\#![deny(unsafe\_code)]} across all eight core Rust crates;
+  \item \textbf{100.00\% Rust line and region coverage} (\texttt{cargo-llvm-cov}) and \textbf{100.00\% Python branch coverage} (\texttt{pytest-cov});
+  \item Cross-platform continuous integration on Linux, macOS, and Windows with automated physics regression gating on every commit and pull request.
+\end{itemize}
+
+\section{Golden Validation Corpus}
+To demonstrate quantitative accuracy before publishing a first release, \texttt{bspc} is validated against an open, checksummed benchmark corpus harvested under \texttt{benchmarks/golden/}:
+\begin{enumerate}
+  \item \textbf{LNHB DDEP ENSDF evaluations} (27 nuclides, 29 decay datasets): authoritative metrological evaluations containing fixed-column $P$, $N$, $L$, $B$, $E$, and continuation ($2B$, $SB$, $2E$, $SE$) records with evaluated average energies (\texttt{EAV}) and subshell capture fractions (\texttt{CK}, \texttt{CL}, \texttt{CM}).
+  \item \textbf{IAEA LiveChart evaluated differential spectra} (28 JSON archives): point-by-point evaluated \texttt{bin\_beta} histograms ($300$--$792$ energy bins per nuclide) and branch observables across 23 $\beta^\pm$ decay spectra.
+  \item \textbf{AME2020 + Angeli--Marinova (2013) reference table} (3,386 ground-state records): atomic mass evaluations and empirical RMS nuclear charge radii $R_{\text{rms}}$ used to parameterize finite-size nuclear charge distributions.
+\end{enumerate}
+
+\begin{table}[H]
+\centering
+\caption{Executive summary of \texttt{bspc} validation accuracy and invariants.}
+\input{build/tables/summary_kpis.tex}
+\end{table}

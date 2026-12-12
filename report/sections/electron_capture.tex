@@ -1,0 +1,21 @@
+\chapter{Electron Capture and $\text{EC}/\beta^+$ Validation}
+
+Relativistic electron capture is evaluated in \texttt{bspc-physics} using numerical radial Dirac bound-state wavefunctions ($1s_{1/2}$, $2s_{1/2}$, $2p_{1/2}$, $2p_{3/2}$, $3s_{1/2}$, and higher shells) combined with Bahcall/Vatai exchange and overlap correction factors $B_x$ and subshell binding energies. For transitions with $Q_{\text{EC}}^* > 2m_e c^2$, competing $\text{EC}/\beta^+$ ratios are computed consistently using the same Dirac continuum and bound-state potentials.
+
+Figure~\ref{fig:ec} and Table~\ref{tab:ec} compare \texttt{bspc} (\texttt{StandardDirac}) against evaluated LNHB DDEP \texttt{CK}, \texttt{CL}, and $\text{EC}/\beta^+$ values across 5 pure-EC nuclides (\nuc{Fe}{55}, \nuc{Cr}{51}, \nuc{Cd}{109}, \nuc{I}{125}, \nuc{Ba}{133}) and 2 mixed $\beta^+$/EC decays (\nuc{Na}{22}, \nuc{Cu}{64}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_ec_validation.pdf}
+\caption{Electron-capture validation across 7 golden nuclides: stacked subshell capture fractions $(P_K, P_L)$ compared to LNHB DDEP (left) and $P_K$ parity plot with $\pm 0.02$ tolerance band (right).}
+\label{fig:ec}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Electron-capture subshell probabilities and competing $\text{EC}/\beta^+$ ratios compared to LNHB DDEP evaluations (\texttt{StandardDirac}).}
+\label{tab:ec}
+\input{build/tables/ec_table.tex}
+\end{table}
+
+Across all 7 nuclides spanning $Z = 11$ (\nuc{Na}{22}) through $Z = 56$ (\nuc{Ba}{133}) and transition energies from $145\,\text{keV}$ (\nuc{I}{125}) to $1.67\,\text{MeV}$ (\nuc{Cu}{64}), $K$-capture probabilities agree within $|\Delta P_K| \in [0.0012, 0.0171]$ (median $0.0047$), including the low-$Q$ \nuc{Ba}{133} $437\,\text{keV}$ branch where $L$-capture rises to $25\%$. Competing $\text{EC}/\beta^+$ ratios on \nuc{Na}{22} ($0.097$ vs.\ $0.108$) and \nuc{Cu}{64} ($2.299$ vs.\ $2.490$) agree within $\sim 8$--$10\%$.
