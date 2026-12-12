@@ -47,7 +47,7 @@ fn round_trip_read_write_read_all_27_ddep_files() {
         .filter(|p| p.extension().is_some_and(|ext| ext == "ens"))
         .collect();
     files.sort();
-    assert_eq!(files.len(), 27);
+    assert!(files.len() >= 50);
 
     let mut total_eav = 0usize;
     let mut total_ck = 0usize;

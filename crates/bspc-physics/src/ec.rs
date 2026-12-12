@@ -11,7 +11,7 @@ use bspc_atomic::{
 use bspc_types::constants::{ELECTRON_MASS_KEV, fm_to_natural, kev_to_total_w};
 use bspc_types::{AtomicNumber, DecayMode, EnergyGrid, MassNumber, TransitionClass};
 
-use crate::corrections::{NoScreening, SirlinRadiativeModel};
+use crate::corrections::{NoRadiative, NoScreening};
 use crate::error::PhysicsError;
 use crate::exchange::{NoExchange, radial_overlap};
 use crate::numerical_dirac::{TabulatedDiracFermiModel, TabulatedDiracShapeModel};
@@ -168,22 +168,21 @@ fn normalize_ec_shells(
     (p_k, p_l1, p_l2, p_l3, p_m, p_n_plus)
 }
 
-/// Compute the Bahcall (1963) / Vatai (1970) exchange-and-overlap factor $B_{ns}$ for an $s_{1/2}$ shell.
+/// Compute the Vatai (1970) / Bambynek (1977) exchange-and-overlap factor $B_{ns}$ for an $s_{1/2}$
+/// shell using final-state closure completeness.
 fn bahcall_s_exchange(
     s_parent: &[(BoundWavefunction, u8)],
     s_overlap: &[Vec<f64>],
     idx: usize,
 ) -> f64 {
     let mut ex_amp = 1.0;
-    let mut spectator = 1.0;
-    for (m, (m_wf, m_elec)) in s_parent.iter().enumerate() {
+    for (m, (m_wf, _)) in s_parent.iter().enumerate() {
         if m != idx {
             ex_amp -= (s_overlap[m][idx] / s_overlap[m][m])
                 * (m_wf.p_at_r_nuc / s_parent[idx].0.p_at_r_nuc);
-            spectator *= s_overlap[m][m].powi(2 * i32::from(*m_elec));
         }
     }
-    (ex_amp * ex_amp * spectator).max(0.5)
+    (ex_amp * ex_amp).max(0.5)
 }
 
 /// Compute Electron Capture shell probabilities $P_K, P_{L_{1..3}}, P_M, P_{N+}$ and optional
@@ -321,7 +320,7 @@ fn competing_ec_to_beta_plus(
     .expect("e0_bp_kev > 0 and mode == BetaPlus");
     let screening = NoScreening;
     let exchange = NoExchange;
-    let radiative = SirlinRadiativeModel;
+    let radiative = NoRadiative;
     let shape = TabulatedDiracShapeModel::build(
         daughter_pot,
         DecayMode::BetaPlus,

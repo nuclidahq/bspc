@@ -96,17 +96,17 @@ def write_tables(report: dict[str, Any]) -> None:
         f"Median $|\\Delta \\Eavg|$ — \\texttt{{FastAnalytical}} & \\textbf{{{s['analytical_median_err_pct']:.2f}\\%}} \\\\",
         f"Median $|\\Delta \\Eavg|$ — \\texttt{{StandardDirac}} & \\textbf{{{s['dirac_median_err_pct']:.2f}\\%}} \\\\",
         f'Median $|\\Delta \\Eavg|$ — \\texttt{{HighPrecision}} (DHFS + L\\"owdin) & \\textbf{{{s["high_prec_median_err_pct"]:.2f}\\%}} \\\\',
-        f"Maximum $|\\Delta \\Eavg|$ across all 23 spectra (\\texttt{{StandardDirac}}) & \\textbf{{{s['dirac_max_err_pct']:.2f}\\%}} \\\\",
+        f"Maximum $|\\Delta \\Eavg|$ across all {s['nuclide_spectra']} spectra (\\texttt{{StandardDirac}}) & \\textbf{{{s['dirac_max_err_pct']:.2f}\\%}} \\\\",
         f"Median differential spectrum correlation ($r$ vs.\\ IAEA \\texttt{{bin\\_beta}}) & \\textbf{{{s['dirac_median_pearson_r']:.5f}}} \\\\",
         f"Median Total Variation distance ($\\tfrac{{1}}{{2}}\\int |p_{{\\text{{bspc}}}} - p_{{\\text{{IAEA}}}}|\\,dE$) & \\textbf{{{s['dirac_median_tv_distance']:.4f}}} \\\\",
-        f"Median / Max EC $K$-capture error $|\\Delta P_K|$ (7 nuclides) & \\textbf{{{med_pk_err:.4f} / {max_pk_err:.4f}}} \\\\",
+        f"Median / Max EC $K$-capture error $|\\Delta P_K|$ ({len(ec_rows)} nuclides) & \\textbf{{{med_pk_err:.4f} / {max_pk_err:.4f}}} \\\\",
         f"Max energy-conservation residual $|\\Eavg + \\Enu - E_0|$ & \\textbf{{{s['max_energy_conservation_err_kev']:.2e}\\,keV}} \\\\",
         r"\bottomrule",
         r"\end{tabular}",
     ]
     (TAB_DIR / "summary_kpis.tex").write_text("\n".join(kpi_lines) + "\n", encoding="utf-8")
 
-    # 2. Full 23-spectrum beta table
+    # 2. Full beta table (multi-page longtable for 40+ spectra)
     regime_labels = {
         "allowed": "Allowed",
         "allowed_low_e": "Allowed (low-$E$)",
@@ -114,27 +114,49 @@ def write_tables(report: dict[str, Any]) -> None:
         "exchange_low_e": "Exchange (low-$E$)",
         "exchange_low_e_high_z": "Exchange (low-$E$, high-$Z$)",
         "unique_1st": "1st unique forb.",
+        "unique_2nd": "2nd unique forb.",
         "unique_3rd": "3rd unique forb.",
         "non_unique_1st": "1st non-unique",
         "non_unique_1st_low_e": "1st non-unique (low-$E$)",
         "non_unique_2nd": "2nd non-unique",
         "non_unique_3rd": "3rd non-unique",
+        "non_unique_4th": "4th non-unique",
         "beta_plus_allowed": "Allowed $\\beta^+$",
         "beta_plus_ec": "Mixed $\\beta^+/\\text{EC}$",
         "mixed_bm_bp_ec": "Mixed $\\beta^-/\\beta^+/\\text{EC}$",
     }
+    header_row = (
+        r"\textbf{Nuclide} & \textbf{Mode} & \textbf{Regime} & \textbf{Ref $\Eavg$} & "
+        r"\textbf{Analytical} & \textbf{Dirac} & \textbf{HighPrec} & "
+        r"\textbf{IAEA $r$} & \textbf{TV} \\"
+    )
+    subheader_row = r" & & & (keV) & (rel.\ err) & (rel.\ err) & (rel.\ err) & & dist \\"
     beta_lines = [
-        r"\footnotesize",
-        r"\setlength{\tabcolsep}{4pt}",
-        r"\begin{tabular}{lllrrrrrr}",
-        r"\toprule",
+        r"{\footnotesize",
+        r"\setlength{\tabcolsep}{3.8pt}",
+        r"\begin{longtable}{lllrrrrrr}",
         (
-            r"\textbf{Nuclide} & \textbf{Mode} & \textbf{Regime} & \textbf{Ref $\Eavg$} & "
-            r"\textbf{Analytical} & \textbf{Dirac} & \textbf{HighPrec} & "
-            r"\textbf{IAEA $r$} & \textbf{TV} \\"
+            f"\\caption{{Complete {s['nuclide_spectra']}-spectrum beta-minus and beta-plus "
+            r"validation table against IAEA LiveChart \texttt{bin\_beta}. Errors are color-coded: "
+            r"\textcolor{ok}{$\le 1\%$}, \textcolor{warn}{$1$--$3\%$}, \textcolor{bad}{$>3\%$}.}"
         ),
-        r" & & & (keV) & (rel.\ err) & (rel.\ err) & (rel.\ err) & & dist \\",
+        r"\label{tab:beta_full} \\",
+        r"\toprule",
+        header_row,
+        subheader_row,
         r"\midrule",
+        r"\endfirsthead",
+        r"\multicolumn{9}{c}{\tablename\ \thetable{} -- \textit{Continued from previous page}} \\",
+        r"\toprule",
+        header_row,
+        subheader_row,
+        r"\midrule",
+        r"\endhead",
+        r"\midrule",
+        r"\multicolumn{9}{r}{\textit{Continued on next page}} \\",
+        r"\endfoot",
+        r"\bottomrule",
+        r"\endlastfoot",
     ]
     for r in report["beta_results"]:
         mode_tex = r"$\beta^-$" if r["mode"] == "beta-" else r"$\beta^+$"
@@ -147,7 +169,7 @@ def write_tables(report: dict[str, Any]) -> None:
             f"{color_err_pct(r['high_prec_err_pct'])} & "
             f"{r['dirac_pearson_r']:.5f} & {r['dirac_tv_distance']:.4f} \\\\"
         )
-    beta_lines += [r"\bottomrule", r"\end{tabular}"]
+    beta_lines += [r"\end{longtable}", r"}"]
     (TAB_DIR / "beta_table.tex").write_text("\n".join(beta_lines) + "\n", encoding="utf-8")
 
     # 3. EC table
@@ -276,7 +298,7 @@ def plot_spectra_overlays() -> None:
 
 
 def plot_mean_energy_comparison(report: dict[str, Any]) -> None:
-    """Plot relative mean-energy errors across all 23 spectra for all 3 presets."""
+    """Plot relative mean-energy errors across all golden spectra for all 3 presets."""
     rows = report["beta_results"]
     labels = [f"{r['nuclide']} ({r['mode']})" for r in rows]
     an_err = [r["analytical_err_pct"] for r in rows]
@@ -284,8 +306,9 @@ def plot_mean_energy_comparison(report: dict[str, Any]) -> None:
     hp_err = [r["high_prec_err_pct"] for r in rows]
 
     y = np.arange(len(rows))
-    h = 0.26
-    fig, ax = plt.subplots(figsize=(9.5, 7.2))
+    h = 0.27
+    fig_h = max(7.2, 0.25 * len(rows))
+    fig, ax = plt.subplots(figsize=(9.5, fig_h))
     ax.barh(y + h, an_err, height=h, color=COLOR_RUST, alpha=0.85, label="FastAnalytical")
     ax.barh(y, dr_err, height=h, color=COLOR_DIRAC, alpha=0.9, label="StandardDirac")
     ax.barh(
@@ -295,7 +318,7 @@ def plot_mean_energy_comparison(report: dict[str, Any]) -> None:
     ax.axvline(1.0, color=COLOR_OK, ls="--", lw=1.0, alpha=0.7, label="1% reference")
     ax.axvline(2.5, color=COLOR_WARN, ls=":", lw=1.0, alpha=0.7, label="2.5% reference")
     ax.set_yticks(y)
-    ax.set_yticklabels(labels)
+    ax.set_yticklabels(labels, fontsize=7.0)
     ax.invert_yaxis()
     ax.set_xlabel(r"Relative mean-energy deviation $|\Delta\langle E_\beta\rangle|$ (%)")
     ax.set_title(r"Mean Beta/Positron Energy Deviation vs. IAEA LiveChart ($\mathrm{bin\_beta}$)")
@@ -306,14 +329,14 @@ def plot_mean_energy_comparison(report: dict[str, Any]) -> None:
 
 
 def plot_shape_metrics(report: dict[str, Any]) -> None:
-    """Plot Pearson r and Total Variation distance across all 23 golden spectra."""
+    """Plot Pearson r and Total Variation distance across all golden spectra."""
     rows = report["beta_results"]
-    labels = [f"{r['nuclide']}\n({r['mode']})" for r in rows]
+    labels = [f"{r['nuclide']} ({r['mode']})" for r in rows]
     one_minus_r = [max(1.0 - r["dirac_pearson_r"], 1e-6) for r in rows]
     tv = [r["dirac_tv_distance"] for r in rows]
     x = np.arange(len(rows))
 
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10.5, 5.6), sharex=True)
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(11.5, 5.8), sharex=True)
     ax1.bar(x, one_minus_r, color=COLOR_RUST, alpha=0.85)
     ax1.set_yscale("log")
     ax1.axhline(
@@ -337,7 +360,7 @@ def plot_shape_metrics(report: dict[str, Any]) -> None:
     )
     ax2.set_ylabel(r"Total Variation distance")
     ax2.set_xticks(x)
-    ax2.set_xticklabels(labels, rotation=45, ha="right", fontsize=7.5)
+    ax2.set_xticklabels(labels, rotation=55, ha="right", fontsize=6.5)
     ax2.legend(loc="upper right")
 
     fig.tight_layout()
@@ -349,15 +372,17 @@ def plot_ec_validation(report: dict[str, Any]) -> None:
     """Plot Electron Capture P_K/P_L comparison and parity scatter."""
     rows = report["ec_results"]
     labels = [r["nuclide"] for r in rows]
-    ref_pk = np.array([r["ref_pk"] for r in rows])
-    bspc_pk = np.array([r["dirac_pk"] for r in rows])
-    ref_pl = np.array([r["ref_pl"] for r in rows])
-    bspc_pl = np.array([r["dirac_pl"] for r in rows])
+    ref_pk = np.array([r["ref_pk"] for r in rows], dtype=np.float64)
+    bspc_pk = np.array([r["dirac_pk"] for r in rows], dtype=np.float64)
+    ref_pl = np.array(
+        [r["ref_pl"] if r["ref_pl"] is not None else np.nan for r in rows], dtype=np.float64
+    )
+    bspc_pl = np.array([r["dirac_pl"] for r in rows], dtype=np.float64)
 
     x = np.arange(len(rows))
-    w = 0.35
+    w = 0.36
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.2, 4.0))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.8, 4.2))
     ax1.bar(x - w / 2, ref_pk, width=w, color=COLOR_GRAY, alpha=0.8, label=r"DDEP Ref $P_K$")
     ax1.bar(x + w / 2, bspc_pk, width=w, color=COLOR_RUST, alpha=0.9, label=r"bspc $P_K$")
     ax1.bar(
@@ -373,13 +398,15 @@ def plot_ec_validation(report: dict[str, Any]) -> None:
         x + w / 2, bspc_pl, width=w, bottom=bspc_pk, color=COLOR_HP, alpha=0.85, label=r"bspc $P_L$"
     )
     ax1.set_xticks(x)
-    ax1.set_xticklabels(labels)
+    ax1.set_xticklabels(labels, rotation=35, ha="right", fontsize=7.5)
     ax1.set_ylim(0.0, 1.08)
     ax1.set_ylabel("Capture probability")
     ax1.set_title(r"Subshell Capture Fractions ($P_K$, $P_L$)")
     ax1.legend(loc="lower right", fontsize=7.5, ncol=2)
 
-    lims = [0.62, 0.96]
+    lo = min(float(np.min(ref_pk)), float(np.min(bspc_pk))) - 0.04
+    hi = max(float(np.max(ref_pk)), float(np.max(bspc_pk))) + 0.04
+    lims = [max(0.50, lo), min(1.0, hi)]
     ax2.plot(lims, lims, color=COLOR_GRAY, ls="--", lw=1.2, label="Identity ($y = x$)")
     ax2.fill_between(
         lims,
@@ -389,9 +416,9 @@ def plot_ec_validation(report: dict[str, Any]) -> None:
         alpha=0.12,
         label=r"$\pm 0.02$ band",
     )
-    ax2.scatter(ref_pk, bspc_pk, color=COLOR_DIRAC, s=55, zorder=5)
+    ax2.scatter(ref_pk, bspc_pk, color=COLOR_DIRAC, s=50, zorder=5)
     for lbl, rx, by in zip(labels, ref_pk, bspc_pk, strict=True):
-        ax2.annotate(lbl, (rx, by), textcoords="offset points", xytext=(5, -4), fontsize=7.5)
+        ax2.annotate(lbl, (rx, by), textcoords="offset points", xytext=(4, -3), fontsize=7.0)
     ax2.set_xlim(lims)
     ax2.set_ylim(lims)
     ax2.set_xlabel(r"Evaluated DDEP $P_K$")
@@ -408,18 +435,19 @@ def plot_performance(report: dict[str, Any]) -> None:
     """Plot release-mode latency (log scale) across spectrum and ENSDF I/O benchmarks."""
     rows = report["performance"]
     short_names = [
-        "FastAnalytical 32P (500 pts)",
-        "FastAnalytical 60Co (500 pts)",
-        "StandardDirac 63Ni + exchange",
-        "HighPrecision 63Ni + DHFS",
-        "StandardDirac 55Fe EC",
-        "Rayon batch: 29 DDEP (Analytical)",
-        "Rayon batch: 29 DDEP (Dirac)",
-        "ENSDF stream (1,160 datasets)",
-        "ENSDF 80-col writer (29 datasets)",
+        r["benchmark"]
+        .replace("FastAnalytical ", "Analytical ")
+        .replace("StandardDirac ", "Dirac ")
+        .replace("HighPrecision ", "HighPrec ")
+        .replace(" + Lowdin exchange (500 pts)", " + DHFS")
+        .replace(" + Mougeot exchange (500 pts)", " + exchange")
+        .replace(" multi-branch (500 pts)", " (500 pts)")
+        .replace("Electron Capture", "EC")
+        .replace("EnsdfReader ", "")
+        for r in rows
     ]
     ms = [r["ms_per_iter"] for r in rows]
-    colors = [
+    palette = [
         COLOR_RUST,
         COLOR_RUST,
         COLOR_DIRAC,
@@ -430,13 +458,14 @@ def plot_performance(report: dict[str, Any]) -> None:
         COLOR_OK,
         COLOR_OK,
     ]
+    colors = [palette[i % len(palette)] for i in range(len(rows))]
 
     y = np.arange(len(rows))
     fig, ax = plt.subplots(figsize=(9.5, 4.4))
     bars = ax.barh(y, ms, color=colors, alpha=0.88)
     ax.set_xscale("log")
     ax.set_yticks(y)
-    ax.set_yticklabels(short_names)
+    ax.set_yticklabels(short_names, fontsize=8.0)
     ax.invert_yaxis()
     ax.set_xlabel("Latency per iteration (ms, log scale)")
     ax.set_title("Release-Mode Computational & Streaming I/O Performance")

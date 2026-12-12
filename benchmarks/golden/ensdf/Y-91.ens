@@ -1,0 +1,36 @@
+ 91ZR    91Y B- DECAY (58.51 D)                                                 
+ 91ZR T  Auger electrons and X ray energies and emission intensities:           
+ 91ZR T       {U Energy (keV)}   {U Intensity}  {U Line}                        
+ 91ZR T                                                                         
+ 91ZR T        15.691             0.000022 4     XKA2                           
+ 91ZR T        15.7752            0.000041 7     XKA1                           
+ 91ZR T                                                                         
+ 91ZR T        17.654         |]                 XKB3                           
+ 91ZR T        17.6681        |]  1.05E-5 17     XKB1                           
+ 91ZR T        17.816         |]                 XKB5II                         
+ 91ZR T                                                                         
+ 91ZR T        17.97          |]                 XKB2                           
+ 91ZR T        17.994         |]  1.53E-6 25     XKB4                           
+ 91ZR T                                                                         
+ 91ZR T        1.7932-2.5044      3.7E-6   4     XL (total)                     
+ 91ZR T        1.7932             8.9E-8  11     XLL                            
+ 91ZR T        2.0403-2.0431      2.36E-6 26     XLA                            
+ 91ZR T        1.8774             3.5E-8   6     XLC                            
+ 91ZR T        2.1246-2.3509      1.22E-6 16     XLB                            
+ 91ZR T        2.2579-2.5044      3.77E-8 30     XLG                            
+ 91ZR T                                                                         
+ 91ZR T        12.843-13.455  |]                 KLL AUGER                      
+ 91ZR T        15-15.772      |]  0.000027 5     KLX AUGER                      
+ 91ZR T        17.137-17.992  |]                 KXY AUGER                      
+ 91ZR T        1.3617-2.5256      0.000116 5     L AUGER                        
+ 91Y   P 0.0         1/2-              58.51 D   6              1544.3    18    
+ 91ZR  N 1.0         1.0       1         1.0                                    
+ 91ZR  L 0           5/2+               STABLE                                  
+ 91ZR  B 1544.3    1899.74    4          9.5991                              1U 
+ 91ZRS B EAV=600.2 8                                                            
+ 91ZR  L 1204.81   131/2+              0.62 PS   14                             
+ 91ZR  B 339.5     180.26     4          8.93                                   
+ 91ZRS B EAV=100.3 6                                                            
+ 91ZR  G 1204.80   130.26     4E2                      4.52E-4 7                
+ 91ZR2 G KC=0.000392  6$LC=4.32E-5   6$MC=7.48E-6  11$NC=1.061E-6 15            
+ 91ZR3 G OC=7.47E-8  11$IPC=8.57E-6  13                                         

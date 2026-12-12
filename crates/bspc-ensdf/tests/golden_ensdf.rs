@@ -23,10 +23,10 @@ fn parses_all_27_harvested_lnhb_ensdf_files() {
         .filter(|p| p.extension().is_some_and(|ext| ext == "ens"))
         .collect();
     files.sort();
-    assert_eq!(
-        files.len(),
-        27,
-        "expected all 27 harvested LNHB ENSDF files"
+    assert!(
+        files.len() >= 50,
+        "expected >= 50 harvested LNHB ENSDF files, got {}",
+        files.len()
     );
 
     let mut total_datasets = 0usize;

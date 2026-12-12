@@ -6,17 +6,17 @@
 
 | Metric | Value |
 |---|---|
-| Beta ($\beta^-$ / $\beta^+$) golden spectra validated | **23** |
-| Electron Capture (EC / mixed $\beta^+$) nuclides validated | **7** |
-| Median $|\Delta \langle E_\beta \rangle|$ — `FastAnalytical` | **0.41%** |
+| Beta ($\beta^-$ / $\beta^+$) golden spectra validated | **43** |
+| Electron Capture (EC / mixed $\beta^+$) nuclides validated | **12** |
+| Median $|\Delta \langle E_\beta \rangle|$ — `FastAnalytical` | **0.43%** |
 | Median $|\Delta \langle E_\beta \rangle|$ — `StandardDirac` | **0.52%** |
-| Median $|\Delta \langle E_\beta \rangle|$ — `HighPrecision` (DHFS + Löwdin) | **0.53%** |
-| Max $|\Delta \langle E_\beta \rangle|$ — `StandardDirac` | **3.91%** |
+| Median $|\Delta \langle E_\beta \rangle|$ — `HighPrecision` (DHFS + Löwdin) | **0.52%** |
+| Max $|\Delta \langle E_\beta \rangle|$ — `StandardDirac` | **4.60%** |
 | Median spectrum shape correlation ($r$ vs. IAEA `bin_beta`) | **0.99944** |
-| Median Total Variation distance ($\frac{1}{2}\int|p_{\text{bspc}} - p_{\text{IAEA}}|dE$) | **0.0055** |
-| Max energy-conservation residual $|\langle E_\beta \rangle + \langle E_\nu \rangle - E_0|$ | **0.00e0 keV** |
+| Median Total Variation distance ($\frac{1}{2}\int|p_{\text{bspc}} - p_{\text{IAEA}}|dE$) | **0.0048** |
+| Max energy-conservation residual $|\langle E_\beta \rangle + \langle E_\nu \rangle - E_0|$ | **2.27e-13 keV** |
 
-## 1. Beta-Minus & Beta-Plus Validation (All 23 Golden Spectra)
+## 1. Beta-Minus & Beta-Plus Validation (All 43 Golden Spectra)
 
 Evaluated against LNHB DDEP `EAV=` continuation records and IAEA LiveChart `bin_beta` differential spectra.
 
@@ -37,14 +37,34 @@ Evaluated against LNHB DDEP `EAV=` continuation records and IAEA LiveChart `bin_
 | **K-40** | beta- | `unique_3rd` | 585.04 | 582.96 (0.36%) | 583.31 (0.30%) | 583.29 (0.30%) | 0.99911 | 0.0089 |
 | **Bi-210** | beta- | `non_unique_1st` | 319.42 | 318.95 (0.15%) | 317.75 (0.52%) | 317.71 (0.53%) | 0.99976 | 0.0036 |
 | **Cs-137** | beta- | `non_unique_1st` | 179.12 | 178.14 (0.55%) | 178.16 (0.54%) | 178.12 (0.56%) | 0.99785 | 0.0069 |
-| **Tc-99** | beta- | `non_unique_2nd` | 96.82 | 101.35 (4.68%) | 100.60 (3.91%) | 100.60 (3.91%) | 0.99522 | 0.0319 |
+| **Tc-99** | beta- | `non_unique_2nd` | 96.82 | 97.50 (0.70%) | 96.72 (0.10%) | 96.72 (0.11%) | 0.99944 | 0.0079 |
 | **Sm-151** | beta- | `non_unique_1st_low_e` | 19.52 | 19.45 (0.38%) | 19.17 (1.81%) | 19.15 (1.89%) | 0.99868 | 0.0072 |
-| **Rb-87** | beta- | `non_unique_3rd` | 57.25 | 56.80 (0.79%) | 55.97 (2.24%) | 55.95 (2.27%) | 0.99781 | 0.0305 |
+| **Rb-87** | beta- | `non_unique_3rd` | 57.25 | 58.10 (1.49%) | 57.27 (0.04%) | 57.25 (0.00%) | 0.99615 | 0.0398 |
 | **F-18** | beta+ | `beta_plus_allowed` | 250.34 | 249.65 (0.27%) | 249.75 (0.24%) | 249.75 (0.24%) | 0.99997 | 0.0018 |
 | **Na-22** | beta+ | `beta_plus_ec` | 216.78 | 216.02 (0.35%) | 216.12 (0.30%) | 216.12 (0.30%) | 0.99995 | 0.0022 |
 | **Cu-64** | beta- | `mixed_bm_bp_ec` | 190.39 | 190.44 (0.03%) | 189.76 (0.33%) | 189.76 (0.33%) | 0.99998 | 0.0007 |
 | **Cu-64** | beta+ | `mixed_bm_bp_ec` | 277.65 | 277.85 (0.07%) | 278.07 (0.15%) | 278.07 (0.15%) | 0.99999 | 0.0012 |
 | **Ga-68** | beta+ | `beta_plus_ec` | 828.40 | 827.30 (0.13%) | 827.66 (0.09%) | 827.66 (0.09%) | 0.99998 | 0.0011 |
+| **Cl-36** | beta- | `non_unique_2nd` | 310.51 | 309.95 (0.18%) | 309.50 (0.33%) | 309.49 (0.33%) | 0.99707 | 0.0177 |
+| **Ca-45** | beta- | `allowed` | 76.84 | 77.54 (0.91%) | 76.93 (0.11%) | 76.91 (0.09%) | 0.99989 | 0.0052 |
+| **Co-58** | beta+ | `beta_plus_ec` | 200.85 | 201.08 (0.11%) | 201.30 (0.22%) | 201.30 (0.22%) | 0.99984 | 0.0062 |
+| **Fe-59** | beta- | `allowed_multi` | 116.77 | 117.54 (0.66%) | 116.89 (0.10%) | 116.88 (0.09%) | 0.99981 | 0.0018 |
+| **Sr-89** | beta- | `unique_1st` | 583.82 | 581.59 (0.38%) | 582.76 (0.18%) | 582.71 (0.19%) | 0.99890 | 0.0027 |
+| **Y-91** | beta- | `unique_1st` | 599.33 | 599.81 (0.08%) | 601.24 (0.32%) | 601.21 (0.31%) | 0.99895 | 0.0040 |
+| **Zr-95** | beta- | `allowed_multi` | 116.69 | 117.28 (0.51%) | 116.33 (0.31%) | 116.31 (0.33%) | 0.99997 | 0.0021 |
+| **Nb-95** | beta- | `allowed` | 43.24 | 43.38 (0.31%) | 42.78 (1.07%) | 42.77 (1.09%) | 0.99976 | 0.0030 |
+| **I-131** | beta- | `allowed_multi` | 182.56 | 181.48 (0.59%) | 180.50 (1.13%) | 180.50 (1.13%) | 0.99922 | 0.0044 |
+| **Cs-134** | beta- | `allowed_multi` | 157.24 | 157.02 (0.14%) | 156.08 (0.74%) | 156.06 (0.75%) | 0.99989 | 0.0026 |
+| **Ba-140** | beta- | `non_unique_1st` | 278.26 | 279.64 (0.49%) | 279.20 (0.34%) | 279.17 (0.33%) | 0.99982 | 0.0038 |
+| **La-140** | beta- | `non_unique_1st` | 514.85 | 523.76 (1.73%) | 522.37 (1.46%) | 522.36 (1.46%) | 0.99987 | 0.0076 |
+| **Ce-141** | beta- | `non_unique_1st` | 137.53 | 144.81 (5.29%) | 143.85 (4.60%) | 143.84 (4.59%) | 0.99797 | 0.0294 |
+| **Ce-144** | beta- | `non_unique_1st` | 78.81 | 81.83 (3.82%) | 81.00 (2.77%) | 80.98 (2.75%) | 0.99931 | 0.0184 |
+| **Pr-144** | beta- | `non_unique_1st` | 1206.11 | 1193.93 (1.01%) | 1191.76 (1.19%) | 1191.76 (1.19%) | 0.99713 | 0.0106 |
+| **Pm-147** | beta- | `non_unique_1st` | 61.10 | 61.34 (0.39%) | 60.58 (0.84%) | 60.56 (0.88%) | 0.99887 | 0.0048 |
+| **Eu-152** | beta- | `non_unique_1st` | 296.57 | 295.58 (0.34%) | 294.34 (0.75%) | 294.34 (0.75%) | 0.99973 | 0.0048 |
+| **Eu-154** | beta- | `non_unique_1st` | 219.09 | 221.08 (0.91%) | 219.99 (0.41%) | 219.98 (0.41%) | 0.99979 | 0.0034 |
+| **Tm-170** | beta- | `non_unique_1st` | 324.64 | 316.07 (2.64%) | 314.88 (3.01%) | 314.88 (3.01%) | 0.99898 | 0.0173 |
+| **Tl-204** | beta- | `unique_1st` | 238.14 | 236.02 (0.89%) | 240.21 (0.87%) | 240.13 (0.84%) | 0.99755 | 0.0137 |
 
 ## 2. Electron Capture & $EC/\beta^+$ Validation
 
@@ -52,27 +72,32 @@ Evaluated against LNHB DDEP `CK`/`CL`/`CM` capture fractions and $EC/\beta^+$ br
 
 | Nuclide | Daughter Level (keV) | Ref $P_K$ | `bspc` $P_K$ | $|\Delta P_K|$ | Ref $P_L$ | `bspc` $P_L$ | `bspc` $P_M$ | $EC/\beta^+$ (Ref / `bspc`) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **55Fe** | 0.0 | 0.8804 | 0.8816 | 0.0012 | 0.1024 | 0.0991 | 0.0167 | — |
-| **51Cr** | 0.0 | 0.8919 | 0.8878 | 0.0041 | 0.0927 | 0.0946 | 0.0153 | — |
-| **109Cd** | 88.0 | 0.8120 | 0.8082 | 0.0038 | 0.1500 | 0.1500 | 0.0334 | — |
-| **125I** | 35.5 | 0.8011 | 0.7964 | 0.0047 | 0.1561 | 0.1574 | 0.0363 | — |
-| **133Ba** | 437.0 | 0.6710 | 0.6578 | 0.0132 | 0.2510 | 0.2587 | 0.0648 | — |
-| **22Na** | 1274.6 | 0.9230 | 0.9058 | 0.0171 | 0.0770 | 0.0880 | 0.0062 | 0.108 / 0.097 |
-| **64Cu** | 0.0 | 0.8894 | 0.8833 | 0.0061 | 0.0951 | 0.0969 | 0.0170 | 2.490 / 2.299 |
+| **55Fe** | 0.0 | 0.8804 | 0.8824 | 0.0020 | 0.1024 | 0.0986 | 0.0164 | — |
+| **51Cr** | 0.0 | 0.8919 | 0.8886 | 0.0033 | 0.0927 | 0.0941 | 0.0151 | — |
+| **54Mn** | 834.9 | 0.8896 | 0.8869 | 0.0027 | 0.0948 | 0.0952 | 0.0155 | — |
+| **58Co** | 810.8 | 0.8891 | 0.8860 | 0.0031 | 0.0956 | 0.0954 | 0.0161 | 5.710 / 5.485 |
+| **65Zn** | 1115.6 | 0.8794 | 0.8762 | 0.0032 | 0.1027 | 0.1025 | 0.0182 | — |
+| **88Y** | 2734.1 | 0.8726 | 0.8707 | 0.0019 | 0.1046 | 0.1044 | 0.0205 | — |
+| **109Cd** | 88.0 | 0.8120 | 0.8088 | 0.0032 | 0.1500 | 0.1497 | 0.0332 | — |
+| **125I** | 35.5 | 0.8011 | 0.7970 | 0.0041 | 0.1561 | 0.1571 | 0.0361 | — |
+| **133Ba** | 437.0 | 0.6710 | 0.6587 | 0.0123 | 0.2510 | 0.2583 | 0.0645 | — |
+| **139Ce** | 165.9 | 0.7160 | 0.7075 | 0.0085 | 0.2170 | 0.2216 | 0.0548 | — |
+| **22Na** | 1274.6 | 0.9230 | 0.9083 | 0.0147 | 0.0770 | 0.0856 | 0.0061 | 0.108 / 0.106 |
+| **64Cu** | 0.0 | 0.8894 | 0.8839 | 0.0055 | 0.0951 | 0.0965 | 0.0168 | 2.490 / 2.436 |
 
 ## 3. Release Performance & Streaming I/O Benchmarks
 
 | Benchmark | Latency (ms/iter) | Throughput |
 |---|---:|---:|
-| FastAnalytical 32P (500 pts) | 1.357 | 737 spectra/s |
-| FastAnalytical 60Co multi-branch (500 pts) | 5.193 | 193 spectra/s |
-| StandardDirac 63Ni + Mougeot exchange (500 pts) | 42.924 | 23.3 spectra/s |
-| HighPrecision 63Ni + DHFS + Lowdin exchange (500 pts) | 69.667 | 14.4 spectra/s |
-| StandardDirac 55Fe Electron Capture | 61.697 | 16.2 decays/s |
-| Rayon batch: all 29 DDEP datasets (FastAnalytical) | 633.800 | 46 datasets/s |
-| Rayon batch: all 29 DDEP datasets (StandardDirac) | 1565.368 | 18.5 datasets/s |
-| ENSDF streaming EnsdfReader (1160 datasets, 3.95 MiB) | 20.197 | 195.3 MiB/s (57434 ds/s) |
-| ENSDF 80-col writer (29 datasets) | 0.318 | 91239 datasets/s |
+| FastAnalytical 32P (500 pts) | 1.358 | 736 spectra/s |
+| FastAnalytical 60Co multi-branch (500 pts) | 5.538 | 181 spectra/s |
+| StandardDirac 63Ni + Mougeot exchange (500 pts) | 43.999 | 22.7 spectra/s |
+| HighPrecision 63Ni + DHFS + Lowdin exchange (500 pts) | 75.528 | 13.2 spectra/s |
+| StandardDirac 55Fe Electron Capture | 64.552 | 15.5 decays/s |
+| Rayon batch: all 60 DDEP datasets (FastAnalytical) | 1825.196 | 33 datasets/s |
+| Rayon batch: all 60 DDEP datasets (StandardDirac) | 6016.159 | 10.0 datasets/s |
+| ENSDF streaming EnsdfReader (2400 datasets, 11.05 MiB) | 74.990 | 147.4 MiB/s (32004 ds/s) |
+| ENSDF 80-col writer (60 datasets) | 1.299 | 46191 datasets/s |
 
 ## Reproducing This Report
 

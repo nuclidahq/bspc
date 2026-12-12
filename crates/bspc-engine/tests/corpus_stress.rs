@@ -33,10 +33,10 @@ fn stress_tests_all_27_ddep_ensdf_files_with_standard_dirac() {
         .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("ens"))
         .collect();
     ens_files.sort();
-    assert_eq!(
-        ens_files.len(),
-        27,
-        "expected all 27 golden DDEP ENSDF files"
+    assert!(
+        ens_files.len() >= 50,
+        "expected >= 50 golden DDEP ENSDF files, got {}",
+        ens_files.len()
     );
 
     let mut datasets = Vec::new();

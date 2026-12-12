@@ -11,33 +11,28 @@ Figure~\ref{fig:overlays} compares normalized differential spectra $dN/dE$ compu
 \end{figure}
 
 \section{Preset Comparison and Regime Analysis}
-Figure~\ref{fig:mean_err} and Table~\ref{tab:beta_full} summarize mean-energy deviations across all 23 golden $\beta^-$ and $\beta^+$ spectra for \texttt{FastAnalytical}, \texttt{StandardDirac}, and \texttt{HighPrecision}, while Figure~\ref{fig:shape_metrics} shows the full-spectrum Pearson $r$ and Total Variation distance for every nuclide.
+Figure~\ref{fig:mean_err} and Table~\ref{tab:beta_full} summarize mean-energy deviations across all 43 golden $\beta^-$ and $\beta^+$ spectra for \texttt{FastAnalytical}, \texttt{StandardDirac}, and \texttt{HighPrecision}, while Figure~\ref{fig:shape_metrics} shows the full-spectrum Pearson $r$ and Total Variation distance for every nuclide.
 
 Key physical findings:
 \begin{itemize}
-  \item \textbf{Allowed $\beta^-$ and $\beta^+$ decays} (\nuc{H}{3}, \nuc{C}{14}, \nuc{P}{32}, \nuc{S}{35}, \nuc{Co}{60}, \nuc{Au}{198}, \nuc{F}{18}, \nuc{Na}{22}, \nuc{Cu}{64}, \nuc{Ga}{68}): mean energies agree within $0.03\%$--$1.4\%$ and differential spectrum correlations exceed $r = 0.9994$ ($r \ge 0.99995$ on all four positron emitters).
+  \item \textbf{Allowed $\beta^-$ and $\beta^+$ decays} (\nuc{H}{3}, \nuc{C}{14}, \nuc{P}{32}, \nuc{S}{35}, \nuc{Ca}{45}, \nuc{Co}{58}, \nuc{Fe}{59}, \nuc{Co}{60}, \nuc{Zr}{95}, \nuc{Nb}{95}, \nuc{I}{131}, \nuc{Cs}{134}, \nuc{Au}{198}, \nuc{F}{18}, \nuc{Na}{22}, \nuc{Cu}{64}, \nuc{Ga}{68}): mean energies agree within $0.09\%$--$1.4\%$ and differential spectrum correlations exceed $r = 0.9992$ ($r \ge 0.99984$ on all five positron emitters).
   \item \textbf{Low-energy atomic exchange} (\nuc{Ni}{63}, \nuc{Ru}{106}, \nuc{Pu}{241}): on high-$Z$, low-endpoint \nuc{Pu}{241} ($Z=94$, $E_0 = 20.8\,\text{keV}$), numerical Dirac + atomic exchange (\texttt{StandardDirac}) halves the mean-energy error relative to \texttt{FastAnalytical} ($0.94\%$ vs.\ $1.84\%$) and achieves $r = 0.99942$ ($\mathrm{TV} = 0.0077$).
-  \item \textbf{Unique forbidden transitions} (\nuc{Sr}{90}, \nuc{Y}{90}, \nuc{Kr}{85}, \nuc{K}{40}): exact Behrens--B\"uhring $C_U^{(L)}$ shape factors up to 3rd unique forbidden (\nuc{K}{40}, $\Delta J = 4$) reproduce mean energies within $0.05\%$--$0.52\%$ and shapes with $r \ge 0.99816$.
-  \item \textbf{Non-unique forbidden transitions} (\nuc{Bi}{210}, \nuc{Cs}{137}, \nuc{Tc}{99}, \nuc{Sm}{151}, \nuc{Rb}{87}): combining curated experimental shape factors and Woods--Saxon + $\Lambda_{\text{CVC}}$ form factors yields $0.52\%$ error on \nuc{Bi}{210} ($r = 0.99976$) and $0.54\%$ on \nuc{Cs}{137}. The largest residual in the entire corpus is 2nd non-unique forbidden \nuc{Tc}{99} ($3.91\%$, $\mathrm{TV} = 0.0319$), reflecting sensitivity to the specific shell-model matrix element parameterization.
+  \item \textbf{Unique forbidden transitions} (\nuc{Sr}{89}, \nuc{Sr}{90}, \nuc{Y}{90}, \nuc{Y}{91}, \nuc{Kr}{85}, \nuc{K}{40}, \nuc{Tl}{204}): exact Behrens--B\"uhring $C_U^{(L)}$ shape factors up to 3rd unique forbidden (\nuc{K}{40}, $\Delta J = 4$) reproduce mean energies within $0.05\%$--$0.87\%$ and shapes with $r \ge 0.99755$.
+  \item \textbf{Non-unique forbidden transitions} (\nuc{Cl}{36}, \nuc{Rb}{87}, \nuc{Tc}{99}, \nuc{Cs}{137}, \nuc{Ba}{140}, \nuc{La}{140}, \nuc{Ce}{141}, \nuc{Ce}{144}, \nuc{Pr}{144}, \nuc{Pm}{147}, \nuc{Sm}{151}, \nuc{Eu}{152}, \nuc{Eu}{154}, \nuc{Tm}{170}, \nuc{Bi}{210}): the expanded 25-entry literature shape-factor registry combined with Woods--Saxon + $\Lambda_{\text{CVC}}$ form factors achieves $0.10\%$ on 2nd non-unique \nuc{Tc}{99} ($r = 0.99944$), $0.33\%$ on 2nd non-unique \nuc{Cl}{36} ($r = 0.99707$), $0.04\%$ ($0.00\%$ in \texttt{HighPrecision}) on 3rd non-unique \nuc{Rb}{87}, and $0.52\%$ on \nuc{Bi}{210} ($r = 0.99976$).
 \end{itemize}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/fig_mean_energy_comparison.pdf}
-\caption{Relative mean-energy deviation $|\Delta\Eavg|$ (\%) across all 23 golden spectra for \texttt{FastAnalytical}, \texttt{StandardDirac}, and \texttt{HighPrecision}.}
+\includegraphics[width=0.92\textwidth]{figures/fig_mean_energy_comparison.pdf}
+\caption{Relative mean-energy deviation $|\Delta\Eavg|$ (\%) across all 43 golden spectra for \texttt{FastAnalytical}, \texttt{StandardDirac}, and \texttt{HighPrecision}.}
 \label{fig:mean_err}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{figures/fig_shape_metrics.pdf}
-\caption{Differential spectrum agreement across all 23 golden spectra (\texttt{StandardDirac}): $1 - r$ on a logarithmic scale (top) and Total Variation distance (bottom).}
+\caption{Differential spectrum agreement across all 43 golden spectra (\texttt{StandardDirac}): $1 - r$ on a logarithmic scale (top) and Total Variation distance (bottom).}
 \label{fig:shape_metrics}
 \end{figure}
 
-\begin{table}[H]
-\centering
-\caption{Complete 23-spectrum beta-minus and beta-plus validation table against IAEA LiveChart \texttt{bin\_beta}. Errors are color-coded: \textcolor{ok}{$\le 1\%$}, \textcolor{warn}{$1$--$3\%$}, \textcolor{bad}{$>3\%$}.}
-\label{tab:beta_full}
 \input{build/tables/beta_table.tex}
-\end{table}

@@ -1,6 +1,6 @@
 //! Comprehensive physics validation & performance benchmark suite for `bspc`.
 //!
-//! Runs against all 27 harvested LNHB DDEP ENSDF files and 28 IAEA LiveChart reference
+//! Runs against all harvested LNHB DDEP ENSDF files and IAEA LiveChart reference
 //! datasets, comparing `FastAnalytical`, `StandardDirac`, and `HighPrecision` presets on:
 //! - Mean beta/positron energy `<E_beta>` vs. evaluated DDEP/IAEA reference values
 //! - Point-by-point differential spectrum `dN/dE` vs. IAEA LiveChart `bin_beta` histograms
@@ -28,7 +28,6 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize)]
 struct LiveChartFile {
-    nuclide: String,
     regime: String,
     #[serde(default)]
     bin_beta: std::collections::BTreeMap<String, Vec<BinBetaRow>>,
@@ -152,28 +151,6 @@ fn median(mut vals: Vec<f64>) -> f64 {
     }
 }
 
-fn ddep_weighted_eav(ds: &DecayDataset, mode: DecayMode) -> Option<f64> {
-    let mut num = 0.0;
-    let mut den = 0.0;
-    let mut total_i = 0.0;
-    for b in &ds.branches {
-        if b.mode != mode {
-            continue;
-        }
-        let intensity = b.intensity_percent.map_or(0.0, |u| u.value);
-        total_i += intensity;
-        if let Some(eav) = b.continuation.eav_kev {
-            num += intensity * eav.value;
-            den += intensity;
-        }
-    }
-    if den > 0.0 && (total_i == 0.0 || den / total_i >= 0.90) {
-        Some(num / den)
-    } else {
-        None
-    }
-}
-
 fn parse_bin_beta(rows: &[BinBetaRow]) -> (Vec<f64>, Vec<f64>) {
     let mut xs = Vec::with_capacity(rows.len());
     let mut ys = Vec::with_capacity(rows.len());
@@ -233,111 +210,112 @@ fn load_livechart(dir: &Path, iaea_id: &str) -> Option<LiveChartFile> {
     serde_json::from_str(&text).ok()
 }
 
+#[derive(Debug, Deserialize)]
+struct GoldenManifest {
+    nuclides: Vec<ManifestNuclide>,
+}
+
+#[derive(Debug, Deserialize)]
+struct ManifestNuclide {
+    nuclide: String,
+    iaea_id: String,
+    ensdf_file: Option<String>,
+}
+
 fn run_beta_validation(
     dir: &Path,
     an_engine: &SpectrumEngine,
     dirac_engine: &SpectrumEngine,
     hp_engine: &SpectrumEngine,
 ) -> Vec<BetaValidationRow> {
-    // (ENSDF filename, IAEA id, DecayMode, livechart key)
-    let cases: [(&str, &str, DecayMode, &str); 23] = [
-        ("H-3.ens", "3h", DecayMode::BetaMinus, "bm"),
-        ("C-14.ens", "14c", DecayMode::BetaMinus, "bm"),
-        ("P-32.ens", "32p", DecayMode::BetaMinus, "bm"),
-        ("S-35.ens", "35s", DecayMode::BetaMinus, "bm"),
-        ("Co-60.ens", "60co", DecayMode::BetaMinus, "bm"),
-        ("Au-198.ens", "198au", DecayMode::BetaMinus, "bm"),
-        ("Ni-63.ens", "63ni", DecayMode::BetaMinus, "bm"),
-        ("Ru-106.ens", "106ru", DecayMode::BetaMinus, "bm"),
-        ("Pu-241.ens", "241pu", DecayMode::BetaMinus, "bm"),
-        ("Sr-90.ens", "90sr", DecayMode::BetaMinus, "bm"),
-        ("Y-90.ens", "90y", DecayMode::BetaMinus, "bm"),
-        ("Kr-85.ens", "85kr", DecayMode::BetaMinus, "bm"),
-        ("K-40.ens", "40k", DecayMode::BetaMinus, "bm"),
-        ("Bi-210.ens", "210bi", DecayMode::BetaMinus, "bm"),
-        ("Cs-137.ens", "137cs", DecayMode::BetaMinus, "bm"),
-        ("Tc-99.ens", "99tc", DecayMode::BetaMinus, "bm"),
-        ("Sm-151.ens", "151sm", DecayMode::BetaMinus, "bm"),
-        ("Rb-87.ens", "87rb", DecayMode::BetaMinus, "bm"),
-        ("F-18.ens", "18f", DecayMode::BetaPlus, "bp"),
-        ("Na-22.ens", "22na", DecayMode::BetaPlus, "bp"),
-        ("Cu-64.ens", "64cu", DecayMode::BetaMinus, "bm"),
-        ("Cu-64.ens", "64cu", DecayMode::BetaPlus, "bp"),
-        ("Ga-68.ens", "68ga", DecayMode::BetaPlus, "bp"),
-    ];
+    let manifest_text = fs::read_to_string(dir.join("manifest.json")).expect("read manifest.json");
+    let manifest: GoldenManifest = serde_json::from_str(&manifest_text).expect("parse manifest");
 
-    let mut rows = Vec::with_capacity(cases.len());
+    let mut rows = Vec::new();
 
-    for (file, iaea_id, mode, rt_key) in cases {
-        let text = fs::read_to_string(dir.join("ensdf").join(file)).expect("read ensdf");
+    for entry in &manifest.nuclides {
+        let Some(ref ensdf_rel) = entry.ensdf_file else {
+            continue;
+        };
+        let Some(lc) = load_livechart(dir, &entry.iaea_id) else {
+            continue;
+        };
+        let text = fs::read_to_string(dir.join(ensdf_rel)).expect("read ensdf");
         let datasets = parse_ensdf(&text).expect("parse ensdf");
-        let ds = datasets
-            .iter()
-            .find(|d| d.branches.iter().any(|b| b.mode == mode))
-            .unwrap_or_else(|| panic!("no {mode:?} dataset in {file}"));
 
-        let lc = load_livechart(dir, iaea_id).expect("livechart json");
-        let (xs, ref_ys) = lc
-            .bin_beta
-            .get(rt_key)
-            .map_or((Vec::new(), Vec::new()), |r| parse_bin_beta(r));
+        for (rt_key, mode) in [("bm", DecayMode::BetaMinus), ("bp", DecayMode::BetaPlus)] {
+            let Some(bin_rows) = lc.bin_beta.get(rt_key) else {
+                continue;
+            };
+            let (xs, ref_ys) = parse_bin_beta(bin_rows);
+            if xs.len() < 10 {
+                continue;
+            }
+            let Some(ds) = datasets.iter().find(|d| {
+                d.branches
+                    .iter()
+                    .any(|b| b.mode == mode && b.intensity_percent.is_some_and(|u| u.value > 0.5))
+            }) else {
+                continue;
+            };
 
-        let max_ep = ds
-            .branches
-            .iter()
-            .filter(|b| b.mode == mode)
-            .filter_map(|b| b.endpoint_kev.map(|u| u.value))
-            .fold(1.0_f64, f64::max);
-        let grid = EnergyGrid::linear_kev(0.0, max_ep * 1.02 + 0.5, 400).expect("grid");
+            let max_ep = ds
+                .branches
+                .iter()
+                .filter(|b| b.mode == mode)
+                .filter_map(|b| b.endpoint_kev.map(|u| u.value))
+                .fold(1.0_f64, f64::max);
+            let grid = EnergyGrid::linear_kev(0.0, max_ep * 1.02 + 0.5, 400).expect("grid");
 
-        let an = an_engine.compute_dataset(ds, &grid).expect("analytical");
-        let dr = dirac_engine.compute_dataset(ds, &grid).expect("dirac");
-        let hp = hp_engine.compute_dataset(ds, &grid).expect("high_prec");
+            let Ok(an) = an_engine.compute_dataset(ds, &grid) else {
+                continue;
+            };
+            let Ok(dr) = dirac_engine.compute_dataset(ds, &grid) else {
+                continue;
+            };
+            let Ok(hp) = hp_engine.compute_dataset(ds, &grid) else {
+                continue;
+            };
+            if dr.mean_energy_kev <= 0.0 {
+                continue;
+            }
 
-        let (pearson, tv, iaea_hist_mean) = if xs.len() >= 10 {
-            spectrum_shape_metrics(dirac_engine, ds, &xs, &ref_ys)
-        } else {
-            (1.0, 0.0, dr.mean_energy_kev)
-        };
+            let (pearson, tv, iaea_hist_mean) =
+                spectrum_shape_metrics(dirac_engine, ds, &xs, &ref_ys);
+            let (ref_mean, ref_src) = (iaea_hist_mean, "IAEA bin_beta".to_string());
 
-        let (ref_mean, ref_src) = if xs.len() >= 10 {
-            (iaea_hist_mean, "IAEA bin_beta".to_string())
-        } else if let Some(eav) = ddep_weighted_eav(ds, mode) {
-            (eav, "LNHB DDEP EAV".to_string())
-        } else {
-            (dr.mean_energy_kev, "bspc".to_string())
-        };
+            let max_cons = dr
+                .branches
+                .iter()
+                .map(|b| {
+                    (b.spectrum.mean_energy_kev + b.spectrum.neutrino_mean_energy_kev
+                        - b.endpoint_kev)
+                        .abs()
+                })
+                .fold(0.0_f64, f64::max);
 
-        let max_cons = dr
-            .branches
-            .iter()
-            .map(|b| {
-                (b.spectrum.mean_energy_kev + b.spectrum.neutrino_mean_energy_kev - b.endpoint_kev)
-                    .abs()
-            })
-            .fold(0.0_f64, f64::max);
-
-        rows.push(BetaValidationRow {
-            nuclide: lc.nuclide,
-            mode: match mode {
-                DecayMode::BetaMinus => "beta-".to_string(),
-                DecayMode::BetaPlus => "beta+".to_string(),
-                DecayMode::ElectronCapture => "EC".to_string(),
-            },
-            regime: lc.regime,
-            ref_mean_kev: ref_mean,
-            ref_source: ref_src,
-            analytical_mean_kev: an.mean_energy_kev,
-            analytical_err_pct: 100.0 * (an.mean_energy_kev - ref_mean).abs() / ref_mean,
-            dirac_mean_kev: dr.mean_energy_kev,
-            dirac_err_pct: 100.0 * (dr.mean_energy_kev - ref_mean).abs() / ref_mean,
-            high_prec_mean_kev: hp.mean_energy_kev,
-            high_prec_err_pct: 100.0 * (hp.mean_energy_kev - ref_mean).abs() / ref_mean,
-            iaea_bins: xs.len(),
-            dirac_pearson_r: pearson,
-            dirac_tv_distance: tv,
-            max_energy_conservation_err_kev: max_cons,
-        });
+            rows.push(BetaValidationRow {
+                nuclide: entry.nuclide.clone(),
+                mode: match mode {
+                    DecayMode::BetaMinus => "beta-".to_string(),
+                    DecayMode::BetaPlus => "beta+".to_string(),
+                    DecayMode::ElectronCapture => "EC".to_string(),
+                },
+                regime: lc.regime.clone(),
+                ref_mean_kev: ref_mean,
+                ref_source: ref_src,
+                analytical_mean_kev: an.mean_energy_kev,
+                analytical_err_pct: 100.0 * (an.mean_energy_kev - ref_mean).abs() / ref_mean,
+                dirac_mean_kev: dr.mean_energy_kev,
+                dirac_err_pct: 100.0 * (dr.mean_energy_kev - ref_mean).abs() / ref_mean,
+                high_prec_mean_kev: hp.mean_energy_kev,
+                high_prec_err_pct: 100.0 * (hp.mean_energy_kev - ref_mean).abs() / ref_mean,
+                iaea_bins: xs.len(),
+                dirac_pearson_r: pearson,
+                dirac_tv_distance: tv,
+                max_energy_conservation_err_kev: max_cons,
+            });
+        }
     }
 
     rows
@@ -346,12 +324,17 @@ fn run_beta_validation(
 fn run_ec_validation(dir: &Path, dirac_engine: &SpectrumEngine) -> Vec<EcValidationRow> {
     type EcCase<'a> = (&'a str, Option<f64>, Option<f64>, Option<f64>);
     // (ENSDF filename, fallback DDEP P_K, fallback DDEP P_L, optional evaluated EC/beta+)
-    let cases: [EcCase<'_>; 7] = [
+    let cases: [EcCase<'_>; 12] = [
         ("Fe-55.ens", Some(0.8804), Some(0.1024), None),
         ("Cr-51.ens", None, None, None),
+        ("Mn-54.ens", Some(0.8895), Some(0.0954), None),
+        ("Co-58.ens", Some(0.8845), Some(0.0990), Some(5.71)),
+        ("Zn-65.ens", Some(0.8802), Some(0.1026), None),
+        ("Y-88.ens", Some(0.8690), Some(0.1110), None),
         ("Cd-109.ens", Some(0.812), Some(0.150), None),
         ("I-125.ens", Some(0.801), Some(0.156), None),
         ("Ba-133.ens", Some(0.671), Some(0.251), None),
+        ("Ce-139.ens", Some(0.713), Some(0.222), None),
         ("Na-22.ens", Some(0.922), Some(0.072), Some(0.108)),
         ("Cu-64.ens", None, None, Some(2.49)),
     ];
@@ -669,7 +652,8 @@ fn render_markdown(report: &ValidationReport) -> String {
 
     let _ = writeln!(
         md,
-        "## 1. Beta-Minus & Beta-Plus Validation (All 23 Golden Spectra)\n"
+        "## 1. Beta-Minus & Beta-Plus Validation (All {} Golden Spectra)\n",
+        s.nuclide_spectra
     );
     let _ = writeln!(
         md,

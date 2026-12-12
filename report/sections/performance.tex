@@ -1,6 +1,6 @@
 \chapter{Computational Performance and Streaming I/O}
 
-Beyond physical fidelity, \texttt{bspc} is engineered for high-throughput inventory simulations and archive-scale ENSDF ingestion. Release-mode benchmarks are measured automatically as part of the validation suite (\texttt{validation\_report}) on single spectra, multi-branch decays, parallel \texttt{rayon} batches across all 29 harvested DDEP datasets, and a 1,160-dataset ($3.95\,\text{MiB}$) concatenated ENSDF archive streamed through \texttt{EnsdfReader<R: BufRead>}.
+Beyond physical fidelity, \texttt{bspc} is engineered for high-throughput inventory simulations and archive-scale ENSDF ingestion. Release-mode benchmarks are measured automatically as part of the validation suite (\texttt{validation\_report}) on single spectra, multi-branch decays, parallel \texttt{rayon} batches across all 60 harvested DDEP datasets, and a 2,400-dataset ($11.05\,\text{MiB}$) concatenated ENSDF archive streamed through \texttt{EnsdfReader<R: BufRead>}.
 
 \begin{figure}[H]
 \centering
@@ -18,7 +18,7 @@ Beyond physical fidelity, \texttt{bspc} is engineered for high-throughput invent
 
 Key performance characteristics:
 \begin{itemize}
-  \item \textbf{Interactive analytical speed}: single 500-point spectra complete in $1.37\,\text{ms}$ ($>700\,\text{spectra/s}$), and all 29 DDEP datasets evaluate in parallel in $0.63\,\text{s}$.
-  \item \textbf{Practical numerical Dirac solving}: full radial Dirac + Mougeot atomic exchange takes $43\,\text{ms}$ per 500-point spectrum ($23\,\text{spectra/s}$), and all 29 DDEP datasets complete in $2.1\,\text{s}$ via \texttt{rayon}.
-  \item \textbf{Archive-scale ENSDF I/O}: \texttt{EnsdfReader} sustains $\sim 188\,\text{MiB/s}$ ($>55{,}000\,\text{datasets/s}$) while holding only a single dataset block in memory, and the strict 80-column writer formats $>85{,}000\,\text{datasets/s}$ with verified Read$\to$Write$\to$Read round-trip fidelity across all 27 DDEP files.
+  \item \textbf{Interactive analytical speed}: single 500-point spectra complete in $1.36\,\text{ms}$ ($>730\,\text{spectra/s}$), and all 60 DDEP datasets evaluate in parallel in $1.83\,\text{s}$.
+  \item \textbf{Practical numerical Dirac solving}: full radial Dirac + Mougeot atomic exchange takes $44\,\text{ms}$ per 500-point spectrum ($22.7\,\text{spectra/s}$), and all 60 DDEP datasets complete in $6.0\,\text{s}$ via \texttt{rayon}.
+  \item \textbf{Archive-scale ENSDF I/O}: \texttt{EnsdfReader} sustains $\sim 147\,\text{MiB/s}$ ($>32{,}000\,\text{datasets/s}$) while holding only a single dataset block in memory, and the strict 80-column writer formats $>46{,}000\,\text{datasets/s}$ with verified Read$\to$Write$\to$Read round-trip fidelity across all 52 DDEP files.
 \end{itemize}
