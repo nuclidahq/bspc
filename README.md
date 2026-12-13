@@ -137,4 +137,4 @@ mypy --strict python examples
 See [report/benchmark_report.pdf](report/benchmark_report.pdf) (and [docs/BENCHMARKS.md](docs/BENCHMARKS.md)) for the full physics validation and performance benchmark report, and [docs/SPEC.md](docs/SPEC.md) for the architecture and physics specification.
 
 ## License
-MIT
+MIT (applies to source code and documentation). Third-party evaluated nuclear data snapshots under [`benchmarks/golden/`](benchmarks/golden/DATA_NOTICE.md) remain subject to their original providers' terms and attribution requirements and are excluded from distributed packages.
