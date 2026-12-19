@@ -529,6 +529,12 @@ impl PyUncertaintyResult {
     const fn samples(&self) -> usize {
         self.inner.samples
     }
+
+    /// Seed used for Monte Carlo sampling (`None` for linear propagation); pass it back to reproduce a run.
+    #[getter]
+    const fn seed(&self) -> Option<u64> {
+        self.inner.seed
+    }
 }
 
 /// High-level beta-spectrum calculation engine.
@@ -573,6 +579,7 @@ impl PySpectrumEngine {
     }
 
     /// Compute spectrum with linear (`n_samples == 0`) or Monte Carlo (`n_samples > 0`) uncertainty propagation.
+    /// With `seed=None` a random seed is used; the seed used is returned on the result.
     #[pyo3(signature = (dataset, grid, n_samples=0, seed=None))]
     fn compute_with_uncertainty(
         &self,

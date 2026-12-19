@@ -38,6 +38,9 @@ pub struct UncertaintyResult {
     pub method: String,
     /// Number of Monte Carlo samples (`0` for linear sensitivity propagation).
     pub samples: usize,
+    /// Seed used for Monte Carlo sampling (`None` for linear sensitivity propagation).
+    /// Pass it back as `Some(seed)` to reproduce a run.
+    pub seed: Option<u64>,
 }
 
 /// Deterministic SplitMix64 PRNG for reproducible Monte Carlo uncertainty propagation.
@@ -153,6 +156,7 @@ pub fn propagate_uncertainty_linear(
         nominal,
         method: "linear".to_string(),
         samples: 0,
+        seed: None,
     })
 }
 
@@ -168,7 +172,8 @@ pub fn propagate_uncertainty_mc(
     let nominal = engine.compute_dataset(dataset, grid)?;
     let samples = n_samples.max(2);
     let n_pts = grid.len();
-    let mut rng = SplitMix64::new(seed.unwrap_or_else(random_seed));
+    let seed = seed.unwrap_or_else(random_seed);
+    let mut rng = SplitMix64::new(seed);
 
     let mut mean_vals = Vec::with_capacity(samples);
     let mut nu_vals = Vec::with_capacity(samples);
@@ -226,6 +231,7 @@ pub fn propagate_uncertainty_mc(
         nominal,
         method: "monte_carlo".to_string(),
         samples,
+        seed: Some(seed),
     })
 }
 
@@ -254,8 +260,18 @@ mod tests {
         let engine = SpectrumEngine::new(PhysicsConfig::analytical());
 
         let lin = propagate_uncertainty_linear(&engine, &co60, &grid).expect("linear");
-        let mc = propagate_uncertainty_mc(&engine, &co60, &grid, 40, None).expect("mc");
+        let mc = propagate_uncertainty_mc(&engine, &co60, &grid, 40, Some(42)).expect("mc");
+        assert_eq!(lin.seed, None);
+        assert_eq!(mc.seed, Some(42));
         assert_ne!(random_seed(), random_seed());
+
+        // Same seed reproduces the run exactly; the returned seed of a random run replays it.
+        let mc_again = propagate_uncertainty_mc(&engine, &co60, &grid, 40, Some(42)).expect("mc");
+        assert_eq!(mc, mc_again);
+        let mc_rand = propagate_uncertainty_mc(&engine, &co60, &grid, 8, None).expect("mc rand");
+        let used = mc_rand.seed.expect("seed recorded");
+        let mc_replay = propagate_uncertainty_mc(&engine, &co60, &grid, 8, Some(used)).expect("mc");
+        assert_eq!(mc_rand, mc_replay);
 
         assert_eq!(lin.method, "linear");
         assert_eq!(lin.samples, 0);
@@ -276,14 +292,13 @@ mod tests {
             br.intensity_percent = br.intensity_percent.map(|u| Uncertain::exact(u.value));
         }
         let lin_ex = propagate_uncertainty_linear(&engine, &exact_ds, &grid).expect("lin exact");
-        let mc_ex = propagate_uncertainty_mc(&engine, &exact_ds, &grid, 4, Some(random_seed()))
-            .expect("mc");
+        let mc_ex = propagate_uncertainty_mc(&engine, &exact_ds, &grid, 4, Some(1)).expect("mc");
         assert!(lin_ex.mean_energy_kev.sigma().expect("0").abs() < 1e-15);
         assert!(mc_ex.mean_energy_kev.sigma().expect("0").abs() < 1e-15);
 
         // Error propagation on invalid dataset
         exact_ds.branches.clear();
         assert!(propagate_uncertainty_linear(&engine, &exact_ds, &grid).is_err());
-        assert!(propagate_uncertainty_mc(&engine, &exact_ds, &grid, 4, None).is_err());
+        assert!(propagate_uncertainty_mc(&engine, &exact_ds, &grid, 4, Some(1)).is_err());
     }
 }
