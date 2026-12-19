@@ -4,14 +4,13 @@
 //! Nitescu et al. (2023) Löwdin non-orthogonal overlap schemes.
 
 use bspc_atomic::{
-    BoundWavefunction, RadialPotential, electronic_configuration, solve_bound_dirac,
-    solve_continuum_dirac,
+    BoundWavefunction, ContinuumWavefunction, RadialPotential, electronic_configuration,
+    solve_bound_dirac, solve_continuum_dirac_to_radius,
 };
 use bspc_math::{CubicSpline, integrate_trapezoid};
 use bspc_types::{AtomicNumber, DecayMode};
 
 use crate::error::PhysicsError;
-use crate::numerical_dirac::stretched_u_nodes;
 use crate::traits::ExchangeModel;
 
 /// Disabled atomic exchange model ($1 + \eta_T(W) = 1$).
@@ -108,9 +107,176 @@ fn invert_overlap_matrix(mat: &[Vec<f64>]) -> Vec<Vec<f64>> {
     inv
 }
 
+/// Lowest tabulated kinetic energy $W - 1$ for $\eta_T$ (about 5 eV).
+const ETA_MIN_KINETIC: f64 = 1.0e-5;
+
+/// Maximum continuum phase $p\,r$ (radians) integrated for one overlap. Beyond it the integrand
+/// is a fast oscillation times a smooth bound tail, so a smooth taper ends the integral with an
+/// error that falls off faster than any power of $p$ times the taper width.
+const MAX_OVERLAP_PHASE: f64 = 800.0;
+
+/// Fraction of the integration range used by the cosine-squared taper when the range is cut.
+const TAPER_FRACTION: f64 = 0.25;
+
+/// Relative amplitude below which a bound orbital tail is treated as zero when choosing how far
+/// the continuum solution must extend.
+const TAIL_AMPLITUDE_CUTOFF: f64 = 1.0e-8;
+
+/// Composite Simpson rule on a non-uniform grid (trapezoid on a final odd interval).
+fn integrate_simpson_nonuniform(x: &[f64], y: &[f64]) -> f64 {
+    let n = x.len();
+    let mut acc = 0.0;
+    let mut i = 0;
+    while i + 2 < n {
+        let h0 = x[i + 1] - x[i];
+        let h1 = x[i + 2] - x[i + 1];
+        let hs = h0 + h1;
+        acc += hs / 6.0
+            * ((2.0 - h1 / h0) * y[i]
+                + hs.powi(2) / (h0 * h1) * y[i + 1]
+                + (2.0 - h0 / h1) * y[i + 2]);
+        i += 2;
+    }
+    if i + 1 < n {
+        acc += 0.5 * (x[i + 1] - x[i]) * (y[i] + y[i + 1]);
+    }
+    acc
+}
+
+/// Bound orbital with natural cubic-spline interpolants of $P$ and $Q$ in $t = \ln r$.
+///
+/// Bound orbitals are smooth on their logarithmic grid, so a spline in $\ln r$ can be evaluated
+/// on the much finer, oscillation-resolving continuum grid without aliasing.
+struct SplinedOrbital {
+    wf: BoundWavefunction,
+    r_min: f64,
+    r_max: f64,
+    p_spline: CubicSpline,
+    q_spline: CubicSpline,
+    /// Radius beyond which $|P| + |Q|$ is below `TAIL_AMPLITUDE_CUTOFF` of its peak.
+    r_extent: f64,
+}
+
+impl SplinedOrbital {
+    fn new(wf: BoundWavefunction) -> Self {
+        let t: Vec<f64> = wf.r_grid.iter().map(|r| r.ln()).collect();
+        let p_spline = CubicSpline::new(t.clone(), wf.p_grid.clone()).expect("bound grid valid");
+        let q_spline = CubicSpline::new(t, wf.q_grid.clone()).expect("bound grid valid");
+        let amp = |i: usize| wf.p_grid[i].abs() + wf.q_grid[i].abs();
+        let peak = (0..wf.r_grid.len()).map(amp).fold(0.0, f64::max);
+        let last_sig = (0..wf.r_grid.len())
+            .rev()
+            .find(|&i| amp(i) > TAIL_AMPLITUDE_CUTOFF * peak)
+            .expect("normalized orbital has a peak");
+        let r_extent = wf.r_grid[(last_sig + 1).min(wf.r_grid.len() - 1)];
+        Self {
+            r_min: wf.r_grid[0],
+            r_max: *wf.r_grid.last().expect("non-empty"),
+            p_spline,
+            q_spline,
+            r_extent,
+            wf,
+        }
+    }
+
+    /// Interpolated $(P(r), Q(r))$, taken as zero outside the solved grid.
+    fn eval(&self, r: f64) -> (f64, f64) {
+        if r < self.r_min || r > self.r_max {
+            return (0.0, 0.0);
+        }
+        let t = r.ln();
+        (self.p_spline.eval(t), self.q_spline.eval(t))
+    }
+
+    /// Overlap $\int w(r) (P_a P + Q_a Q)\,dr$ of this orbital with `(p_a, q_a)` sampled on `r_a`.
+    ///
+    /// `taper = Some((r_start, r_end))` applies $w(r) = \cos^2$ from 1 at `r_start` to 0 at
+    /// `r_end`; `None` uses $w = 1$.
+    fn overlap_with(
+        &self,
+        r_a: &[f64],
+        p_a: &[f64],
+        q_a: &[f64],
+        taper: Option<(f64, f64)>,
+    ) -> f64 {
+        let integrand: Vec<f64> = r_a
+            .iter()
+            .zip(p_a.iter().zip(q_a.iter()))
+            .map(|(&r, (&pa, &qa))| {
+                let (pb, qb) = self.eval(r);
+                (pa * pb + qa * qb) * taper_weight(r, taper)
+            })
+            .collect();
+        integrate_simpson_nonuniform(r_a, &integrand)
+    }
+}
+
+/// Cosine-squared taper weight (1 before `r_start`, 0 after `r_end`).
+fn taper_weight(r: f64, taper: Option<(f64, f64)>) -> f64 {
+    match taper {
+        Some((r_start, r_end)) if r > r_start => {
+            if r >= r_end {
+                0.0
+            } else {
+                let x = (r - r_start) / (r_end - r_start);
+                (0.5 * std::f64::consts::PI * x).cos().powi(2)
+            }
+        }
+        _ => 1.0,
+    }
+}
+
+/// Logarithmic kinetic-energy nodes $s_i = \ln(W_i - 1)$ over $[\max(10^{-4}(W_0 - 1), 5\,\text{eV}), W_0 - 1]$.
+///
+/// $\eta_T$ rises steeply as $E \to 0$ but is smooth in $\ln E$.
+fn log_energy_nodes(w0: f64, n_nodes: usize) -> Vec<f64> {
+    let s_max = (w0 - 1.0).ln();
+    let s_min = ((w0 - 1.0) * 1.0e-4)
+        .max(ETA_MIN_KINETIC)
+        .ln()
+        .min(s_max - 1.0);
+    let n = n_nodes.max(8);
+    (0..n)
+        .map(|i| s_min + (s_max - s_min) * i as f64 / (n - 1) as f64)
+        .collect()
+}
+
+/// Potential difference $V(r) - V'(r)$ (parent minus daughter) on the continuum grid.
+fn potential_difference_on(
+    cont: &ContinuumWavefunction,
+    parent_pot: &dyn RadialPotential,
+    daughter_pot: &dyn RadialPotential,
+) -> Vec<f64> {
+    cont.r_grid
+        .iter()
+        .map(|&r| parent_pot.potential_electron(r) - daughter_pot.potential_electron(r))
+        .collect()
+}
+
+/// How the continuum-parent overlap $\langle E'|n\rangle$ is evaluated.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OverlapMethod {
+    /// Dirac Green's identity (Harston & Pyper 1992; Mougeot & Bisch 2014). Because
+    /// $H' \psi'_E = W \psi'_E$ and $H \psi_n = W_n \psi_n$, with $H - H' = V - V'$:
+    /// $$\langle E'|n\rangle = -\frac{1}{W - W_n}\int (V(r) - V'(r))(P'_E P_n + Q'_E Q_n)\,dr.$$
+    /// The small overlap is computed directly, not as a difference of two large integrals.
+    GreensIdentity,
+    /// Direct quadrature with the numerical daughter-bound components projected out.
+    /// Kept as an independent cross-check of the Green's identity in the tests.
+    #[cfg_attr(not(test), allow(dead_code))]
+    DirectProjected,
+}
+
 struct BoundChannel {
-    orbitals: Vec<(BoundWavefunction, f64)>,
+    /// Occupied parent orbitals $|n\kappa\rangle$ and their fractional occupancy.
+    parents: Vec<(SplinedOrbital, f64)>,
+    /// Daughter orbitals $|n\kappa\rangle'$ with the same quantum numbers.
+    daughters: Vec<SplinedOrbital>,
+    /// $S_{mn} = \langle m' | n \rangle$ (daughter $m$, parent $n$).
+    s_mat: Vec<Vec<f64>>,
     s_inv: Option<Vec<Vec<f64>>>,
+    /// Radius the continuum must reach so that no bound-orbital overlap is truncated.
+    r_extent: f64,
 }
 
 impl BoundChannel {
@@ -121,75 +287,148 @@ impl BoundChannel {
         kappa: i32,
         scheme: ExchangeScheme,
     ) -> Self {
-        let cfg = electronic_configuration(z_parent);
-        let mut orbitals = Vec::new();
-        for sub in cfg {
+        let mut parents = Vec::new();
+        let mut daughters = Vec::new();
+        for sub in electronic_configuration(z_parent) {
             if sub.kappa == kappa {
-                let wf = solve_bound_dirac(parent_pot, sub.n, kappa).expect("valid bound orbital");
+                let wf_p =
+                    solve_bound_dirac(parent_pot, sub.n, kappa).expect("valid bound orbital");
+                let wf_d =
+                    solve_bound_dirac(daughter_pot, sub.n, kappa).expect("valid daughter orbital");
                 let occ_frac = f64::from(sub.electrons) / 2.0;
-                orbitals.push((wf, occ_frac));
+                parents.push((SplinedOrbital::new(wf_p), occ_frac));
+                daughters.push(SplinedOrbital::new(wf_d));
             }
         }
 
-        let s_inv = if scheme == ExchangeScheme::LowdinNonOrthogonal && !orbitals.is_empty() {
-            let mut daughter_orbs = Vec::with_capacity(orbitals.len());
-            for (p_orb, _) in &orbitals {
-                daughter_orbs.push(
-                    solve_bound_dirac(daughter_pot, p_orb.n, kappa)
-                        .expect("valid daughter orbital"),
-                );
+        let n = parents.len();
+        let mut s_mat = vec![vec![0.0; n]; n];
+        for (m, d) in daughters.iter().enumerate() {
+            for (k, (p, _)) in parents.iter().enumerate() {
+                s_mat[m][k] = p.overlap_with(&d.wf.r_grid, &d.wf.p_grid, &d.wf.q_grid, None);
             }
-            let n = orbitals.len();
-            let mut s_mat = vec![vec![0.0; n]; n];
-            for i in 0..n {
-                for j in 0..n {
-                    s_mat[i][j] = radial_overlap(
-                        &daughter_orbs[i].r_grid,
-                        &daughter_orbs[i].p_grid,
-                        &daughter_orbs[i].q_grid,
-                        &orbitals[j].0.r_grid,
-                        &orbitals[j].0.p_grid,
-                        &orbitals[j].0.q_grid,
-                    );
-                }
-            }
-            Some(invert_overlap_matrix(&s_mat))
-        } else {
-            None
-        };
+        }
+        let s_inv = (scheme == ExchangeScheme::LowdinNonOrthogonal && n > 0)
+            .then(|| invert_overlap_matrix(&s_mat));
+        let r_extent = parents
+            .iter()
+            .map(|(o, _)| o.r_extent)
+            .chain(daughters.iter().map(|o| o.r_extent))
+            .fold(0.0, f64::max);
 
-        Self { orbitals, s_inv }
+        Self {
+            parents,
+            daughters,
+            s_mat,
+            s_inv,
+            r_extent,
+        }
     }
 
-    /// Evaluate the exchange amplitude $T_\kappa(W)$ for either $\kappa = -1$ (use $P$) or $\kappa = +1$ (use $Q$).
-    fn eval_t(&self, r_c: &[f64], p_c: &[f64], q_c: &[f64], wf_c_nuc: f64, use_p: bool) -> f64 {
-        if self.orbitals.is_empty() {
+    /// Outer radius of the overlap integrals and the taper used when the phase cap cuts the range.
+    fn integration_range(&self, p_mom: f64) -> (f64, Option<(f64, f64)>) {
+        let r_phase = MAX_OVERLAP_PHASE / p_mom;
+        if self.r_extent > r_phase {
+            (r_phase, Some(((1.0 - TAPER_FRACTION) * r_phase, r_phase)))
+        } else {
+            (self.r_extent, None)
+        }
+    }
+
+    /// Solve the daughter continuum $(W, \kappa)$ far enough for this channel and return
+    /// $T_\kappa(W)$ with the continuum wavefunction.
+    fn amplitude_at(
+        &self,
+        parent_pot: &dyn RadialPotential,
+        daughter_pot: &dyn RadialPotential,
+        w: f64,
+        p_mom: f64,
+        kappa: i32,
+    ) -> (f64, ContinuumWavefunction) {
+        let (r_int, taper) = self.integration_range(p_mom);
+        let wf =
+            solve_continuum_dirac_to_radius(daughter_pot, w, kappa, DecayMode::BetaMinus, r_int)
+                .expect("valid continuum w > 1");
+        let t = self.eval_t(
+            &wf,
+            kappa < 0,
+            taper,
+            OverlapMethod::GreensIdentity,
+            &potential_difference_on(&wf, parent_pot, daughter_pot),
+        );
+        (t, wf)
+    }
+
+    /// Exchange amplitude $T_\kappa(W)$ (Harston & Pyper 1992; Nitescu & Šimkovic 2024, Eqs. 27-28):
+    /// $$T = -\sum_n \frac{\langle E'|n\rangle\, g'_n(R)}{\langle n'|n\rangle\, g'_E(R)}$$
+    /// with $g = P$ for $\kappa = -1$ and $g = Q$ for $\kappa = +1$. The bound amplitude at the
+    /// nucleus is the daughter orbital's, because the $\beta$ electron is created in the daughter
+    /// atom. The overlaps $\langle E'|n\rangle$ are evaluated by `method` (see [`OverlapMethod`]);
+    /// `dv` is $V - V'$ on the continuum grid and is used only by the Green's identity.
+    fn eval_t(
+        &self,
+        cont: &ContinuumWavefunction,
+        use_p: bool,
+        taper: Option<(f64, f64)>,
+        method: OverlapMethod,
+        dv: &[f64],
+    ) -> f64 {
+        if self.parents.is_empty() {
             return 0.0;
         }
-        let raw_overlaps: Vec<f64> = self
-            .orbitals
-            .iter()
-            .map(|(orb, _)| radial_overlap(&orb.r_grid, &orb.p_grid, &orb.q_grid, r_c, p_c, q_c))
-            .collect();
+        let (r_c, p_c, q_c) = (&cont.r_grid, &cont.p_grid, &cont.q_grid);
+        let ov_p: Vec<f64> = match method {
+            OverlapMethod::GreensIdentity => {
+                let dvp: Vec<f64> = dv.iter().zip(p_c).map(|(d, p)| d * p).collect();
+                let dvq: Vec<f64> = dv.iter().zip(q_c).map(|(d, q)| d * q).collect();
+                self.parents
+                    .iter()
+                    .map(|(o, _)| {
+                        -o.overlap_with(r_c, &dvp, &dvq, taper) / (cont.energy_w - o.wf.energy_w)
+                    })
+                    .collect()
+            }
+            OverlapMethod::DirectProjected => {
+                let ov_d: Vec<f64> = self
+                    .daughters
+                    .iter()
+                    .map(|o| o.overlap_with(r_c, p_c, q_c, taper))
+                    .collect();
+                self.parents
+                    .iter()
+                    .enumerate()
+                    .map(|(k, (o, _))| {
+                        let raw = o.overlap_with(r_c, p_c, q_c, taper);
+                        let spurious: f64 = ov_d
+                            .iter()
+                            .enumerate()
+                            .map(|(m, &od)| od * self.s_mat[m][k])
+                            .sum();
+                        raw - spurious
+                    })
+                    .collect()
+            }
+        };
 
+        let wf_c_nuc = if use_p {
+            cont.p_at_r_nuc
+        } else {
+            cont.q_at_r_nuc
+        };
         let mut t_sum = 0.0;
-        for (i, (orb, occ_frac)) in self.orbitals.iter().enumerate() {
-            let eff_overlap = self.s_inv.as_ref().map_or_else(
-                || raw_overlaps[i],
+        for (i, (_, occ_frac)) in self.parents.iter().enumerate() {
+            let amp = self.s_inv.as_ref().map_or_else(
+                || ov_p[i] / self.s_mat[i][i],
                 |s_inv| {
-                    let mut acc = 0.0;
-                    for (j, &ov) in raw_overlaps.iter().enumerate() {
-                        acc += ov * s_inv[j][i];
-                    }
-                    acc
+                    ov_p.iter()
+                        .enumerate()
+                        .map(|(j, &ov)| ov * s_inv[j][i])
+                        .sum()
                 },
             );
-            let wf_b_nuc = if use_p {
-                orb.p_at_r_nuc
-            } else {
-                orb.q_at_r_nuc
-            };
-            t_sum += -occ_frac * (eff_overlap / wf_c_nuc) * wf_b_nuc;
+            let d = &self.daughters[i].wf;
+            let wf_b_nuc = if use_p { d.p_at_r_nuc } else { d.q_at_r_nuc };
+            t_sum += -occ_frac * amp * wf_b_nuc / wf_c_nuc;
         }
         t_sum
     }
@@ -199,13 +438,13 @@ impl BoundChannel {
 #[derive(Debug, Clone)]
 pub struct DiracExchangeModel {
     scheme: ExchangeScheme,
-    u_min: f64,
-    u_max: f64,
+    s_min: f64,
+    s_max: f64,
     eta_spline: Option<CubicSpline>,
 }
 
 impl DiracExchangeModel {
-    /// Precompute $1 + \eta_T(W)$ on `n_nodes` stretched-$u$ points over $(1, W_0]$.
+    /// Precompute $1 + \eta_T(W)$ on `n_nodes` logarithmic kinetic-energy points over $(1, W_0]$.
     ///
     /// For $\beta^+$ decay, atomic exchange is zero ($\eta_T = 0$) and no bound-state solves
     /// are performed.
@@ -221,8 +460,8 @@ impl DiracExchangeModel {
         if mode != DecayMode::BetaMinus {
             return Ok(Self {
                 scheme,
-                u_min: 0.0,
-                u_max: 1.0,
+                s_min: 0.0,
+                s_max: 1.0,
                 eta_spline: None,
             });
         }
@@ -230,32 +469,16 @@ impl DiracExchangeModel {
         let s_chan = BoundChannel::build(parent_pot, daughter_pot, z_parent, -1, scheme);
         let p_chan = BoundChannel::build(parent_pot, daughter_pot, z_parent, 1, scheme);
 
-        let u_nodes = stretched_u_nodes(w0, n_nodes);
-        let u_min = u_nodes[0];
-        let u_max = *u_nodes.last().expect("n >= 8");
+        let s_nodes = log_energy_nodes(w0, n_nodes);
+        let s_min = s_nodes[0];
+        let s_max = *s_nodes.last().expect("n >= 8");
 
-        let mut eta_vals = Vec::with_capacity(u_nodes.len());
-        for &u in &u_nodes {
-            let w = 1.0 + u * u;
-            let wf_s = solve_continuum_dirac(daughter_pot, w, -1, DecayMode::BetaMinus)
-                .expect("valid continuum w > 1");
-            let wf_p = solve_continuum_dirac(daughter_pot, w, 1, DecayMode::BetaMinus)
-                .expect("valid continuum w > 1");
-
-            let ts = s_chan.eval_t(
-                &wf_s.r_grid,
-                &wf_s.p_grid,
-                &wf_s.q_grid,
-                wf_s.p_at_r_nuc,
-                true,
-            );
-            let tp = p_chan.eval_t(
-                &wf_p.r_grid,
-                &wf_p.p_grid,
-                &wf_p.q_grid,
-                wf_p.q_at_r_nuc,
-                false,
-            );
+        let mut eta_vals = Vec::with_capacity(s_nodes.len());
+        for &s in &s_nodes {
+            let w = 1.0 + s.exp();
+            let p_mom = (w * w - 1.0).sqrt();
+            let (ts, wf_s) = s_chan.amplitude_at(parent_pot, daughter_pot, w, p_mom, -1);
+            let (tp, wf_p) = p_chan.amplitude_at(parent_pot, daughter_pot, w, p_mom, 1);
 
             let ps_sq = wf_s.p_at_r_nuc * wf_s.p_at_r_nuc;
             let qp_sq = wf_p.q_at_r_nuc * wf_p.q_at_r_nuc;
@@ -267,11 +490,11 @@ impl DiracExchangeModel {
             eta_vals.push(eta);
         }
 
-        let eta_spline = CubicSpline::new(u_nodes, eta_vals).expect("u_nodes strictly increasing");
+        let eta_spline = CubicSpline::new(s_nodes, eta_vals).expect("s_nodes strictly increasing");
         Ok(Self {
             scheme,
-            u_min,
-            u_max,
+            s_min,
+            s_max,
             eta_spline: Some(eta_spline),
         })
     }
@@ -282,8 +505,11 @@ impl ExchangeModel for DiracExchangeModel {
         let Some(spline) = &self.eta_spline else {
             return 1.0;
         };
-        let u = (w - 1.0).max(0.0).sqrt().clamp(self.u_min, self.u_max);
-        (1.0 + spline.eval(u)).max(1.0e-6)
+        let s = (w - 1.0)
+            .max(ETA_MIN_KINETIC)
+            .ln()
+            .clamp(self.s_min, self.s_max);
+        (1.0 + spline.eval(s)).max(1.0e-6)
     }
 
     fn name(&self) -> &'static str {
@@ -402,5 +628,121 @@ mod tests {
         assert!((p0 - 10.0).abs() < 1e-15 && (q0 - 30.0).abs() < 1e-15);
         let (p1, q1) = interp_pq(&[1.0, 2.0], &[10.0, 20.0], &[30.0, 40.0], 3.0);
         assert!((p1 - 20.0).abs() < 1e-15 && (q1 - 40.0).abs() < 1e-15);
+    }
+
+    #[test]
+    fn ni63_exchange_is_smooth_decreasing_and_node_converged() {
+        let zp = AtomicNumber::new(28).expect("Ni");
+        let zd = AtomicNumber::new(29).expect("Cu");
+        let p_pot = MoliereScreenedPotential::new(UniformSphereNucleus::new(zp, 5.0).expect("p"));
+        let d_pot = MoliereScreenedPotential::new(UniformSphereNucleus::new(zd, 5.0).expect("d"));
+        let w0 = kev_to_total_w(66.945);
+
+        // Exchange is a smooth, decreasing enhancement for 63Ni and is converged in node count
+        let ex_fine = DiracExchangeModel::build(
+            &p_pot,
+            &d_pot,
+            zp,
+            DecayMode::BetaMinus,
+            w0,
+            48,
+            ExchangeScheme::MougeotOrthogonal,
+        )
+        .expect("fine");
+        let ex_24 = DiracExchangeModel::build(
+            &p_pot,
+            &d_pot,
+            zp,
+            DecayMode::BetaMinus,
+            w0,
+            24,
+            ExchangeScheme::MougeotOrthogonal,
+        )
+        .expect("24");
+        let mut prev = f64::INFINITY;
+        for i in 0..60 {
+            let e_kev = 0.2 * (60.0_f64 / 0.2).powf(f64::from(i) / 59.0);
+            let w = kev_to_total_w(e_kev);
+            let f = ex_fine.evaluate(w);
+            assert!(
+                f < prev && f > 1.0,
+                "eta not decreasing at {e_kev} keV: {f}"
+            );
+            prev = f;
+            let diff = (ex_24.evaluate(w) - f).abs();
+            assert!(diff < 2.0e-4, "24-node table off by {diff} at {e_kev} keV");
+        }
+    }
+
+    #[test]
+    fn greens_identity_matches_projected_direct_overlap() {
+        // Two independent overlap evaluations must give the same exchange amplitude
+        for (z, a_r, e0) in [(28u8, 5.0, 66.945), (82, 7.1, 63.5)] {
+            let zp = AtomicNumber::new(z).expect("zp");
+            let zd = AtomicNumber::new(z + 1).expect("zd");
+            let p_pot =
+                MoliereScreenedPotential::new(UniformSphereNucleus::new(zp, a_r).expect("p"));
+            let d_pot =
+                MoliereScreenedPotential::new(UniformSphereNucleus::new(zd, a_r).expect("d"));
+            for (kappa, scheme) in [
+                (-1, ExchangeScheme::MougeotOrthogonal),
+                (1, ExchangeScheme::LowdinNonOrthogonal),
+            ] {
+                let chan = BoundChannel::build(&p_pot, &d_pot, zp, kappa, scheme);
+                for e_kev in [0.3, 2.0, 10.0, e0, 1500.0] {
+                    let w = kev_to_total_w(e_kev);
+                    let p_mom = (w * w - 1.0).sqrt();
+                    let (t_green, wf) = chan.amplitude_at(&p_pot, &d_pot, w, p_mom, kappa);
+                    let dv = potential_difference_on(&wf, &p_pot, &d_pot);
+                    let taper = chan.integration_range(p_mom).1;
+                    let t_direct =
+                        chan.eval_t(&wf, kappa < 0, taper, OverlapMethod::DirectProjected, &dv);
+                    assert!(
+                        (t_green - t_direct).abs() < 2.0e-4 * t_green.abs() + 1.0e-7,
+                        "Z={z} kappa={kappa} E={e_kev} keV: {t_green} vs {t_direct}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn exchange_numerical_helpers() {
+        // Non-uniform Simpson is exact for quadratics (even interval count)
+        let x = [0.0, 1.0, 2.5];
+        let y: Vec<f64> = x.iter().map(|v| v * v).collect();
+        assert!((integrate_simpson_nonuniform(&x, &y) - 2.5_f64.powi(3) / 3.0).abs() < 1e-12);
+        // Odd interval count closes with a trapezoid (exact for linear integrands)
+        let x = [0.0, 0.5, 1.75, 3.0];
+        assert!((integrate_simpson_nonuniform(&x, &x) - 4.5).abs() < 1e-12);
+
+        // Taper weight
+        assert!((taper_weight(5.0, None) - 1.0).abs() < 1e-15);
+        assert!((taper_weight(1.0, Some((2.0, 4.0))) - 1.0).abs() < 1e-15);
+        assert!((taper_weight(3.0, Some((2.0, 4.0))) - 0.5).abs() < 1e-12);
+        assert!(taper_weight(4.0, Some((2.0, 4.0))).abs() < 1e-15);
+
+        // Log nodes: 5 eV floor for low endpoints, 1e-4 * E0 otherwise
+        let nodes = log_energy_nodes(1.01, 8);
+        assert_eq!(nodes.len(), 8);
+        assert!((nodes[0] - ETA_MIN_KINETIC.ln()).abs() < 1e-12);
+        assert!((nodes[7] - 0.01_f64.ln()).abs() < 1e-12);
+        let nodes = log_energy_nodes(3.0, 4);
+        assert_eq!(nodes.len(), 8);
+        assert!((nodes[0] - 2.0e-4_f64.ln()).abs() < 1e-12);
+
+        // Splined orbital: zero outside its grid; spline reproduces the knots
+        let zp = AtomicNumber::new(6).expect("C");
+        let pot = MoliereScreenedPotential::new(UniformSphereNucleus::new(zp, 3.0).expect("p"));
+        let orb = SplinedOrbital::new(solve_bound_dirac(&pot, 1, -1).expect("1s"));
+        assert_eq!(orb.eval(orb.r_min * 0.5), (0.0, 0.0));
+        assert_eq!(orb.eval(orb.r_max * 2.0), (0.0, 0.0));
+        let k = orb.wf.r_grid.len() / 2;
+        let (pk, qk) = orb.eval(orb.wf.r_grid[k]);
+        assert!((pk - orb.wf.p_grid[k]).abs() < 1e-10 && (qk - orb.wf.q_grid[k]).abs() < 1e-10);
+        assert!(orb.r_extent > orb.r_min && orb.r_extent <= orb.r_max);
+        // Self-overlap of a normalized orbital is 1
+        let norm = orb.overlap_with(&orb.wf.r_grid, &orb.wf.p_grid, &orb.wf.q_grid, None);
+        assert!((norm - 1.0).abs() < 1e-4, "norm={norm}");
     }
 }

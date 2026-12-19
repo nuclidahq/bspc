@@ -5,7 +5,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use bspc_engine::{PhysicsConfig, SpectrumEngine};
+use bspc_engine::{ExchangeKind, PhysicsConfig, SpectrumEngine};
 use bspc_ensdf::{ReferenceTable, parse_ensdf};
 use bspc_types::{DecayMode, EnergyGrid};
 
@@ -77,9 +77,11 @@ fn validates_dirac_exchange_on_low_energy_golden_nuclides() {
         SpectrumEngine::new(PhysicsConfig::standard_dirac()).with_reference_table(ref_table);
 
     // (LNHB filename, expected <E_beta> keV from IAEA LiveChart/DDEP, max relative diff %)
+    // The evaluated means exclude atomic exchange; exchange lowers the 63Ni mean by about 1.8%
+    // (Mougeot, Radioprotection 49 (2014) 269, validated against the measured spectrum).
     let cases: [(&str, f64, f64); 4] = [
         ("H-3.ens", 5.682, 2.0),
-        ("Ni-63.ens", 17.44, 2.5),
+        ("Ni-63.ens", 17.44, 3.0),
         ("Ru-106.ens", 10.03, 3.0),
         ("Pu-241.ens", 5.227, 4.0),
     ];
@@ -113,6 +115,31 @@ fn validates_dirac_exchange_on_low_energy_golden_nuclides() {
             max_rel_pct
         );
     }
+
+    // Exchange shift of the 63Ni mean energy: Mougeot (2014) reports about -1.8%
+    let no_ex = SpectrumEngine::new(PhysicsConfig {
+        atomic_exchange: ExchangeKind::None,
+        ..PhysicsConfig::standard_dirac()
+    })
+    .with_reference_table(Arc::new(
+        ReferenceTable::from_livechart_csv(&ref_csv).expect("parse csv"),
+    ));
+    let text = fs::read_to_string(dir.join("ensdf").join("Ni-63.ens")).expect("read ni63");
+    let ds = &parse_ensdf(&text).expect("parse ni63")[0];
+    let grid = EnergyGrid::linear_kev(0.0, 68.0, 200).expect("grid");
+    let with_ex = engine
+        .compute_dataset(ds, &grid)
+        .expect("ex")
+        .mean_energy_kev;
+    let without = no_ex
+        .compute_dataset(ds, &grid)
+        .expect("no ex")
+        .mean_energy_kev;
+    let shift_pct = 100.0 * (with_ex - without) / without;
+    assert!(
+        (-3.5..=-1.0).contains(&shift_pct),
+        "63Ni exchange shift {shift_pct:.2}% outside [-3.5%, -1.0%]"
+    );
 }
 
 #[test]
