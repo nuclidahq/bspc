@@ -51,6 +51,11 @@ pub struct PhysicsConfig {
     pub radiative: RadiativeKind,
     /// Include leading-order kinematic nuclear recoil correction.
     pub nuclear_recoil: bool,
+    /// Include the leading CVC weak-magnetism correction for allowed Gamow-Teller transitions.
+    ///
+    /// Off in every preset: the impulse-approximation ratio $b/Ac \approx 3.7$ is exact only for
+    /// isospin-analog transitions and can be far off for complex nuclei.
+    pub weak_magnetism: bool,
     /// Apply curated experimental / many-body shape factors to non-unique forbidden transitions.
     pub use_experimental_shapes: bool,
 }
@@ -65,6 +70,7 @@ impl PhysicsConfig {
             atomic_exchange: ExchangeKind::None,
             radiative: RadiativeKind::Sirlin,
             nuclear_recoil: true,
+            weak_magnetism: false,
             use_experimental_shapes: true,
         }
     }
@@ -79,6 +85,7 @@ impl PhysicsConfig {
             atomic_exchange: ExchangeKind::Mougeot,
             radiative: RadiativeKind::SirlinHigherOrder,
             nuclear_recoil: true,
+            weak_magnetism: false,
             use_experimental_shapes: true,
         }
     }
@@ -93,6 +100,7 @@ impl PhysicsConfig {
             atomic_exchange: ExchangeKind::Lowdin,
             radiative: RadiativeKind::SirlinHigherOrder,
             nuclear_recoil: true,
+            weak_magnetism: false,
             use_experimental_shapes: true,
         }
     }
@@ -107,6 +115,7 @@ impl PhysicsConfig {
             atomic_exchange: ExchangeKind::Lowdin,
             radiative: RadiativeKind::SirlinHigherOrder,
             nuclear_recoil: true,
+            weak_magnetism: false,
             use_experimental_shapes: true,
         }
     }
@@ -120,6 +129,7 @@ impl PhysicsConfig {
             atomic_exchange: ExchangeKind::None,
             radiative: RadiativeKind::None,
             nuclear_recoil: false,
+            weak_magnetism: false,
             use_experimental_shapes: false,
         }
     }
@@ -164,5 +174,6 @@ mod tests {
         assert!(!bare.atomic_screening);
         assert_eq!(bare.radiative, RadiativeKind::None);
         assert!(!bare.nuclear_recoil);
+        assert!(!bare.weak_magnetism);
     }
 }
