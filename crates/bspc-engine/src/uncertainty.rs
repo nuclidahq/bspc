@@ -260,13 +260,13 @@ mod tests {
         let engine = SpectrumEngine::new(PhysicsConfig::analytical());
 
         let lin = propagate_uncertainty_linear(&engine, &co60, &grid).expect("linear");
-        let mc = propagate_uncertainty_mc(&engine, &co60, &grid, 40, Some(42)).expect("mc");
+        let mc = propagate_uncertainty_mc(&engine, &co60, &grid, 40, Some(1729)).expect("mc");
         assert_eq!(lin.seed, None);
-        assert_eq!(mc.seed, Some(42));
+        assert_eq!(mc.seed, Some(1729));
         assert_ne!(random_seed(), random_seed());
 
         // Same seed reproduces the run exactly; the returned seed of a random run replays it.
-        let mc_again = propagate_uncertainty_mc(&engine, &co60, &grid, 40, Some(42)).expect("mc");
+        let mc_again = propagate_uncertainty_mc(&engine, &co60, &grid, 40, Some(1729)).expect("mc");
         assert_eq!(mc, mc_again);
         let mc_rand = propagate_uncertainty_mc(&engine, &co60, &grid, 8, None).expect("mc rand");
         let used = mc_rand.seed.expect("seed recorded");
