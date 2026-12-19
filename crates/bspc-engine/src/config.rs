@@ -53,6 +53,9 @@ pub struct PhysicsConfig {
     pub nuclear_recoil: bool,
     /// Apply curated experimental / many-body shape factors to non-unique forbidden transitions.
     pub use_experimental_shapes: bool,
+    /// Fall back to a Woods-Saxon + $\Lambda_{\text{CVC}}$ single-particle Behrens-Bühring estimate
+    /// for unmeasured first-forbidden non-unique transitions (rough; off in every preset).
+    pub use_woods_saxon_fallback: bool,
 }
 
 impl PhysicsConfig {
@@ -66,6 +69,7 @@ impl PhysicsConfig {
             radiative: RadiativeKind::Sirlin,
             nuclear_recoil: true,
             use_experimental_shapes: true,
+            use_woods_saxon_fallback: false,
         }
     }
 
@@ -80,6 +84,7 @@ impl PhysicsConfig {
             radiative: RadiativeKind::SirlinHigherOrder,
             nuclear_recoil: true,
             use_experimental_shapes: true,
+            use_woods_saxon_fallback: false,
         }
     }
 
@@ -94,6 +99,7 @@ impl PhysicsConfig {
             radiative: RadiativeKind::SirlinHigherOrder,
             nuclear_recoil: true,
             use_experimental_shapes: true,
+            use_woods_saxon_fallback: false,
         }
     }
 
@@ -108,6 +114,7 @@ impl PhysicsConfig {
             radiative: RadiativeKind::SirlinHigherOrder,
             nuclear_recoil: true,
             use_experimental_shapes: true,
+            use_woods_saxon_fallback: false,
         }
     }
 
@@ -121,6 +128,7 @@ impl PhysicsConfig {
             radiative: RadiativeKind::None,
             nuclear_recoil: false,
             use_experimental_shapes: false,
+            use_woods_saxon_fallback: false,
         }
     }
 }
