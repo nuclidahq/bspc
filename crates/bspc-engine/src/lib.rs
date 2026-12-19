@@ -8,7 +8,9 @@ pub mod uncertainty;
 pub use config::{ExchangeKind, LeptonSolverKind, PhysicsConfig, RadiativeKind};
 pub use engine::{BranchResult, DecayResult, EcBranchOutput, SpectrumEngine};
 pub use error::EngineError;
-pub use uncertainty::{UncertaintyResult, propagate_uncertainty_linear, propagate_uncertainty_mc};
+pub use uncertainty::{
+    UncertaintyResult, propagate_uncertainty_linear, propagate_uncertainty_mc, random_seed,
+};
 
 /// Package version string for `bspc-engine`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

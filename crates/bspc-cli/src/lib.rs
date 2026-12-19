@@ -99,6 +99,9 @@ pub enum Command {
         /// Optional uncertainty propagation mode (`linear` or `mc`).
         #[arg(long, value_enum)]
         uncertainty: Option<UncertaintyArg>,
+        /// Seed for `--uncertainty mc` (random when not given) to reproduce a run.
+        #[arg(long)]
+        seed: Option<u64>,
     },
 }
 
@@ -198,6 +201,7 @@ pub fn execute(cli: &Cli) -> Result<String, Box<dyn Error>> {
             format,
             reference_csv,
             uncertainty,
+            seed,
         } => {
             let text = fs::read_to_string(ensdf_file)?;
             let datasets = parse_ensdf(&text)?;
@@ -227,7 +231,7 @@ pub fn execute(cli: &Cli) -> Result<String, Box<dyn Error>> {
                     (u.nominal, u.mean_energy_kev.sigma())
                 }
                 Some(UncertaintyArg::Mc) => {
-                    let u = propagate_uncertainty_mc(&engine, ds, &grid, 10, 42)?;
+                    let u = propagate_uncertainty_mc(&engine, ds, &grid, 10, *seed)?;
                     (u.nominal, u.mean_energy_kev.sigma())
                 }
             };
@@ -307,9 +311,12 @@ mod tests {
             "json",
             "--uncertainty",
             "mc",
+            "--seed",
+            "42",
         ]);
         let out_json = execute(&c_json).expect("json");
         assert!(out_json.contains("\"mean_energy_kev\""));
+        assert_eq!(out_json, execute(&c_json).expect("json again"));
 
         // CSV with bare-fermi
         let c_csv = Cli::parse_from([
