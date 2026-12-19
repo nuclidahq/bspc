@@ -4,13 +4,24 @@
 //! ($I_\beta \pm \sigma_{I_\beta}$) uncertainties into 1-sigma uncertainty bands on the
 //! total $\beta^\pm$ PDF, mean kinetic energy $\langle E_\beta \rangle$, and mean neutrino energy.
 
+use std::collections::hash_map::RandomState;
 use std::f64::consts::TAU;
+use std::hash::BuildHasher;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use bspc_ensdf::DecayDataset;
 use bspc_types::{EnergyGrid, Uncertain};
 
 use crate::engine::{DecayResult, SpectrumEngine};
 use crate::error::EngineError;
+
+/// Generate a non-deterministic 64-bit random seed from OS entropy (`RandomState`)
+/// mixed with a monotonic counter so consecutive calls are distinct.
+pub fn random_seed() -> u64 {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    let seq = COUNTER.fetch_add(1, Ordering::Relaxed);
+    RandomState::new().hash_one(seq)
+}
 
 /// Propagated 1-sigma uncertainties for a `DecayDataset` spectrum evaluation.
 #[derive(Debug, Clone, PartialEq)]
@@ -27,6 +38,9 @@ pub struct UncertaintyResult {
     pub method: String,
     /// Number of Monte Carlo samples (`0` for linear sensitivity propagation).
     pub samples: usize,
+    /// Seed used for Monte Carlo sampling (`None` for linear sensitivity propagation).
+    /// Pass it back as `Some(seed)` to reproduce a run.
+    pub seed: Option<u64>,
 }
 
 /// Deterministic SplitMix64 PRNG for reproducible Monte Carlo uncertainty propagation.
@@ -142,21 +156,23 @@ pub fn propagate_uncertainty_linear(
         nominal,
         method: "linear".to_string(),
         samples: 0,
+        seed: None,
     })
 }
 
-/// Propagate ENSDF endpoint and branching-intensity uncertainties via deterministic seeded
-/// Gaussian Monte Carlo sampling (`n_samples >= 2`).
+/// Propagate ENSDF endpoint and branching-intensity uncertainties via Gaussian Monte Carlo
+/// sampling (`n_samples >= 2`). Uses a fresh OS-entropy random seed when `seed` is `None`.
 pub fn propagate_uncertainty_mc(
     engine: &SpectrumEngine,
     dataset: &DecayDataset,
     grid: &EnergyGrid,
     n_samples: usize,
-    seed: u64,
+    seed: Option<u64>,
 ) -> Result<UncertaintyResult, EngineError> {
     let nominal = engine.compute_dataset(dataset, grid)?;
     let samples = n_samples.max(2);
     let n_pts = grid.len();
+    let seed = seed.unwrap_or_else(random_seed);
     let mut rng = SplitMix64::new(seed);
 
     let mut mean_vals = Vec::with_capacity(samples);
@@ -215,6 +231,7 @@ pub fn propagate_uncertainty_mc(
         nominal,
         method: "monte_carlo".to_string(),
         samples,
+        seed: Some(seed),
     })
 }
 
@@ -243,7 +260,18 @@ mod tests {
         let engine = SpectrumEngine::new(PhysicsConfig::analytical());
 
         let lin = propagate_uncertainty_linear(&engine, &co60, &grid).expect("linear");
-        let mc = propagate_uncertainty_mc(&engine, &co60, &grid, 40, 42).expect("mc");
+        let mc = propagate_uncertainty_mc(&engine, &co60, &grid, 40, Some(1729)).expect("mc");
+        assert_eq!(lin.seed, None);
+        assert_eq!(mc.seed, Some(1729));
+        assert_ne!(random_seed(), random_seed());
+
+        // Same seed reproduces the run exactly; the returned seed of a random run replays it.
+        let mc_again = propagate_uncertainty_mc(&engine, &co60, &grid, 40, Some(1729)).expect("mc");
+        assert_eq!(mc, mc_again);
+        let mc_rand = propagate_uncertainty_mc(&engine, &co60, &grid, 8, None).expect("mc rand");
+        let used = mc_rand.seed.expect("seed recorded");
+        let mc_replay = propagate_uncertainty_mc(&engine, &co60, &grid, 8, Some(used)).expect("mc");
+        assert_eq!(mc_rand, mc_replay);
 
         assert_eq!(lin.method, "linear");
         assert_eq!(lin.samples, 0);
@@ -264,13 +292,13 @@ mod tests {
             br.intensity_percent = br.intensity_percent.map(|u| Uncertain::exact(u.value));
         }
         let lin_ex = propagate_uncertainty_linear(&engine, &exact_ds, &grid).expect("lin exact");
-        let mc_ex = propagate_uncertainty_mc(&engine, &exact_ds, &grid, 4, 1).expect("mc exact");
+        let mc_ex = propagate_uncertainty_mc(&engine, &exact_ds, &grid, 4, Some(1)).expect("mc");
         assert!(lin_ex.mean_energy_kev.sigma().expect("0").abs() < 1e-15);
         assert!(mc_ex.mean_energy_kev.sigma().expect("0").abs() < 1e-15);
 
         // Error propagation on invalid dataset
         exact_ds.branches.clear();
         assert!(propagate_uncertainty_linear(&engine, &exact_ds, &grid).is_err());
-        assert!(propagate_uncertainty_mc(&engine, &exact_ds, &grid, 4, 1).is_err());
+        assert!(propagate_uncertainty_mc(&engine, &exact_ds, &grid, 4, Some(1)).is_err());
     }
 }

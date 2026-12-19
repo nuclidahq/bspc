@@ -144,6 +144,8 @@ class UncertaintyResult:
     def method(self) -> str: ...
     @property
     def samples(self) -> int: ...
+    @property
+    def seed(self) -> int | None: ...
 
 class SpectrumEngine:
     def __init__(
@@ -158,5 +160,5 @@ class SpectrumEngine:
         dataset: DecayDataset,
         grid: EnergyGrid,
         n_samples: int = 0,
-        seed: int = 42,
+        seed: int | None = None,
     ) -> UncertaintyResult: ...

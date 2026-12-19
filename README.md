@@ -11,7 +11,7 @@ Production-grade **ENSDF beta-decay and electron-capture spectrum library** in *
   - Relativistic Electron Capture ($P_K, P_{L_1}, P_{L_2}, P_{L_3}, P_M, P_{N+}$, Bahcall/Vatai $B_x$, unique 1st-forbidden $L_3$, competing $EC/\beta^+$ ratios, and atomic $K$/$L$ X-ray & Auger relaxation).
   - Sirlin (1967) $O(\alpha)$ + Sirlin–Zucchini / Wilkinson $O(Z\alpha^2, Z^2\alpha^3)$ radiative corrections, Knipp–Uhlenbeck–Bloch internal bremsstrahlung, and kinematic nuclear recoil.
   - Non-unique forbidden nuclear structure: radial Woods–Saxon + spin-orbit + Coulomb nucleon solver, Wigner 3j/9j single-particle form factors, $\Lambda_{\text{CVC}}$, curated experimental shape-factor registry, and pluggable `NuclearMatrixElementProvider` trait.
-  - Linear sensitivity and seeded Gaussian Monte Carlo uncertainty propagation.
+  - Linear sensitivity and Gaussian Monte Carlo uncertainty propagation (random seed unless given; the seed used is returned).
 - **Strict Empirical Validation**: Validated across all 81 harvested LNHB DDEP ENSDF files and IAEA LiveChart / AME2020 / Angeli–Marinova (2013) reference datasets.
 - **Engineering Quality**: SOLID trait-driven architecture, `#![deny(unsafe_code)]` across all 8 core Rust crates, **100.00% Rust line & region coverage**, and **100.00% Python branch coverage**.
 
@@ -78,7 +78,7 @@ print(f"<E_nu>   = {res.neutrino_mean_energy_kev:.3f} keV")
 print(f"Integral = {np.trapezoid(neutrino_pdf, energy_kev):.6f}")
 
 # Linear (n_samples=0) or Monte Carlo (n_samples>0) uncertainty propagation
-unc = engine.compute_with_uncertainty(datasets[0], grid, n_samples=50, seed=42)
+unc = engine.compute_with_uncertainty(datasets[0], grid, n_samples=50, seed=1729)
 print(f"<E_beta> = {unc.mean_energy_kev:.3f} +/- {unc.mean_energy_sigma_kev:.3f} keV")
 ```
 

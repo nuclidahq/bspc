@@ -120,6 +120,14 @@ def test_non_unique_and_uncertainty_propagation() -> None:
     assert abs(lin.nominal.mean_energy_kev - lin.mean_energy_kev) < 1e-12
 
     mc = engine.compute_with_uncertainty(bi210, grid, n_samples=20, seed=7)
+    assert mc.seed == 7
+    assert lin.seed is None
+    mc_again = engine.compute_with_uncertainty(bi210, grid, n_samples=20, seed=7)
+    assert mc_again.mean_energy_sigma_kev == mc.mean_energy_sigma_kev
+    mc_rand = engine.compute_with_uncertainty(bi210, grid, n_samples=5)
+    assert isinstance(mc_rand.seed, int)
+    mc_replay = engine.compute_with_uncertainty(bi210, grid, n_samples=5, seed=mc_rand.seed)
+    assert mc_replay.mean_energy_sigma_kev == mc_rand.mean_energy_sigma_kev
     assert mc.method == "monte_carlo"
     assert mc.samples == 20
     assert mc.mean_energy_sigma_kev > 0.0
