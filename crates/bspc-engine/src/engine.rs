@@ -514,7 +514,7 @@ impl SpectrumEngine {
 ///
 /// $J \to J$ ($J > 0$) transitions are mixed, but the Fermi part is isospin-forbidden except
 /// between analog states, so Gamow-Teller is used for them.
-fn allowed_channel(parent: &[SpinParity], daughter: &[SpinParity]) -> RecoilChannel {
+const fn allowed_channel(parent: &[SpinParity], daughter: &[SpinParity]) -> RecoilChannel {
     match (parent.first(), daughter.first()) {
         (Some(p), Some(d)) if p.two_j == 0 && d.two_j == 0 => RecoilChannel::Fermi,
         _ => RecoilChannel::GamowTeller,
