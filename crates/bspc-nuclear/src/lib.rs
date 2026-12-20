@@ -15,6 +15,7 @@ pub use form_factors::{
 };
 pub use registry::{
     ExperimentalShapeRegistry, NuclearMatrixElementProvider, ShapeFactorEntry, ShapeFactorParam,
+    woods_saxon_first_non_unique_entry,
 };
 pub use woods_saxon::{
     E2_MEV_FM, HBAR2_OVER_2MN_MEV_FM2, NucleonWavefunction, WoodsSaxonParams,

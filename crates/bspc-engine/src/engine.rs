@@ -11,7 +11,10 @@ use bspc_atomic::{
     UniformSphereNucleus,
 };
 use bspc_ensdf::{DecayDataset, ReferenceTable, elton_rms_radius_fm};
-use bspc_nuclear::{ExperimentalShapeRegistry, NuclearMatrixElementProvider, ShapeFactorEntry};
+use bspc_nuclear::{
+    ExperimentalShapeRegistry, NuclearMatrixElementProvider, ShapeFactorEntry,
+    woods_saxon_first_non_unique_entry,
+};
 use bspc_physics::{
     AnalyticalFermiModel, AnalyticalModels, AnalyticalShapeModel, AtomicRelaxationResult,
     BetaTransitionInput, BranchSpectrum, CustomNuclearShapeModel, DiracExchangeModel,
@@ -214,20 +217,38 @@ impl SpectrumEngine {
         self
     }
 
-    /// Look up a curated experimental or many-body shape factor for a non-unique transition.
+    /// Look up a curated experimental or many-body shape factor for a non-unique transition,
+    /// optionally falling back to Woods-Saxon + $\Lambda_{\text{CVC}}$ for unmeasured 1NU branches.
     fn lookup_custom_shape(
         &self,
         parent: Nuclide,
+        daughter: Nuclide,
         transition_class: TransitionClass,
         daughter_level_kev: f64,
+        w0: f64,
+        r_nuc_fm: f64,
     ) -> Option<ShapeFactorEntry> {
         if matches!(transition_class, TransitionClass::NonUniqueForbidden(_)) {
-            self.nme_provider
+            if let Some(entry) = self
+                .nme_provider
                 .as_ref()
                 .and_then(|p| p.lookup(parent, daughter_level_kev))
-        } else {
-            None
+            {
+                return Some(entry);
+            }
+            if self.config.use_woods_saxon_fallback
+                && transition_class == TransitionClass::NonUniqueForbidden(1)
+            {
+                return woods_saxon_first_non_unique_entry(
+                    parent,
+                    daughter,
+                    daughter_level_kev,
+                    w0,
+                    r_nuc_fm,
+                );
+            }
         }
+        None
     }
 
     /// Resolve `(r_uniform_fm, r_rms_fm, source)` for a nuclide.
@@ -429,12 +450,13 @@ impl SpectrumEngine {
             let Some(ep) = b.endpoint_kev else {
                 continue;
             };
+            let endpoint_kev = ep.value;
             let input = BetaTransitionInput {
                 z_daughter: dataset.daughter.z(),
                 mass_number: dataset.daughter.a(),
                 mode: b.mode,
                 transition_class: b.transition_class,
-                endpoint_kev: ep.value,
+                endpoint_kev,
                 nuclear_radius_fm: r_fm,
                 nuclear_radius_source: r_source.clone(),
                 half_life_sec,
@@ -448,8 +470,11 @@ impl SpectrumEngine {
             };
             let custom_shape = self.lookup_custom_shape(
                 dataset.parent.nuclide,
+                dataset.daughter,
                 b.transition_class,
                 b.daughter_level_kev.value,
+                kev_to_total_w(endpoint_kev),
+                r_fm,
             );
             let spectrum = self.evaluate_beta_branch(
                 &input,
@@ -463,7 +488,7 @@ impl SpectrumEngine {
                 mode: b.mode,
                 transition_class: b.transition_class,
                 daughter_level_kev: b.daughter_level_kev.value,
-                endpoint_kev: ep.value,
+                endpoint_kev,
                 intensity_percent: intensity,
                 spectrum,
             });
@@ -747,5 +772,53 @@ mod tests {
             engine.compute_dataset(&fe, &grid),
             Err(EngineError::Physics(_))
         ));
+    }
+
+    #[test]
+    fn woods_saxon_fallback_wiring() {
+        let nuc = |z: u8, a: u16| {
+            Nuclide::new(
+                AtomicNumber::new(z).expect("z"),
+                bspc_types::MassNumber::new(a).expect("a"),
+            )
+            .expect("nuclide")
+        };
+        let nu1 = TransitionClass::NonUniqueForbidden(1);
+        let mut cfg = PhysicsConfig::analytical();
+        cfg.use_woods_saxon_fallback = true;
+        let engine = SpectrumEngine::new(cfg);
+
+        // Registry hit (210Bi) wins over the fallback
+        let bi = engine
+            .lookup_custom_shape(nuc(83, 210), nuc(84, 210), nu1, 0.0, 3.2, 7.2)
+            .expect("210Bi registry entry");
+        assert!(!bi.reference.contains("Woods-Saxon"));
+
+        // Unmeasured 141Ce -> 141Pr (1f7/2 -> 1d5/2) uses the single-particle estimate
+        let ce = engine
+            .lookup_custom_shape(nuc(58, 141), nuc(59, 141), nu1, 145.4, 1.9, 6.2)
+            .expect("141Ce estimate");
+        assert!(ce.reference.contains("Woods-Saxon"));
+
+        // 60Co -> 60Ni orbitals (0f5/2 -> 0f7/2) cannot form a 1NU pair: no estimate
+        let mut ds = parse_first_decay(CO60_ENSDF).expect("parse co60");
+        ds.branches[0].transition_class = nu1;
+        assert!(
+            engine
+                .lookup_custom_shape(ds.parent.nuclide, ds.daughter, nu1, 0.0, 2.0, 4.8)
+                .is_none()
+        );
+        let grid = EnergyGrid::linear_kev(0.0, 400.0, 81).expect("grid");
+        let res = engine.compute_dataset(&ds, &grid).expect("compute");
+        let orig_ep = ds.branches[0].endpoint_kev.expect("ep").value;
+        assert!((res.branches[0].endpoint_kev - orig_ep).abs() < 1e-12);
+
+        // Fallback disabled: no estimate
+        let no_ws = SpectrumEngine::new(PhysicsConfig::analytical());
+        assert!(
+            no_ws
+                .lookup_custom_shape(nuc(58, 141), nuc(59, 141), nu1, 145.4, 1.9, 6.2)
+                .is_none()
+        );
     }
 }
