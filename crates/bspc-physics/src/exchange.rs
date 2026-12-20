@@ -7,7 +7,7 @@ use bspc_atomic::{
     BoundWavefunction, ContinuumWavefunction, RadialPotential, electronic_configuration,
     solve_bound_dirac, solve_continuum_dirac_to_radius,
 };
-use bspc_math::{CubicSpline, integrate_trapezoid};
+use bspc_math::CubicSpline;
 use bspc_types::{AtomicNumber, DecayMode};
 
 use crate::error::PhysicsError;
@@ -36,46 +36,12 @@ pub enum ExchangeScheme {
     LowdinNonOrthogonal,
 }
 
-/// Linearly interpolate `(p_grid, q_grid)` defined on strictly increasing `r_grid` at radius `r`.
-fn interp_pq(r_grid: &[f64], p_grid: &[f64], q_grid: &[f64], r: f64) -> (f64, f64) {
-    let idx = r_grid.partition_point(|&rv| rv < r);
-    if idx == 0 {
-        return (p_grid[0], q_grid[0]);
-    }
-    if idx >= r_grid.len() {
-        let last = r_grid.len() - 1;
-        return (p_grid[last], q_grid[last]);
-    }
-    let r0 = r_grid[idx - 1];
-    let r1 = r_grid[idx];
-    let t = (r - r0) / (r1 - r0);
-    let p = p_grid[idx - 1] + t * (p_grid[idx] - p_grid[idx - 1]);
-    let q = q_grid[idx - 1] + t * (q_grid[idx] - q_grid[idx - 1]);
-    (p, q)
-}
-
-/// Compute radial Dirac overlap integral $\int_0^{r_{\max}} (P_a P_b + Q_a Q_b)\,dr$.
-pub(crate) fn radial_overlap(
-    r_a: &[f64],
-    p_a: &[f64],
-    q_a: &[f64],
-    r_b: &[f64],
-    p_b: &[f64],
-    q_b: &[f64],
-) -> f64 {
-    let r_lim = (*r_a.last().expect("non-empty")).min(*r_b.last().expect("non-empty"));
-    let mut r_sub = Vec::with_capacity(r_a.len());
-    let mut integrand = Vec::with_capacity(r_a.len());
-    for i in 0..r_a.len() {
-        let r = r_a[i];
-        if r > r_lim {
-            break;
-        }
-        let (pb, qb) = interp_pq(r_b, p_b, q_b, r);
-        r_sub.push(r);
-        integrand.push(p_a[i] * pb + q_a[i] * qb);
-    }
-    integrate_trapezoid(&r_sub, &integrand).expect("overlap grid has >= 2 points")
+/// Bound-bound radial Dirac overlap $\int (P_a P_b + Q_a Q_b)\,dr$.
+///
+/// `b` is interpolated with cubic splines in $\ln r$ onto the grid of `a`, and the product is
+/// integrated with Simpson's rule (the same method as the exchange overlaps).
+pub(crate) fn bound_overlap(a: &BoundWavefunction, b: &BoundWavefunction) -> f64 {
+    SplinedOrbital::new(b.clone()).overlap_with(&a.r_grid, &a.p_grid, &a.q_grid, None)
 }
 
 /// Invert a small diagonally-dominant square matrix $S$ ($N \times N$, $N \ge 1$) via Gauss-Jordan.
@@ -622,12 +588,6 @@ mod tests {
         // Atomic binding mismatch: B(Cu) - B(Ni) > 0 (~3.6 keV)
         let db = atomic_binding_mismatch_kev(zp, zd);
         assert!(db > 2.5 && db < 5.0, "dB={db}");
-
-        // Cover interp_pq boundary branches (r < r_grid[0] and r > r_grid.last())
-        let (p0, q0) = interp_pq(&[1.0, 2.0], &[10.0, 20.0], &[30.0, 40.0], 0.5);
-        assert!((p0 - 10.0).abs() < 1e-15 && (q0 - 30.0).abs() < 1e-15);
-        let (p1, q1) = interp_pq(&[1.0, 2.0], &[10.0, 20.0], &[30.0, 40.0], 3.0);
-        assert!((p1 - 20.0).abs() < 1e-15 && (q1 - 40.0).abs() < 1e-15);
     }
 
     #[test]
