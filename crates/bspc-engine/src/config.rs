@@ -58,6 +58,9 @@ pub struct PhysicsConfig {
     pub weak_magnetism: bool,
     /// Apply curated experimental / many-body shape factors to non-unique forbidden transitions.
     pub use_experimental_shapes: bool,
+    /// Fall back to a Woods-Saxon + $\Lambda_{\text{CVC}}$ single-particle Behrens-Bühring estimate
+    /// for unmeasured first-forbidden non-unique transitions (rough; off in every preset).
+    pub use_woods_saxon_fallback: bool,
 }
 
 impl PhysicsConfig {
@@ -72,6 +75,7 @@ impl PhysicsConfig {
             nuclear_recoil: true,
             weak_magnetism: false,
             use_experimental_shapes: true,
+            use_woods_saxon_fallback: false,
         }
     }
 
@@ -87,6 +91,7 @@ impl PhysicsConfig {
             nuclear_recoil: true,
             weak_magnetism: false,
             use_experimental_shapes: true,
+            use_woods_saxon_fallback: false,
         }
     }
 
@@ -102,6 +107,7 @@ impl PhysicsConfig {
             nuclear_recoil: true,
             weak_magnetism: false,
             use_experimental_shapes: true,
+            use_woods_saxon_fallback: false,
         }
     }
 
@@ -117,6 +123,7 @@ impl PhysicsConfig {
             nuclear_recoil: true,
             weak_magnetism: false,
             use_experimental_shapes: true,
+            use_woods_saxon_fallback: false,
         }
     }
 
@@ -131,6 +138,7 @@ impl PhysicsConfig {
             nuclear_recoil: false,
             weak_magnetism: false,
             use_experimental_shapes: false,
+            use_woods_saxon_fallback: false,
         }
     }
 }
