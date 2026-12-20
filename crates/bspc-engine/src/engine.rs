@@ -16,13 +16,13 @@ use bspc_physics::{
     AnalyticalFermiModel, AnalyticalModels, AnalyticalShapeModel, AtomicRelaxationResult,
     BetaTransitionInput, BranchSpectrum, CustomNuclearShapeModel, DiracExchangeModel,
     EcBranchResult, EcTransitionInput, ExchangeModel, ExchangeScheme, InternalBremsstrahlungResult,
-    NoExchange, NoRadiative, NoScreening, RadiativeModel, RoseScreeningModel, ScreeningModel,
-    ShapeFactorModel, SirlinHigherOrderRadiativeModel, SirlinRadiativeModel,
+    NoExchange, NoRadiative, NoScreening, RadiativeModel, RecoilChannel, RoseScreeningModel,
+    ScreeningModel, ShapeFactorModel, SirlinHigherOrderRadiativeModel, SirlinRadiativeModel,
     TabulatedDiracFermiModel, TabulatedDiracShapeModel, compute_beta_branch, compute_ec_branch,
     compute_ec_relaxation, compute_internal_bremsstrahlung,
 };
 use bspc_types::constants::kev_to_total_w;
-use bspc_types::{AtomicNumber, DecayMode, EnergyGrid, Nuclide, TransitionClass};
+use bspc_types::{AtomicNumber, DecayMode, EnergyGrid, Nuclide, SpinParity, TransitionClass};
 use rayon::prelude::*;
 
 use crate::config::{ExchangeKind, LeptonSolverKind, PhysicsConfig, RadiativeKind};
@@ -440,6 +440,11 @@ impl SpectrumEngine {
                 half_life_sec,
                 intensity_percent: Some(intensity),
                 include_recoil: self.config.nuclear_recoil,
+                allowed_channel: allowed_channel(
+                    &dataset.parent.spin_parities,
+                    &b.daughter_spin_parities,
+                ),
+                include_weak_magnetism: self.config.weak_magnetism,
             };
             let custom_shape = self.lookup_custom_shape(
                 dataset.parent.nuclide,
@@ -505,6 +510,17 @@ impl SpectrumEngine {
 }
 
 /// Evaluate a single ENSDF Electron Capture branch if $Q_{EC}^* > 0$.
+/// Operator of an allowed transition: pure Fermi for $0^+ \to 0^+$, otherwise Gamow-Teller.
+///
+/// $J \to J$ ($J > 0$) transitions are mixed, but the Fermi part is isospin-forbidden except
+/// between analog states, so Gamow-Teller is used for them.
+const fn allowed_channel(parent: &[SpinParity], daughter: &[SpinParity]) -> RecoilChannel {
+    match (parent.first(), daughter.first()) {
+        (Some(p), Some(d)) if p.two_j == 0 && d.two_j == 0 => RecoilChannel::Fermi,
+        _ => RecoilChannel::GamowTeller,
+    }
+}
+
 fn evaluate_ec_branch(
     dataset: &DecayDataset,
     branch: &bspc_ensdf::DecayBranch,
@@ -596,6 +612,17 @@ mod tests {
         " 55MN  L 0           5/2-               STABLE                                  \n",
         " 55MN  E                       100       5.988                                  \n",
     );
+
+    #[test]
+    fn allowed_channel_is_fermi_only_for_zero_to_zero() {
+        use bspc_types::Parity;
+        let zero = SpinParity::new(0, Parity::Positive);
+        let one = SpinParity::new(2, Parity::Positive);
+        assert_eq!(allowed_channel(&[zero], &[zero]), RecoilChannel::Fermi);
+        assert_eq!(allowed_channel(&[one], &[zero]), RecoilChannel::GamowTeller);
+        assert_eq!(allowed_channel(&[zero], &[one]), RecoilChannel::GamowTeller);
+        assert_eq!(allowed_channel(&[], &[zero]), RecoilChannel::GamowTeller);
+    }
 
     #[test]
     fn computes_co60_fe55_and_dirac_presets() {

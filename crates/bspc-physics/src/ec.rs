@@ -384,6 +384,8 @@ fn competing_ec_to_beta_plus(
         half_life_sec: None,
         intensity_percent: None,
         include_recoil: true,
+        allowed_channel: crate::corrections::RecoilChannel::GamowTeller,
+        include_weak_magnetism: false,
     };
     let bp_res =
         compute_beta_branch(&bp_in, &bp_grid, &models).expect("e0_bp_kev > 0 and mode == BetaPlus");
