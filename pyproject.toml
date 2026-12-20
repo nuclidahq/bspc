@@ -32,6 +32,7 @@ manifest-path = "crates/bspc-py/Cargo.toml"
 python-source = "python"
 module-name = "bspc._bspc"
 features = ["pyo3/extension-module"]
+exclude = ["benchmarks/**", "report/**"]
 
 [tool.pytest.ini_options]
 testpaths = ["python/tests"]

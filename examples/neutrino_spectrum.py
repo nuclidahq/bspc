@@ -340,7 +340,7 @@ def main() -> None:
         engine = bspc.SpectrumEngine(make_physics_config(args.preset), ref_arg)
         grid = bspc.EnergyGrid.from_list(energy_kev.tolist())
         n_samples = 0 if args.uncertainty == "linear" else 50
-        unc = engine.compute_with_uncertainty(dataset, grid, n_samples=n_samples, seed=42)
+        unc = engine.compute_with_uncertainty(dataset, grid, n_samples=n_samples)
         sigma_nu_kev = unc.neutrino_mean_energy_sigma_kev
 
     norm = float(np.trapezoid(neutrino_pdf, energy_kev))

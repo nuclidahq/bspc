@@ -58,7 +58,7 @@ pub enum OutputFormat {
 pub enum UncertaintyArg {
     /// Central finite-difference linear sensitivity propagation.
     Linear,
-    /// Seeded Gaussian Monte Carlo propagation (25 samples).
+    /// Gaussian Monte Carlo propagation (10 samples); see `--seed`.
     Mc,
 }
 
@@ -99,6 +99,10 @@ pub enum Command {
         /// Optional uncertainty propagation mode (`linear` or `mc`).
         #[arg(long, value_enum)]
         uncertainty: Option<UncertaintyArg>,
+        /// Seed for `--uncertainty mc` (random when not given). The seed used is printed in
+        /// text output and as `mc_seed` in JSON output, so a run can be reproduced.
+        #[arg(long)]
+        seed: Option<u64>,
     },
 }
 
@@ -109,6 +113,8 @@ struct JsonReport {
     daughter: String,
     mean_energy_kev: f64,
     mean_energy_sigma_kev: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    mc_seed: Option<u64>,
     neutrino_mean_energy_kev: f64,
     total_beta_intensity_percent: f64,
     beta_branches: usize,
@@ -118,12 +124,20 @@ struct JsonReport {
     total_neutrino_pdf: Vec<f64>,
 }
 
-fn format_output(res: &DecayResult, sigma_mean: Option<f64>, format: OutputFormat) -> String {
+fn format_output(
+    res: &DecayResult,
+    sigma_mean: Option<f64>,
+    mc_seed: Option<u64>,
+    format: OutputFormat,
+) -> String {
     match format {
         OutputFormat::Text => {
             let mut out = String::new();
             let _ = writeln!(out, "Dataset: {}", res.dsid);
             let _ = writeln!(out, "Decay:   {} -> {}", res.parent, res.daughter);
+            if let Some(seed) = mc_seed {
+                let _ = writeln!(out, "MC seed: {seed}");
+            }
             if !res.branches.is_empty() {
                 if let Some(sig) = sigma_mean {
                     let _ = writeln!(
@@ -163,6 +177,7 @@ fn format_output(res: &DecayResult, sigma_mean: Option<f64>, format: OutputForma
                 daughter: res.daughter.to_string(),
                 mean_energy_kev: res.mean_energy_kev,
                 mean_energy_sigma_kev: sigma_mean,
+                mc_seed,
                 neutrino_mean_energy_kev: res.neutrino_mean_energy_kev,
                 total_beta_intensity_percent: res.total_beta_intensity_percent,
                 beta_branches: res.branches.len(),
@@ -198,7 +213,11 @@ pub fn execute(cli: &Cli) -> Result<String, Box<dyn Error>> {
             format,
             reference_csv,
             uncertainty,
+            seed,
         } => {
+            if seed.is_some() && *uncertainty != Some(UncertaintyArg::Mc) {
+                return Err("--seed requires --uncertainty mc".into());
+            }
             let text = fs::read_to_string(ensdf_file)?;
             let datasets = parse_ensdf(&text)?;
             let ds = datasets
@@ -220,19 +239,19 @@ pub fn execute(cli: &Cli) -> Result<String, Box<dyn Error>> {
                 .max(10.0);
             let grid = EnergyGrid::linear_kev(0.0, max_ep * 1.02, *points)?;
 
-            let (res, sigma_mean) = match uncertainty {
-                None => (engine.compute_dataset(ds, &grid)?, None),
+            let (res, sigma_mean, mc_seed) = match uncertainty {
+                None => (engine.compute_dataset(ds, &grid)?, None, None),
                 Some(UncertaintyArg::Linear) => {
                     let u = propagate_uncertainty_linear(&engine, ds, &grid)?;
-                    (u.nominal, u.mean_energy_kev.sigma())
+                    (u.nominal, u.mean_energy_kev.sigma(), None)
                 }
                 Some(UncertaintyArg::Mc) => {
-                    let u = propagate_uncertainty_mc(&engine, ds, &grid, 10, 42)?;
-                    (u.nominal, u.mean_energy_kev.sigma())
+                    let u = propagate_uncertainty_mc(&engine, ds, &grid, 10, *seed)?;
+                    (u.nominal, u.mean_energy_kev.sigma(), u.seed)
                 }
             };
 
-            Ok(format_output(&res, sigma_mean, *format))
+            Ok(format_output(&res, sigma_mean, mc_seed, *format))
         }
     }
 }
@@ -307,9 +326,13 @@ mod tests {
             "json",
             "--uncertainty",
             "mc",
+            "--seed",
+            "1729",
         ]);
         let out_json = execute(&c_json).expect("json");
         assert!(out_json.contains("\"mean_energy_kev\""));
+        assert!(out_json.contains("\"mc_seed\": 1729"));
+        assert_eq!(out_json, execute(&c_json).expect("json again"));
 
         // CSV with bare-fermi
         let c_csv = Cli::parse_from([
@@ -342,6 +365,59 @@ mod tests {
         // Cover all PresetArg::to_config variants
         let _ = PresetArg::HighPrecision.to_config();
         let _ = PresetArg::Dhfs.to_config();
+    }
+
+    #[test]
+    fn cli_mc_seed_is_reported_replayable_and_validated() {
+        let p32 = golden_dir().join("ensdf").join("P-32.ens");
+
+        // Text MC without --seed prints the random seed used; passing it back replays the run
+        let mc_args = |seed: Option<&str>| {
+            let mut args = vec![
+                "bspc",
+                "compute",
+                p32.to_str().expect("utf8"),
+                "--preset",
+                "analytical",
+                "--points",
+                "30",
+                "--uncertainty",
+                "mc",
+            ];
+            if let Some(s) = seed {
+                args.extend(["--seed", s]);
+            }
+            Cli::parse_from(args)
+        };
+        let out_rand = execute(&mc_args(None)).expect("mc text");
+        let used = out_rand
+            .lines()
+            .find_map(|l| l.strip_prefix("MC seed: "))
+            .expect("seed printed")
+            .to_string();
+        assert_eq!(out_rand, execute(&mc_args(Some(&used))).expect("mc replay"));
+        let linear = Cli::parse_from([
+            "bspc",
+            "compute",
+            p32.to_str().expect("utf8"),
+            "--uncertainty",
+            "linear",
+        ]);
+        assert!(!execute(&linear).expect("linear").contains("MC seed:"));
+
+        // --seed without --uncertainty mc is rejected rather than ignored
+        for extra in [&[][..], &["--uncertainty", "linear"][..]] {
+            let mut args = vec![
+                "bspc",
+                "compute",
+                p32.to_str().expect("utf8"),
+                "--seed",
+                "1729",
+            ];
+            args.extend_from_slice(extra);
+            let err = execute(&Cli::parse_from(args)).expect_err("seed without mc");
+            assert!(err.to_string().contains("--uncertainty mc"));
+        }
     }
 
     #[test]
