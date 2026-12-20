@@ -453,6 +453,17 @@ mod tests {
         // beta+ direction: proton -> neutron
         let bp = woods_saxon_first_non_unique_entry(nuc(59, 141), nuc(58, 141), 0.0, 1.9, 6.2);
         assert!(bp.is_some());
+        // No shell-model orbital for the initial (N = 210) or final (N = 201) nucleon
+        assert!(
+            woods_saxon_first_non_unique_entry(nuc(90, 300), nuc(91, 300), 0.0, 2.0, 7.5).is_none()
+        );
+        assert!(
+            woods_saxon_first_non_unique_entry(nuc(100, 300), nuc(99, 300), 0.0, 2.0, 7.5)
+                .is_none()
+        );
+        // Unbound Woods-Saxon state: initial 0p3/2 proton in 4Li, final 0p3/2 proton in 3Li
+        assert!(woods_saxon_first_non_unique_entry(nuc(3, 4), nuc(2, 4), 0.0, 2.0, 2.0).is_none());
+        assert!(woods_saxon_first_non_unique_entry(nuc(2, 3), nuc(3, 3), 0.0, 2.0, 2.0).is_none());
         assert_eq!(orbital_letter(7), 'j');
         assert!(valence_orbital(10_000, true).is_none());
         // 83rd proton (0h9/2) and 83rd neutron (1f7/2) differ above the 82 shell closure
