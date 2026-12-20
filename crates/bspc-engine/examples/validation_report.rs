@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 
-use bspc_engine::{PhysicsConfig, SpectrumEngine};
+use bspc_engine::{DecayResult, PhysicsConfig, SpectrumEngine};
 use bspc_ensdf::{DecayDataset, ReferenceTable, format_ensdf, parse_ensdf, parse_ensdf_reader};
 use bspc_types::{DecayMode, EnergyGrid};
 use serde::{Deserialize, Serialize};
@@ -31,6 +31,16 @@ struct LiveChartFile {
     regime: String,
     #[serde(default)]
     bin_beta: std::collections::BTreeMap<String, Vec<BinBetaRow>>,
+    #[serde(default)]
+    decay_rads: std::collections::BTreeMap<String, Vec<DecayRadRow>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct DecayRadRow {
+    #[serde(default)]
+    mean_energy: String,
+    #[serde(default)]
+    intensity_beta: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -46,10 +56,13 @@ struct BetaValidationRow {
     regime: String,
     ref_mean_kev: f64,
     ref_source: String,
+    iaea_eval_mean_kev: Option<f64>,
+    iaea_hist_mean_kev: f64,
     analytical_mean_kev: f64,
     analytical_err_pct: f64,
     dirac_mean_kev: f64,
     dirac_err_pct: f64,
+    dirac_signed_err_pct: f64,
     high_prec_mean_kev: f64,
     high_prec_err_pct: f64,
     iaea_bins: usize,
@@ -93,6 +106,7 @@ struct BetaSummary {
     nuclide_spectra: usize,
     analytical_median_err_pct: f64,
     dirac_median_err_pct: f64,
+    dirac_median_signed_err_pct: f64,
     high_prec_median_err_pct: f64,
     dirac_max_err_pct: f64,
     dirac_median_pearson_r: f64,
@@ -204,6 +218,56 @@ fn spectrum_shape_metrics(
     (r, tv, ref_mean)
 }
 
+/// Intensity-weighted evaluated mean energy from the dataset's own `EAV=` continuation records.
+///
+/// Returns `None` unless every branch of `mode` with positive intensity carries an `EAV`.
+fn evaluated_eav_mean(ds: &DecayDataset, mode: DecayMode) -> Option<f64> {
+    let mut sum_w = 0.0;
+    let mut sum_we = 0.0;
+    for b in ds.branches.iter().filter(|b| b.mode == mode) {
+        let Some(i) = b.intensity_percent.map(|u| u.value).filter(|&v| v > 0.0) else {
+            continue;
+        };
+        let eav = b.continuation.eav_kev?.value;
+        sum_w += i;
+        sum_we += i * eav;
+    }
+    (sum_w > 0.0).then(|| sum_we / sum_w)
+}
+
+/// Intensity-weighted evaluated mean energy from IAEA LiveChart `decay_rads` rows.
+fn iaea_evaluated_mean(rows: &[DecayRadRow]) -> Option<f64> {
+    let mut sum_w = 0.0;
+    let mut sum_we = 0.0;
+    for row in rows {
+        if let (Ok(e), Ok(i)) = (
+            row.mean_energy.trim().parse::<f64>(),
+            row.intensity_beta.trim().parse::<f64>(),
+        ) && e > 0.0
+            && i > 0.0
+        {
+            sum_w += i;
+            sum_we += i * e;
+        }
+    }
+    (sum_w > 0.0).then(|| sum_we / sum_w)
+}
+
+/// Intensity-weighted `bspc` mean energy over the branches of one decay mode.
+fn mode_mean(res: &DecayResult, mode: DecayMode) -> f64 {
+    let (w, we) = res
+        .branches
+        .iter()
+        .filter(|b| b.mode == mode)
+        .fold((0.0, 0.0), |(w, we), b| {
+            (
+                w + b.intensity_percent,
+                we + b.intensity_percent * b.spectrum.mean_energy_kev,
+            )
+        });
+    if w > 0.0 { we / w } else { res.mean_energy_kev }
+}
+
 fn load_livechart(dir: &Path, iaea_id: &str) -> Option<LiveChartFile> {
     let p = dir.join("livechart").join(format!("{iaea_id}.json"));
     let text = fs::read_to_string(p).ok()?;
@@ -282,7 +346,24 @@ fn run_beta_validation(
 
             let (pearson, tv, iaea_hist_mean) =
                 spectrum_shape_metrics(dirac_engine, ds, &xs, &ref_ys);
-            let (ref_mean, ref_src) = (iaea_hist_mean, "IAEA bin_beta".to_string());
+            // Reference: evaluated mean energies, never the binned-histogram mean (the IAEA
+            // `bin_beta` spectra and the evaluated means come from different calculations and
+            // differ by up to ~10%).
+            let iaea_eval = lc
+                .decay_rads
+                .get(rt_key)
+                .and_then(|r| iaea_evaluated_mean(r));
+            let Some((ref_mean, ref_src)) = evaluated_eav_mean(ds, mode)
+                .map(|m| (m, "ENSDF/DDEP EAV".to_string()))
+                .or_else(|| iaea_eval.map(|m| (m, "IAEA evaluated".to_string())))
+            else {
+                continue;
+            };
+            let (an_mean, dr_mean, hp_mean) = (
+                mode_mean(&an, mode),
+                mode_mean(&dr, mode),
+                mode_mean(&hp, mode),
+            );
 
             let max_cons = dr
                 .branches
@@ -304,12 +385,15 @@ fn run_beta_validation(
                 regime: lc.regime.clone(),
                 ref_mean_kev: ref_mean,
                 ref_source: ref_src,
-                analytical_mean_kev: an.mean_energy_kev,
-                analytical_err_pct: 100.0 * (an.mean_energy_kev - ref_mean).abs() / ref_mean,
-                dirac_mean_kev: dr.mean_energy_kev,
-                dirac_err_pct: 100.0 * (dr.mean_energy_kev - ref_mean).abs() / ref_mean,
-                high_prec_mean_kev: hp.mean_energy_kev,
-                high_prec_err_pct: 100.0 * (hp.mean_energy_kev - ref_mean).abs() / ref_mean,
+                iaea_eval_mean_kev: iaea_eval,
+                iaea_hist_mean_kev: iaea_hist_mean,
+                analytical_mean_kev: an_mean,
+                analytical_err_pct: 100.0 * (an_mean - ref_mean).abs() / ref_mean,
+                dirac_mean_kev: dr_mean,
+                dirac_err_pct: 100.0 * (dr_mean - ref_mean).abs() / ref_mean,
+                dirac_signed_err_pct: 100.0 * (dr_mean - ref_mean) / ref_mean,
+                high_prec_mean_kev: hp_mean,
+                high_prec_err_pct: 100.0 * (hp_mean - ref_mean).abs() / ref_mean,
                 iaea_bins: xs.len(),
                 dirac_pearson_r: pearson,
                 dirac_tv_distance: tv,
@@ -637,6 +721,11 @@ fn render_markdown(report: &ValidationReport) -> String {
     );
     let _ = writeln!(
         md,
+        "| Median signed $\\Delta \\langle E_\\beta \\rangle$ (bias) — `StandardDirac` | **{:+.2}%** |",
+        s.dirac_median_signed_err_pct
+    );
+    let _ = writeln!(
+        md,
         "| Max $|\\Delta \\langle E_\\beta \\rangle|$ — `StandardDirac` | **{:.2}%** |",
         s.dirac_max_err_pct
     );
@@ -663,27 +752,31 @@ fn render_markdown(report: &ValidationReport) -> String {
     );
     let _ = writeln!(
         md,
-        "Evaluated against LNHB DDEP `EAV=` continuation records and IAEA LiveChart `bin_beta` differential spectra.\n"
+        "Mean energies are compared with evaluated values: the intensity-weighted `EAV=` continuation records of the input ENSDF/DDEP dataset (source `ENSDF/DDEP EAV`) or, where the dataset has none, the intensity-weighted IAEA LiveChart `decay_rads` mean energies (source `IAEA evaluated`). Evaluated means are themselves calculations (LOGFT or BetaShape), not measurements. The IAEA `bin_beta` spectra are used only for the shape metrics ($r$, TV distance); their histogram mean is listed for information. Percentages in brackets are signed.\n"
     );
     let _ = writeln!(
         md,
-        "| Nuclide | Mode | Regime | Ref $\\langle E \\rangle$ (keV) | Analytical (keV / %) | StandardDirac (keV / %) | HighPrecision (keV / %) | IAEA $r$ | TV Dist |"
+        "| Nuclide | Mode | Regime | Ref $\\langle E \\rangle$ (keV) | Ref source | IAEA eval. / hist. (keV) | Analytical (keV / %) | StandardDirac (keV / %) | HighPrecision (keV / %) | IAEA $r$ | TV Dist |"
     );
-    let _ = writeln!(md, "|---|---|---|---:|---:|---:|---:|---:|---:|");
+    let _ = writeln!(md, "|---|---|---|---:|---|---:|---:|---:|---:|---:|---:|");
     for r in &report.beta_results {
         let _ = writeln!(
             md,
-            "| **{}** | {} | `{}` | {:.2} | {:.2} ({:.2}%) | {:.2} ({:.2}%) | {:.2} ({:.2}%) | {:.5} | {:.4} |",
+            "| **{}** | {} | `{}` | {:.3} | {} | {} / {:.2} | {:.3} ({:+.2}%) | {:.3} ({:+.2}%) | {:.3} ({:+.2}%) | {:.5} | {:.4} |",
             r.nuclide,
             r.mode,
             r.regime,
             r.ref_mean_kev,
+            r.ref_source,
+            r.iaea_eval_mean_kev
+                .map_or_else(|| "—".to_string(), |v| format!("{v:.2}")),
+            r.iaea_hist_mean_kev,
             r.analytical_mean_kev,
-            r.analytical_err_pct,
+            100.0 * (r.analytical_mean_kev - r.ref_mean_kev) / r.ref_mean_kev,
             r.dirac_mean_kev,
-            r.dirac_err_pct,
+            r.dirac_signed_err_pct,
             r.high_prec_mean_kev,
-            r.high_prec_err_pct,
+            100.0 * (r.high_prec_mean_kev - r.ref_mean_kev) / r.ref_mean_kev,
             r.dirac_pearson_r,
             r.dirac_tv_distance
         );
@@ -769,6 +862,12 @@ fn main() {
             beta_results.iter().map(|r| r.analytical_err_pct).collect(),
         ),
         dirac_median_err_pct: median(beta_results.iter().map(|r| r.dirac_err_pct).collect()),
+        dirac_median_signed_err_pct: median(
+            beta_results
+                .iter()
+                .map(|r| r.dirac_signed_err_pct)
+                .collect(),
+        ),
         high_prec_median_err_pct: median(
             beta_results.iter().map(|r| r.high_prec_err_pct).collect(),
         ),

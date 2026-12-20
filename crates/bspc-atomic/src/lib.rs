@@ -12,7 +12,8 @@ pub use atomic_potential::{
 };
 pub use dirac::{
     BoundWavefunction, ContinuumWavefunction, RadialPotential, orbital_l_from_kappa,
-    solve_bound_dirac, solve_continuum_dirac, sommerfeld_dirac_energy,
+    solve_bound_dirac, solve_continuum_dirac, solve_continuum_dirac_to_radius,
+    sommerfeld_dirac_energy,
 };
 pub use error::AtomicError;
 pub use nuclear_potential::{
