@@ -199,7 +199,8 @@ pub fn recoil_correction(
 pub const CVC_WEAK_MAGNETISM_RATIO: f64 = 4.705_890_07 / bspc_types::constants::AXIAL_VECTOR_RATIO;
 
 /// Average nucleon mass $(m_p + m_n)/2$ in units of $m_e c^2$.
-pub const NUCLEON_MASS_ME: f64 = 0.5 * (PROTON_MASS_KEV + NEUTRON_MASS_KEV) / ELECTRON_MASS_KEV;
+pub const NUCLEON_MASS_ME: f64 =
+    f64::midpoint(PROTON_MASS_KEV, NEUTRON_MASS_KEV) / ELECTRON_MASS_KEV;
 
 /// Leading-order weak-magnetism spectral shape correction $C_{\text{WM}}(W)$ for an allowed
 /// Gamow-Teller transition.
