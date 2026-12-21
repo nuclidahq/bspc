@@ -63,7 +63,7 @@ impl PyEnergyGrid {
 }
 
 /// Physics configuration presets for `SpectrumEngine`.
-#[pyclass(name = "PhysicsConfig")]
+#[pyclass(name = "PhysicsConfig", from_py_object)]
 #[derive(Clone)]
 pub struct PyPhysicsConfig {
     inner: RustPhysicsConfig,
