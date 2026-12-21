@@ -29,7 +29,7 @@ cargo build --release
 
 ### 2. Python Bindings from Source
 
-Building the Python extension requires **Rust 1.85+** and **Python 3.11–3.13** (`PyO3 0.24` supports up to Python 3.13).
+Building the Python extension requires **Rust 1.85+** and **Python 3.11–3.13** (the versions the release wheels are built and tested for; `PyO3 0.30`).
 
 Using [`uv`](https://docs.astral.sh/uv/) (automatically selects Python 3.13 even if your system default `python3` is 3.14+):
 
