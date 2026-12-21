@@ -255,6 +255,19 @@ impl<N: NuclearChargeModel> RadialPotential for ScfTrialPotential<'_, N> {
     }
 }
 
+/// Largest (and starting) linear mixing fraction of the DHFS SCF potential update.
+const SCF_MAX_MIXING: f64 = 0.35;
+
+/// Adaptive SCF mixing: halve it when the residual grows (open 4f/5f shells oscillate under a
+/// fixed mix), and relax it back toward [`SCF_MAX_MIXING`] when the residual shrinks.
+fn adapt_mixing(mixing: f64, max_diff: f64, prev_max_diff: f64) -> f64 {
+    if max_diff > prev_max_diff {
+        (mixing * 0.5).max(0.02)
+    } else {
+        (mixing * 1.1).min(SCF_MAX_MIXING)
+    }
+}
+
 impl<N: NuclearChargeModel> DhfsPotential<N> {
     /// Solve the self-consistent relativistic DHFS equations for a neutral atom with `nucleus`.
     ///
@@ -294,7 +307,8 @@ impl<N: NuclearChargeModel> DhfsPotential<N> {
             })
             .collect();
 
-        let mixing = 0.35;
+        let mut mixing = SCF_MAX_MIXING;
+        let mut prev_max_diff = f64::INFINITY;
         let mut orbitals: Vec<(SubshellOccupation, BoundWavefunction)> = Vec::new();
         let mut converged = false;
 
@@ -354,6 +368,8 @@ impl<N: NuclearChargeModel> DhfsPotential<N> {
                 converged = true;
                 break;
             }
+            mixing = adapt_mixing(mixing, max_diff, prev_max_diff);
+            prev_max_diff = max_diff;
         }
 
         if !converged {
@@ -472,5 +488,12 @@ mod tests {
             b_1s_kev > 0.25 && b_1s_kev < 0.35,
             "Carbon 1s binding energy = {b_1s_kev:.4} keV"
         );
+    }
+
+    #[test]
+    fn dhfs_scf_converges_for_open_f_shell_lanthanides() {
+        // Ce (4f1 5d1 6s2) oscillated under fixed mixing; adaptive damping must converge it.
+        let ce = UniformSphereNucleus::new(AtomicNumber::new(58).expect("Z"), 6.4).expect("R");
+        assert!(DhfsPotential::solve_scf(ce, 60, 1.0e-4).is_ok());
     }
 }
