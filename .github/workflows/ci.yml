@@ -46,6 +46,9 @@ jobs:
       - name: Physics validation benchmark gate
         run: cargo run --release -p bspc-engine --example validation_report -- --check
 
+      - name: BetaShape comparison gate
+        run: cargo run --release -p bspc-engine --example betashape_comparison -- --check
+
   python:
     name: Python (maturin, ruff, mypy, 100% branch coverage)
     runs-on: ubuntu-latest
