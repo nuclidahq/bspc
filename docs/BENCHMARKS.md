@@ -10,7 +10,7 @@
 | Electron Capture (EC / mixed $\beta^+$) nuclides validated | **18** |
 | Median $|\Delta \langle E_\beta \rangle|$ — `FastAnalytical` | **0.26%** |
 | Median $|\Delta \langle E_\beta \rangle|$ — `StandardDirac` | **0.63%** |
-| Median $|\Delta \langle E_\beta \rangle|$ — `HighPrecision` (DHFS + Löwdin) | **0.64%** |
+| Median $|\Delta \langle E_\beta \rangle|$ — `HighPrecision` (Löwdin) | **0.64%** |
 | Median signed $\Delta \langle E_\beta \rangle$ (bias) — `StandardDirac` | **-0.61%** |
 | Max $|\Delta \langle E_\beta \rangle|$ — `StandardDirac` | **12.32%** |
 | Median spectrum shape correlation ($r$ vs. IAEA `bin_beta`) | **0.99948** |
@@ -122,7 +122,7 @@ Evaluated against LNHB DDEP `CK`/`CL`/`CM` capture fractions and $EC/\beta^+$ br
 | FastAnalytical 32P (500 pts) | 0.612 | 1635 spectra/s |
 | FastAnalytical 60Co multi-branch (500 pts) | 2.319 | 431 spectra/s |
 | StandardDirac 63Ni + Mougeot exchange (500 pts) | 78.253 | 12.8 spectra/s |
-| HighPrecision 63Ni + DHFS + Lowdin exchange (500 pts) | 80.749 | 12.4 spectra/s |
+| HighPrecision 63Ni + Lowdin exchange (500 pts) | 80.749 | 12.4 spectra/s |
 | StandardDirac 55Fe Electron Capture | 35.944 | 27.8 decays/s |
 | Rayon batch: all 91 DDEP datasets (FastAnalytical) | 865.253 | 105 datasets/s |
 | Rayon batch: all 91 DDEP datasets (StandardDirac) | 16230.838 | 5.6 datasets/s |

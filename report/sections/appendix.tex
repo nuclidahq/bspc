@@ -1,15 +1,16 @@
 \chapter{Reproducibility and Provenance}
 
 \section{Single-Command Reproduction}
-Every number, LaTeX table, vector figure, and PDF page in this report is reproduced deterministically from the checksummed benchmark corpus, which \texttt{tools/harvest\_benchmarks.py} downloads, via a single command from the repository root:
+Every number, LaTeX table, vector figure, and PDF page in this report is reproduced from the checksummed benchmark corpus, which \path{tools/harvest_benchmarks.py} downloads, via a single command from the repository root:
 \begin{verbatim}
 ./report/make_report.sh
 \end{verbatim}
-This script performs three automated steps:
+This script performs four automated steps:
 \begin{enumerate}
-  \item Runs \texttt{cargo run --release -p bspc-engine --example validation\_report -- --write}, executing all physics validations and release-mode throughput benchmarks and writing \texttt{benchmarks/report.json} and \texttt{docs/BENCHMARKS.md}.
-  \item Runs \texttt{report/tools/generate\_artifacts.py}, generating all vector PDF figures (\texttt{report/build/figures/*.pdf}) and LaTeX \texttt{booktabs} tables (\texttt{report/build/tables/*.tex}).
-  \item Compiles \texttt{report/benchmark\_report.tex} into \texttt{report/benchmark\_report.pdf} via \texttt{latexmk}.
+  \item Runs \path{tools/harvest_benchmarks.py}, which downloads missing benchmark data and verifies all files.
+  \item Runs \texttt{cargo run --release -p bspc-engine --example validation\_report -- --write}, executing all physics validations and release-mode throughput benchmarks and writing \path{benchmarks/report.json} and \path{docs/BENCHMARKS.md}.
+  \item Runs \path{report/tools/generate_artifacts.py}, generating all vector PDF figures (\path{report/build/figures/*.pdf}) and LaTeX \texttt{booktabs} tables (\path{report/build/tables/*.tex}).
+  \item Compiles \path{report/benchmark_report.tex} into \path{report/benchmark_report.pdf} via \texttt{latexmk}.
 \end{enumerate}
 
 To recompile the LaTeX document alone without re-running benchmarks:
@@ -25,7 +26,7 @@ cargo run --release -p bspc-engine --example validation_report -- --check
 on every push and pull request, failing the build if median $|\Delta\Eavg| \ge 1.5\%$, median Pearson $r \le 0.995$, energy conservation exceeds $10^{-6}\,\text{keV}$, or any EC $|\Delta P_K| \ge 0.05$.
 
 \section{Benchmark Data Sources}
-All reference datasets are publicly accessible at their sources and checksummed in \texttt{benchmarks/golden/manifest.json}. Their terms are given in \texttt{benchmarks/golden/DATA\_NOTICE.md}:
+All reference datasets are publicly accessible at their sources and checksummed in \path{benchmarks/golden/manifest.json}. Their terms are given in \path{benchmarks/golden/DATA_NOTICE.md}:
 \begin{itemize}
   \item \textbf{LNHB DDEP}: \url{https://www.lnhb.fr/nuclides/} (81 evaluated ENSDF files, 91 decay datasets). Copyright CEA, LIST, LNE-LNHB, France.
   \item \textbf{IAEA LiveChart}: \url{https://www-nds.iaea.org/relnsd/v1/data} (74 evaluated \texttt{bin\_beta} + \texttt{decay\_rads} JSON archives and 3,386 AME2020 + Angeli--Marinova 2013 ground-state records). The \texttt{bin\_beta} spectra are calculated by the IAEA with BetaShape~2.2: X.~Mougeot, \emph{Appl.\ Radiat.\ Isot.}\ \textbf{201}, 111018 (2023), \url{https://doi.org/10.1016/j.apradiso.2023.111018}, and \textbf{154}, 108884 (2019), \url{https://doi.org/10.1016/j.apradiso.2019.108884}.

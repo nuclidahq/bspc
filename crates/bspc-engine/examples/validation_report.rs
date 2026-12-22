@@ -586,7 +586,7 @@ fn run_performance_benchmarks(
         );
     });
     rows.push(PerfRow {
-        benchmark: "HighPrecision 63Ni + DHFS + Lowdin exchange (500 pts)".to_string(),
+        benchmark: "HighPrecision 63Ni + Lowdin exchange (500 pts)".to_string(),
         ms_per_iter: t_ni63_hp,
         throughput: format!("{:.1} spectra/s", 1000.0 / t_ni63_hp),
     });
@@ -729,7 +729,7 @@ fn render_markdown(report: &ValidationReport) -> String {
     );
     let _ = writeln!(
         md,
-        "| Median $|\\Delta \\langle E_\\beta \\rangle|$ — `HighPrecision` (DHFS + Löwdin) | **{:.2}%** |",
+        "| Median $|\\Delta \\langle E_\\beta \\rangle|$ — `HighPrecision` (Löwdin) | **{:.2}%** |",
         s.high_prec_median_err_pct
     );
     let _ = writeln!(

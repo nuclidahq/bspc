@@ -1568,7 +1568,7 @@
       "throughput": "12.8 spectra/s"
     },
     {
-      "benchmark": "HighPrecision 63Ni + DHFS + Lowdin exchange (500 pts)",
+      "benchmark": "HighPrecision 63Ni + Lowdin exchange (500 pts)",
       "ms_per_iter": 80.74872400000001,
       "throughput": "12.4 spectra/s"
     },
