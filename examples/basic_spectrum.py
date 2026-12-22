@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Minimal `bspc` example: compute beta and neutrino spectra with uncertainty propagation.
 
+Download the example data first: `python tools/harvest_benchmarks.py`.
+
 Usage:
     python examples/basic_spectrum.py
     python examples/basic_spectrum.py benchmarks/golden/ensdf/Sr-90.ens

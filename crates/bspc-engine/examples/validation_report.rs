@@ -123,7 +123,12 @@ fn repo_root() -> PathBuf {
 }
 
 fn golden_dir() -> PathBuf {
-    repo_root().join("benchmarks").join("golden")
+    let dir = repo_root().join("benchmarks").join("golden");
+    assert!(
+        dir.join("ensdf").is_dir(),
+        "benchmark data is missing: run `python tools/harvest_benchmarks.py`"
+    );
+    dir
 }
 
 fn trapz(xs: &[f64], ys: &[f64]) -> f64 {

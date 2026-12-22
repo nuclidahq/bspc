@@ -19,6 +19,8 @@ B="report/build"
 mkdir -p "$B/tables" "$B/figures"
 
 if [ "${1:-}" != "--tex" ]; then
+    "$PY" tools/harvest_benchmarks.py
+
     echo "=== [1/3] Running release Rust validation & performance benchmark suite ==="
     cargo run --release -p bspc-engine --example validation_report -- --write > /dev/null
 

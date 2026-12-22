@@ -275,7 +275,8 @@ fn dominant_class(ds: &DecayDataset) -> String {
 
 /// Compare every `LiveChart` spectrum that has branch inputs. Returns rows and skipped spectra.
 fn compare_all(golden: &Path) -> (Vec<Row>, Vec<String>) {
-    let csv = fs::read_to_string(golden.join("ground_states_ame_am2013.csv")).expect("csv");
+    let csv = fs::read_to_string(golden.join("ground_states_ame_am2013.csv"))
+        .expect("benchmark data is missing: run `python tools/harvest_benchmarks.py`");
     let table = Arc::new(ReferenceTable::from_livechart_csv(&csv).expect("parse csv"));
     let engine = |c: PhysicsConfig| SpectrumEngine::new(c).with_reference_table(Arc::clone(&table));
     let analytical = engine(PhysicsConfig::analytical());
@@ -286,7 +287,7 @@ fn compare_all(golden: &Path) -> (Vec<Row>, Vec<String>) {
     });
 
     let mut paths: Vec<PathBuf> = fs::read_dir(golden.join("livechart"))
-        .expect("livechart dir")
+        .expect("benchmark data is missing: run `python tools/harvest_benchmarks.py`")
         .map(|e| e.expect("entry").path())
         .collect();
     paths.sort();

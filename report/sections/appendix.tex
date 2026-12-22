@@ -1,7 +1,7 @@
 \chapter{Reproducibility and Provenance}
 
 \section{Single-Command Reproduction}
-Every number, LaTeX table, vector figure, and PDF page in this report is reproduced deterministically from the checked-in golden benchmark corpus via a single command from the repository root:
+Every number, LaTeX table, vector figure, and PDF page in this report is reproduced deterministically from the checksummed benchmark corpus, which \texttt{tools/harvest\_benchmarks.py} downloads, via a single command from the repository root:
 \begin{verbatim}
 ./report/make_report.sh
 \end{verbatim}
