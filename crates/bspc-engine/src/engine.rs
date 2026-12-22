@@ -751,6 +751,13 @@ mod tests {
         assert!((sd_point_mean - sd).abs() > 1.0e-6 * sd);
         assert!((sd_bare_mean - sd).abs() < 0.02 * sd);
         assert!((sd_point_mean - sd).abs() < 0.02 * sd);
+
+        // EC reuses the Dirac beta potentials when they already describe the screened atom.
+        let fe55 = parse_first_decay(FE55_ENSDF).expect("parse fe55");
+        let fe_sd = SpectrumEngine::new(PhysicsConfig::standard_dirac())
+            .compute_dataset(&fe55, &grid)
+            .expect("fe55 dirac");
+        assert_eq!(fe_sd.ec_branches.len(), 1);
     }
 
     #[test]
