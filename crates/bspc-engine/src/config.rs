@@ -42,10 +42,14 @@ pub struct PhysicsConfig {
     /// Lepton wavefunction solver (analytical vs. numerical radial Dirac).
     pub lepton_solver: LeptonSolverKind,
     /// Include finite nuclear size correction ($L_0$ in analytical mode; finite nucleus in Dirac mode).
+    ///
+    /// Applies to beta branches. Electron Capture always uses a finite-size nucleus.
     pub finite_nuclear_size: bool,
-    /// Include atomic screening correction.
+    /// Include atomic screening (Rose in analytical mode; screened atomic potential in Dirac mode).
+    ///
+    /// Applies to beta branches. Electron Capture always uses a screened atom.
     pub atomic_screening: bool,
-    /// Atomic exchange correction scheme for $\beta^-$ decay.
+    /// Atomic exchange correction scheme for $\beta^-$ decay, in every lepton-solver mode.
     pub atomic_exchange: ExchangeKind,
     /// Radiative correction model.
     pub radiative: RadiativeKind,
