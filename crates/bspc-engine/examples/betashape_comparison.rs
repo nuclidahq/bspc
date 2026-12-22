@@ -395,6 +395,22 @@ fn render(rows: &[Row], skipped: &[String]) -> String {
     if !skipped.is_empty() {
         let _ = writeln!(md, "\nNot compared: {}.", skipped.join(", "));
     }
+    md.push_str(
+        "\n## Read this before you use the numbers\n\n\
+         - By default, BetaShape uses a measured shape factor when it has one (option `ff=1` in the \
+         v3.0 manual). `bspc` has its own, smaller set. The options that IAEA used are not \
+         published with the spectra, so a difference can come from the choice of shape factor.\n\
+         - LiveChart uses BetaShape 2.2. Later versions exist, and version 2.3 changed how \
+         transitions are classified. These results do not describe the later versions.\n\n\
+         ## Sources\n\n\
+         - Spectra and branch data: IAEA Nuclear Data Section, LiveChart of Nuclides, based on ENSDF.\n\
+         - BetaShape: X. Mougeot, Appl. Radiat. Isot. 201, 111018 (2023), \
+         <https://doi.org/10.1016/j.apradiso.2023.111018>; X. Mougeot, Appl. Radiat. Isot. 154, \
+         108884 (2019), <https://doi.org/10.1016/j.apradiso.2019.108884>.\n\
+         - Terms and full citations: [DATA_NOTICE.md](../benchmarks/golden/DATA_NOTICE.md).\n\n\
+         `bspc` is an independent project. The IAEA, CEA/LNE-LNHB, and the BetaShape author do not \
+         endorse it or this comparison.\n",
+    );
     md
 }
 

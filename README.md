@@ -138,3 +138,5 @@ See [report/benchmark_report.pdf](report/benchmark_report.pdf) (and [docs/BENCHM
 
 ## License
 MIT (applies to source code and documentation). Third-party evaluated nuclear data snapshots under [`benchmarks/golden/`](benchmarks/golden/DATA_NOTICE.md) remain subject to their original providers' terms and attribution requirements and are excluded from distributed packages.
+
+The reference beta spectra come from IAEA LiveChart, which calculates them with BetaShape 2.2 (X. Mougeot, [Appl. Radiat. Isot. 201, 111018 (2023)](https://doi.org/10.1016/j.apradiso.2023.111018) and [154, 108884 (2019)](https://doi.org/10.1016/j.apradiso.2019.108884)). `bspc` is an independent project and is not endorsed by the IAEA, CEA/LNE-LNHB, or the BetaShape author.

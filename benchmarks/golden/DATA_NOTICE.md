@@ -15,10 +15,25 @@ Each file's exact source URL and SHA-256 checksum are recorded in [`manifest.jso
   - **ENSDF** (Evaluated Nuclear Structure Data File), maintained by the National Nuclear Data Center (NNDC) and the International Network of Nuclear Structure and Decay Data Evaluators (NSDD).
   - **AME2020 / NUBASE2020:** M. Wang et al., *Chinese Physics C* **45**, 030003 (2021); F. G. Kondev et al., *Chinese Physics C* **45**, 030001 (2021).
   - **Nuclear RMS charge radii:** I. Angeli and K. P. Marinova, *Atomic Data and Nuclear Data Tables* **99**, 69–95 (2013).
-- **Terms:** Provided by the IAEA Nuclear Data Section "AS IS" without warranty of any kind, subject to IAEA NDS terms of use and attribution requirements.
+- **Terms:** [IAEA terms of use](https://nucleus.iaea.org/Pages/Others/Terms-Of-Use.aspx) (read 2026-12-22). IAEA content may be copied and adapted, also in commercial products, if the IAEA is acknowledged as the source and no IAEA endorsement is stated or implied. Database data is "provided free of charge for educational and informational use". Rights in third-party data stay with its owners.
+- **Changes made here:** the harvester converts the CSV responses to JSON and adds the fields `nuclide`, `iaea_id`, and `regime`. The data values are not changed.
+- **ENSDF citation:** National Nuclear Data Center, *Evaluated Nuclear Structure Data File (ENSDF)*, https://doi.org/10.18139/nndc.ensdf/1845010, retrieved through IAEA LiveChart. Each record gives its retrieval date.
+
+#### Beta spectra (`bin_beta`): calculated with BetaShape 2.2
+The IAEA calculated the `bin_beta` spectra in `livechart/*.json` with **BetaShape 2.2** (X. Mougeot, CEA, LNE-LNHB), as its [LiveChart guide](https://www-nds.iaea.org/relnsd/vcharthtml/guide.html) states. This repository contains no BetaShape code, binaries, or databases. The [BetaShape repository](https://github.com/IAEA-NSDDNetwork/BetaShape) is marked CC0-1.0. The BetaShape manual asks for these citations in any work that uses its results:
+- X. Mougeot, *Applied Radiation and Isotopes* **201**, 111018 (2023), https://doi.org/10.1016/j.apradiso.2023.111018 (beta decays)
+- X. Mougeot, *Applied Radiation and Isotopes* **154**, 108884 (2019), https://doi.org/10.1016/j.apradiso.2019.108884 (electron captures)
+
+The LiveChart guide also cites X. Mougeot, *Physical Review C* **91**, 055504 (2015), and Erratum **92**, 059902 (2015).
+
+These files are derived from this data: [`docs/BETASHAPE.md`](../../docs/BETASHAPE.md), [`docs/BENCHMARKS.md`](../../docs/BENCHMARKS.md), [`benchmarks/report.json`](../report.json), [`benchmarks/betashape_limits.json`](../betashape_limits.json), and the figures in [`report/`](../../report).
 
 ### 2. LNE-LNHB / DDEP (Decay Data Evaluation Project)
 - **Files:** `ensdf/*.ens`
 - **Source:** https://www.lnhb.fr/nuclides/
 - **Attribution:** Decay Data Evaluation Project (DDEP), coordinated by the Laboratoire National Henri Becquerel (CEA, LIST, LNE-LNHB, France) and published in the BIPM Monographie BIPM-5 series (*Table of Radionuclides*).
-- **Terms:** Distributed by LNE-LNHB / DDEP for scientific and metrological use; original copyright and evaluation credits remain with the respective authors and LNE-LNHB / CEA.
+- **Copyright:** CEA, LIST, LNE-LNHB, France, and the evaluators named in each file.
+- **Terms:** No explicit reuse or redistribution terms were found on the LNHB website (checked 2026-12-22). These files are therefore **not** offered here under any license. Before you redistribute them, ask LNE-LNHB.
+
+## No Endorsement
+`bspc` is an independent project. The IAEA, CEA, LNE-LNHB, DDEP, NNDC, and the author of BetaShape do not endorse it, and they are not responsible for the comparisons made here.

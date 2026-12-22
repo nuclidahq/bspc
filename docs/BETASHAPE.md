@@ -99,3 +99,16 @@ The reference is the IAEA LiveChart `bin_beta` data, which IAEA calculates with 
 | Cu-64 β⁻ | A | 0.01 | -0.01 | 0.66 | 0.29 |
 
 Not compared: I-123 β⁺ (no endpoint or intensity).
+
+## Read this before you use the numbers
+
+- By default, BetaShape uses a measured shape factor when it has one (option `ff=1` in the v3.0 manual). `bspc` has its own, smaller set. The options that IAEA used are not published with the spectra, so a difference can come from the choice of shape factor.
+- LiveChart uses BetaShape 2.2. Later versions exist, and version 2.3 changed how transitions are classified. These results do not describe the later versions.
+
+## Sources
+
+- Spectra and branch data: IAEA Nuclear Data Section, LiveChart of Nuclides, based on ENSDF.
+- BetaShape: X. Mougeot, Appl. Radiat. Isot. 201, 111018 (2023), <https://doi.org/10.1016/j.apradiso.2023.111018>; X. Mougeot, Appl. Radiat. Isot. 154, 108884 (2019), <https://doi.org/10.1016/j.apradiso.2019.108884>.
+- Terms and full citations: [DATA_NOTICE.md](../benchmarks/golden/DATA_NOTICE.md).
+
+`bspc` is an independent project. The IAEA, CEA/LNE-LNHB, and the BetaShape author do not endorse it or this comparison.
