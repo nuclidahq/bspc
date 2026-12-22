@@ -36,5 +36,13 @@ These files are derived from this data: [`docs/BETASHAPE.md`](../../docs/BETASHA
 - **Terms:** No explicit reuse or redistribution terms were found on the LNHB website (checked 2026-12-22). This repository therefore does not distribute them. Before you redistribute them, ask LNE-LNHB.
 - **Changes made by the harvester:** it replaces bytes that are not valid UTF-8.
 
+### 3. Measured ²¹⁰Pb beta spectrum
+- **File:** `measured/pb210_zhang2026.json`
+- **Source:** S. Zhang et al., *Pb210 beta spectrum publication data*, Zenodo (2026), https://doi.org/10.5281/zenodo.24352767
+- **Terms:** [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) (read 2026-12-22).
+- **Changes made by the harvester:** it converts the tables `figure4.xlsx` and `EDFig4.xlsx` to JSON, and keeps the fitted components only at the measured energies. The published values are not changed.
+
+[`docs/MEASURED.md`](../../docs/MEASURED.md) is derived from this data. It also uses measured shape-factor coefficients from the literature, with a citation for each one.
+
 ## No Endorsement
-`bspc` is an independent project. The IAEA, CEA, LNE-LNHB, DDEP, NNDC, and the author of BetaShape do not endorse it, and they are not responsible for the comparisons made here.
+`bspc` is an independent project. The IAEA, CEA, LNE-LNHB, DDEP, NNDC, the author of BetaShape, and the authors of the measurements do not endorse it, and they are not responsible for the comparisons made here.

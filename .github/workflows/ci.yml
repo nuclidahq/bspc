@@ -62,6 +62,9 @@ jobs:
       - name: BetaShape comparison gate
         run: cargo run --release -p bspc-engine --example betashape_comparison -- --check
 
+      - name: Measured spectrum gate
+        run: cargo run --release -p bspc-engine --example measured_spectra -- --check
+
   python:
     name: Python (maturin, ruff, mypy, 100% branch coverage)
     needs: benchmark-data

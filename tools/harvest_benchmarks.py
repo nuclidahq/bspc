@@ -9,6 +9,7 @@ Files:
 2. DDEP ENSDF files from LNHB (https://www.lnhb.fr/nuclides/{Sym}-{A}.txt).
 3. IAEA LiveChart binned beta/neutrino spectra (`bin_beta`, calculated with BetaShape) and
    branch observables (`decay_rads`) for the Golden Nuclide Matrix.
+4. Measured beta spectra from open repositories (`measured/`).
 
 Usage (Python standard library only):
     python tools/harvest_benchmarks.py            # download missing files, verify all files
@@ -26,15 +27,21 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from xml.etree import ElementTree
 
 USER_AGENT = "bspc-benchmark-harvester/0.1 (+https://github.com/nuclidahq/bspc)"
 IAEA_BASE = "https://www-nds.iaea.org/relnsd/v1/data"
 LNHB_BASE = "https://www.lnhb.fr/nuclides"
 GROUND_STATES = "ground_states_ame_am2013.csv"
+# Zhang et al., "Pb210 beta spectrum publication data", doi:10.5281/zenodo.24352767, CC BY 4.0.
+PB210_BASE = "https://zenodo.org/api/records/24352767/files"
+PB210_MEASURED = "measured/pb210_zhang2026.json"
+XLSX_NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 RETRIES = 4
 # A small number of parallel requests, to be gentle with the public servers.
 WORKERS = 4
@@ -171,6 +178,8 @@ class DataFile:
 
     def download(self) -> bytes:
         """Download the file content from its source."""
+        if self.path == PB210_MEASURED:
+            return pb210_json()
         if self.nuclide is None:
             return fetch(f"{IAEA_BASE}?fields=ground_states&nuclides=all")
         if self.path.startswith("ensdf/"):
@@ -182,7 +191,7 @@ class DataFile:
 
 def data_files() -> list[DataFile]:
     """List every benchmark file."""
-    files = [DataFile(GROUND_STATES)]
+    files = [DataFile(GROUND_STATES), DataFile(PB210_MEASURED)]
     for nuc in GOLDEN_MATRIX:
         files.append(DataFile(f"ensdf/{nuc.lnhb_name}.ens", nuc))
         files.append(DataFile(f"livechart/{nuc.iaea_id}.json", nuc))
@@ -243,13 +252,66 @@ def livechart_json(nuc: GoldenNuclide) -> bytes:
     return (json.dumps(payload, indent=2) + "\n").encode("utf-8")
 
 
+def xlsx_rows(content: bytes, sheet: int) -> list[dict[str, str]]:
+    """Read one worksheet (counted from 1). Each row maps a column letter to the cell text."""
+    with zipfile.ZipFile(io.BytesIO(content)) as book:
+        shared: list[str] = []
+        if "xl/sharedStrings.xml" in book.namelist():
+            root = ElementTree.fromstring(book.read("xl/sharedStrings.xml"))
+            shared = ["".join(t.text or "" for t in si.iter(f"{XLSX_NS}t")) for si in root]
+        root = ElementTree.fromstring(book.read(f"xl/worksheets/sheet{sheet}.xml"))
+    rows = []
+    for row in root.iter(f"{XLSX_NS}row"):
+        cells = {}
+        for cell in row:
+            text = "".join(t.text or "" for t in cell.iter() if t.tag != f"{XLSX_NS}f")
+            if cell.get("t") == "s":
+                text = shared[int(text)]
+            cells[cell.get("r", "").rstrip("0123456789")] = text
+        rows.append(cells)
+    return rows
+
+
+def pb210_json() -> bytes:
+    """Convert the published 210Pb measurement to one JSON document.
+
+    Kept: the measured counts with their errors, the fitted components at the same energies, and
+    the calculated exchange correction. The published values are not changed.
+    """
+    spectrum = fetch(f"{PB210_BASE}/figure4.xlsx/content")
+    exchange = fetch(f"{PB210_BASE}/EDFig4.xlsx/content")
+    if not spectrum or not exchange:
+        return b""
+    data = xlsx_rows(spectrum, 1)[1:]
+    components: dict[str, dict[str, float]] = {}
+    for row in xlsx_rows(spectrum, 3)[1:]:
+        if row.get("C"):
+            components.setdefault(row["A"], {})[f"{float(row['B']):.2f}"] = float(row["C"])
+    keys = [f"{float(row['A']):.2f}" for row in data]
+    # The numeric rows follow a title and a header row.
+    table = [r for r in xlsx_rows(exchange, 1) if r.get("A", "").replace(".", "", 1).isdigit()]
+    payload = {
+        "source": "https://doi.org/10.5281/zenodo.24352767",
+        "license": "CC-BY-4.0",
+        "energy_kev": [float(row["A"]) for row in data],
+        "counts": [float(row["B"]) for row in data],
+        "error_counts": [float(row["E"]) for row in data],
+        "components": {
+            name: [values.get(key, 0.0) for key in keys] for name, values in components.items()
+        },
+        "exchange_energy_kev": [float(row["A"]) for row in table],
+        "exchange_percent": [float(row["O"]) for row in table],
+    }
+    return (json.dumps(payload, indent=1) + "\n").encode("utf-8")
+
+
 def checksum(path: str, content: bytes) -> str:
     """Compute the SHA-256 checksum of a file.
 
     LiveChart stamps each row with the download date. The checksum of these files leaves the
     date out, so that it changes only when the data changes.
     """
-    if path.endswith(".json"):
+    if path.startswith("livechart/"):
         payload = json.loads(content)
         for field in ("decay_rads", "bin_beta"):
             payload[field] = {k: [undated(r) for r in rows] for k, rows in payload[field].items()}
@@ -314,7 +376,11 @@ def update(out: Path) -> int:
             known[file.path] = checksum(file.path, content)
     manifest = {
         "schema_version": 2,
-        "sources": {"iaea_livechart": IAEA_BASE, "lnhb_ddep": LNHB_BASE},
+        "sources": {
+            "iaea_livechart": IAEA_BASE,
+            "lnhb_ddep": LNHB_BASE,
+            "zenodo_pb210": PB210_BASE,
+        },
         "files": known,
         "nuclides": [
             {

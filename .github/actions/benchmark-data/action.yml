@@ -9,6 +9,7 @@ runs:
         path: |
           benchmarks/golden/ensdf
           benchmarks/golden/livechart
+          benchmarks/golden/measured
           benchmarks/golden/ground_states_ame_am2013.csv
         key: benchmark-data-${{ hashFiles('benchmarks/golden/manifest.json') }}
         enableCrossOsArchive: true

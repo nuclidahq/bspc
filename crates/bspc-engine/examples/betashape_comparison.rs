@@ -129,7 +129,8 @@ fn is_ground_state(p_energy: &str) -> bool {
 /// Read the ground-state spectrum above `E = 0`.
 ///
 /// Files can also hold an isomer's spectrum, which must not be mixed in. The `E = 0` point is left
-/// out because the engine returns zero there, although the $\beta^-$ density has a finite limit.
+/// out because atomic exchange makes a rise there that is much narrower than one bin, so the
+/// trapezoid rule would give it too much weight.
 fn read_reference(rows: &[BinRow]) -> Reference {
     let (energy_kev, density) = rows
         .iter()
