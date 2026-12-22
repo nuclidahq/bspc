@@ -3,7 +3,7 @@
 //! 1. `210Pb`, measured from 0 keV with a cryogenic micro-calorimeter (Zhang et al., open data
 //!    under CC BY 4.0). The calculated spectrum is folded with the detector resolution and fitted
 //!    to the measured counts.
-//! 2. Measured shape factors from the literature, compared with the built-in shape registry.
+//! 2. Mean energies of transitions with a measured shape factor, compared with published values.
 //!
 //! ```bash
 //! # Fail when the 210Pb result is worse than the limits below
@@ -24,9 +24,6 @@ use bspc_ensdf::{
     BranchContinuation, DecayBranch, DecayDataset, NormalizationRecord, ParentRecord,
     ReferenceTable,
 };
-use bspc_nuclear::{NuclearMatrixElementProvider, ShapeFactorEntry, ShapeFactorParam};
-use bspc_physics::analytical_lambda_k;
-use bspc_types::constants::kev_to_total_w;
 use bspc_types::{
     AtomicNumber, DecayMode, EnergyGrid, MassNumber, Nuclide, TransitionClass, Uncertain,
 };
@@ -45,8 +42,6 @@ const CHI2_LIMIT: f64 = 250.0;
 const EXCHANGE_LIMIT: f64 = 0.3;
 /// Energies (keV) at which the exchange correction is compared.
 const EXCHANGE_AT: [f64; 7] = [0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0];
-/// Reduced Compton wavelength of the electron (fm).
-const COMPTON_FM: f64 = 386.159;
 /// Step of the endpoint scan (keV).
 const SCAN_STEP: f64 = 0.1;
 /// Step of the calculated spectrum before it is folded with the resolution (keV).
@@ -80,13 +75,6 @@ struct Fit {
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-fn trapz(xs: &[f64], ys: &[f64]) -> f64 {
-    xs.windows(2)
-        .zip(ys.windows(2))
-        .map(|(x, y)| (x[1] - x[0]) * f64::midpoint(y[0], y[1]))
-        .sum()
 }
 
 fn nuclide(z: u8, a: u16) -> Nuclide {
@@ -292,206 +280,121 @@ fn compare_pb210(points: &[Point], table: &Arc<ReferenceTable>) -> Vec<Pb210Row>
     .collect()
 }
 
-/// A shape factor from the literature, as a function of `W`, `q`, `p`, and `lambda_2`.
-struct MeasuredShape {
+/// A transition with a measured shape factor and a published mean energy.
+struct MeasuredMean {
     label: &'static str,
     z: u8,
     a: u16,
     level_kev: f64,
     endpoint_kev: f64,
     order: u8,
-    range_kev: (f64, f64),
-    formula: &'static str,
-    shape: fn(f64, f64, f64, f64) -> f64,
-    reference: &'static str,
+    mean_kev: f64,
+    source: &'static str,
 }
 
-/// Measured non-unique shape factors for nuclides in the built-in registry, as tabulated by
-/// X. Mougeot, Phys. Rev. C 91, 055504 (2015), tables IV and V.
-const MEASURED_SHAPES: [MeasuredShape; 8] = [
-    MeasuredShape {
+const MEASURED_MEANS: [MeasuredMean; 8] = [
+    MeasuredMean {
         label: "³⁶Cl",
         z: 17,
         a: 36,
         level_kev: 0.0,
         endpoint_kev: 709.53,
         order: 2,
-        range_kev: (6.0, 709.0),
-        formula: "1 − 0.282715W − 0.045988/W − 0.491739W² + 0.438731W³",
-        shape: |w, _, _, _| {
-            1.0 - 0.282_715 * w - 0.045_988 / w - 0.491_739 * w.powi(2) + 0.438_731 * w.powi(3)
-        },
-        reference: "Rotzinger et al., J. Low Temp. Phys. 151, 1087 (2008)",
+        mean_kev: 314.09,
+        source: "Mougeot (2015), table V",
     },
-    MeasuredShape {
+    MeasuredMean {
         label: "⁸⁷Rb",
         z: 37,
         a: 87,
         level_kev: 0.0,
         endpoint_kev: 283.3,
         order: 3,
-        range_kev: (65.0, 180.0),
-        formula: "q⁴ + 0.305q²p² + 0.011p⁴",
-        shape: |_, q, p, _| q.powi(4) + 0.305 * (q * p).powi(2) + 0.011 * p.powi(4),
-        reference: "Grau Carles & Kossert, Nucl. Instrum. Methods A 572, 760 (2007)",
+        mean_kev: 56.65,
+        source: "Mougeot (2015), table V",
     },
-    MeasuredShape {
+    MeasuredMean {
         label: "⁹⁹Tc",
         z: 43,
         a: 99,
         level_kev: 0.0,
-        endpoint_kev: 293.8,
+        endpoint_kev: 295.82,
         order: 2,
-        range_kev: (55.0, 250.0),
-        formula: "q² + 0.54p²",
-        shape: |_, q, p, _| q * q + 0.54 * p * p,
-        reference: "Reich & Schüpferling, Z. Phys. 271, 107 (1974)",
+        mean_kev: 98.45,
+        source: "Paulsen et al., arXiv:2309.14014: 98.45(20) keV, measured directly",
     },
-    MeasuredShape {
-        label: "¹²⁴Sb",
-        z: 51,
-        a: 124,
-        level_kev: 602.7,
-        endpoint_kev: 2301.6,
-        order: 1,
-        range_kev: (1680.0, 2250.0),
-        formula: "q² + λ₂p² + 7.3",
-        shape: |_, q, p, lambda_2| q * q + lambda_2 * p * p + 7.3,
-        reference: "Nagarajan et al., Nucl. Phys. A 134, 433 (1969)",
-    },
-    MeasuredShape {
+    MeasuredMean {
         label: "¹²⁹I",
         z: 53,
         a: 129,
         level_kev: 39.6,
         endpoint_kev: 151.2,
         order: 2,
-        range_kev: (55.0, 145.0),
-        formula: "3.16q² + p²",
-        shape: |_, q, p, _| 3.16 * q * q + p * p,
-        reference: "der Mateosian & Wu, Phys. Rev. 95, 458 (1954)",
+        mean_kev: 37.0,
+        source: "DDEP: 37(1) keV",
     },
-    MeasuredShape {
+    MeasuredMean {
+        label: "¹³⁷Cs",
+        z: 55,
+        a: 137,
+        level_kev: 0.0,
+        endpoint_kev: 1175.63,
+        order: 2,
+        mean_kev: 284.9,
+        source: "DDEP",
+    },
+    MeasuredMean {
         label: "¹⁴⁴Pr",
         z: 59,
         a: 144,
         level_kev: 0.0,
         endpoint_kev: 2997.4,
         order: 1,
-        range_kev: (350.0, 2860.0),
-        formula: "1 + 0.0376W − 0.118/W − 0.0077W²",
-        shape: |w, _, _, _| 1.0 + 0.0376 * w - 0.118 / w - 0.0077 * w * w,
-        reference: "Daniel & Kaschl, Nucl. Phys. 76, 97 (1966)",
+        mean_kev: 1219.55,
+        source: "Mougeot (2015), table IV",
     },
-    MeasuredShape {
+    MeasuredMean {
         label: "¹⁹⁸Au",
         z: 79,
         a: 198,
         level_kev: 411.8,
         endpoint_kev: 961.0,
         order: 1,
-        range_kev: (100.0, 956.0),
-        formula: "1 − 0.057W",
-        shape: |w, _, _, _| 1.0 - 0.057 * w,
-        reference: "Paul, Nucl. Phys. 72, 326 (1965)",
+        mean_kev: 308.77,
+        source: "Mougeot (2015), table IV",
     },
-    MeasuredShape {
+    MeasuredMean {
         label: "²¹⁰Bi",
         z: 83,
         a: 210,
         level_kev: 0.0,
         endpoint_kev: 1161.2,
         order: 1,
-        range_kev: (60.0, 600.0),
-        formula: "1 − 0.47W + 0.065W²",
-        shape: |w, _, _, _| 1.0 - 0.47 * w + 0.065 * w * w,
-        reference: "ref. 115 in Mougeot (2015)",
+        mean_kev: 317.29,
+        source: "Mougeot (2015), table IV",
     },
 ];
 
-/// Supplies a constant shape factor for every transition.
-#[derive(Debug)]
-struct FlatShape;
-
-impl NuclearMatrixElementProvider for FlatShape {
-    fn lookup(&self, parent: Nuclide, daughter_level_kev: f64) -> Option<ShapeFactorEntry> {
-        Some(ShapeFactorEntry {
-            parent_z: parent.z().value(),
-            parent_a: parent.a().value(),
-            daughter_level_kev,
-            reference: "constant".to_string(),
-            param: ShapeFactorParam::Polynomial {
-                a: 0.0,
-                b: 0.0,
-                c: 0.0,
-            },
-        })
-    }
-}
-
-/// Difference between a calculated spectrum and the measured one, in percent.
-struct ShapeRow {
-    measured: &'static MeasuredShape,
-    /// Total-variation distance and mean-energy difference with the built-in registry.
-    registry: (f64, f64),
-    /// The same with a constant shape factor.
-    flat: (f64, f64),
-}
-
-fn compare_shapes(table: &Arc<ReferenceTable>) -> Vec<ShapeRow> {
-    let engine = SpectrumEngine::new(PhysicsConfig::standard_dirac())
-        .with_reference_table(Arc::clone(table));
-    let flat_engine = engine.clone().with_nme_provider(Arc::new(FlatShape));
-    MEASURED_SHAPES
+/// Mean energies (keV) with the `analytical` and `standard_dirac` presets.
+fn compare_means(table: &Arc<ReferenceTable>) -> Vec<(f64, f64)> {
+    let mean = |config: PhysicsConfig, m: &MeasuredMean| {
+        let engine = SpectrumEngine::new(config).with_reference_table(Arc::clone(table));
+        let ds = single_branch(m.z, m.a, m.level_kev, m.endpoint_kev, m.order);
+        let grid = EnergyGrid::linear_kev(0.0, m.endpoint_kev, 3).expect("grid");
+        let result = engine
+            .compute_dataset(&ds, &grid)
+            .expect("compute spectrum");
+        result.mean_energy_kev
+    };
+    MEASURED_MEANS
         .par_iter()
         .map(|m| {
-            let (lo, hi) = m.range_kev;
-            let grid: Vec<f64> = (0..=400)
-                .map(|i| lo + (hi - lo) * f64::from(i) / 400.0)
-                .collect();
-            let ds = single_branch(m.z, m.a, m.level_kev, m.endpoint_kev, m.order);
-            let (registry, _) = density(&engine, &ds, &grid);
-            let (flat, _) = density(&flat_engine, &ds, &grid);
-            let w0 = kev_to_total_w(m.endpoint_kev);
-            let radius = 1.2 * f64::from(m.a).cbrt() / COMPTON_FM;
-            let measured: Vec<f64> = grid
-                .iter()
-                .zip(&flat)
-                .map(|(&e, y)| {
-                    let w = kev_to_total_w(e);
-                    let lambda_2 = analytical_lambda_k(f64::from(m.z + 1), radius, w, 2);
-                    y * (m.shape)(w, w0 - w, (w * w - 1.0).sqrt(), lambda_2)
-                })
-                .collect();
-            ShapeRow {
-                measured: m,
-                registry: difference(&grid, &registry, &measured),
-                flat: difference(&grid, &flat, &measured),
-            }
+            (
+                mean(PhysicsConfig::analytical(), m),
+                mean(PhysicsConfig::standard_dirac(), m),
+            )
         })
         .collect()
-}
-
-/// Total-variation distance and mean-energy difference (percent) of two spectra on one range.
-fn difference(grid: &[f64], ours: &[f64], measured: &[f64]) -> (f64, f64) {
-    let unit = |ys: &[f64]| -> Vec<f64> {
-        let area = trapz(grid, ys);
-        ys.iter().map(|y| y / area).collect()
-    };
-    let mean = |ys: &[f64]| {
-        let ey: Vec<f64> = grid.iter().zip(ys).map(|(e, y)| e * y).collect();
-        trapz(grid, &ey)
-    };
-    let (ours, measured) = (unit(ours), unit(measured));
-    let gap: Vec<f64> = ours
-        .iter()
-        .zip(&measured)
-        .map(|(a, b)| (a - b).abs())
-        .collect();
-    (
-        50.0 * trapz(grid, &gap),
-        100.0 * (mean(&ours) / mean(&measured) - 1.0),
-    )
 }
 
 /// Published exchange correction (percent) at [`EXCHANGE_AT`].
@@ -522,7 +425,7 @@ fn render(
     published_fit: Fit,
     pb210: &[Pb210Row],
     exchange: &[f64],
-    shapes: &[ShapeRow],
+    means: &[(f64, f64)],
 ) -> String {
     let mut md = format!(
         "# Comparison with measured beta spectra\n\n\
@@ -569,41 +472,49 @@ fn render(
         line(&format!("`bspc`: {}", r.name), &r.exchange);
     }
     md.push_str(
-        "\n\n## Measured shape factors and the built-in registry\n\n\
-         The reference is the `standard_dirac` spectrum multiplied by the measured shape factor, over \
-         the measured energy range only. **TV** is the total-variation distance and **Δ⟨E⟩** the \
-         difference in mean energy, both in percent. *Constant* means no shape factor. A registry \
-         value that is larger than the constant value means that the registry entry makes the \
-         spectrum worse.\n\n\
-         | Nuclide | Measured C(W) | Range (keV) | TV registry | Δ⟨E⟩ registry | TV constant | Δ⟨E⟩ constant | Source |\n\
-         |---|---|---|---:|---:|---:|---:|---|\n",
+        "\n\n## Transitions with a measured shape factor\n\n\
+         The built-in registry holds measured shape factors for non-unique forbidden transitions. \
+         This table compares the resulting mean energies (keV) with published ones at the same \
+         endpoint.\n\n\
+         | Nuclide | Endpoint | Published ⟨E⟩ | `analytical` | `standard_dirac` | Source |\n\
+         |---|---:|---:|---:|---:|---|\n",
     );
-    for r in shapes {
-        let m = r.measured;
+    for (m, (analytical, dirac)) in MEASURED_MEANS.iter().zip(means) {
+        let percent = |x: f64| 100.0 * (x / m.mean_kev - 1.0);
         let _ = writeln!(
             md,
-            "| {} | {} | {:.0}–{:.0} | {:.2} | {:+.2} | {:.2} | {:+.2} | {} |",
+            "| {} | {:.2} | {:.2} | {analytical:.2} ({:+.2}%) | {dirac:.2} ({:+.2}%) | {} |",
             m.label,
-            m.formula,
-            m.range_kev.0,
-            m.range_kev.1,
-            r.registry.0,
-            r.registry.1,
-            r.flat.0,
-            r.flat.1,
-            m.reference
+            m.endpoint_kev,
+            m.mean_kev,
+            percent(*analytical),
+            percent(*dirac),
+            m.source
         );
     }
     md.push_str(
-        "\nThe measured shape factors depend on the Fermi function that their authors used, so small \
-         differences are not significant.\n\n\
+        "\nThe values of Mougeot (2015) are calculated from the measured shape factor, without the \
+         exchange correction, so compare them with `analytical`. The ⁹⁹Tc value is a direct \
+         measurement, 98.45 ± 0.20 keV, so compare it with `standard_dirac`.\n\n\
+         - ¹³⁷Cs: the registry entry approximates the measured shape. Above 520 keV, where the \
+         measurement was made, the shape agrees with BetaShape 2.2 to 0.6% (total variation). The \
+         difference in mean energy comes from lower energies.\n\
+         - ¹²⁴Sb: not in the table. Mougeot (2015) prints q² + λ₂p² + 7.3 with a mean of 757.57 keV, \
+         but that formula gives 909 keV. Without the λ₂p² term it gives 757 keV. The ⁷²Ga, ¹⁴⁰La, and \
+         ¹⁷²Tm rows with λ₂ show the same pattern. `bspc` uses the formula as printed. The \
+         BetaShape 2.2 spectrum of ¹²⁴Sb also agrees with the formula without that term.\n\
+         - ¹²⁹I: Mougeot (2015) prints 3.16q² + p², which gives 46 keV. The registry uses \
+         3.16²q² + p², which agrees with the DDEP mean energy and with BetaShape 2.2.\n\
+         - ¹⁵¹Sm: the registry has a constant, because the measured shape is allowed.\n\n\
          ## Sources\n\n\
          - S. Zhang et al., *Pb210 beta spectrum publication data*, Zenodo (2026), \
          <https://doi.org/10.5281/zenodo.24352767>, licensed under \
          [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: converted to JSON, and \
          the background components subtracted. Article: arXiv:2509.26390.\n\
          - Shape factors: compiled by X. Mougeot, Phys. Rev. C 91, 055504 (2015), \
-         <https://doi.org/10.1103/PhysRevC.91.055504>, from the measurements in the table.\n\
+         <https://doi.org/10.1103/PhysRevC.91.055504>, from the measurements that \
+         `crates/bspc-nuclear/src/registry.rs` names.\n\
+         - ⁹⁹Tc: M. Paulsen et al., arXiv:2309.14014. ¹³⁷Cs: DDEP evaluation, LNE-LNHB.\n\
          - Terms: [DATA_NOTICE.md](../benchmarks/golden/DATA_NOTICE.md).\n\n\
          `bspc` is an independent project. The authors of these measurements do not endorse it.\n",
     );
@@ -630,7 +541,7 @@ fn main() -> ExitCode {
         fit_scale(&points, &published),
         &pb210,
         &exchange,
-        &compare_shapes(&table),
+        &compare_means(&table),
     );
     println!("{md}");
 

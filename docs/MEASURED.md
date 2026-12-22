@@ -29,27 +29,33 @@ This part compares two calculations.
 | `bspc`: DHFS, Mougeot exchange | 31.2 | 26.2 | 20.4 | 16.5 | 13.2 | 9.2 | 6.7 |
 | `bspc`: DHFS, Löwdin exchange (`dhfs`) | 33.4 | 27.7 | 21.3 | 17.1 | 13.5 | 9.4 | 6.8 |
 
-## Measured shape factors and the built-in registry
+## Transitions with a measured shape factor
 
-The reference is the `standard_dirac` spectrum multiplied by the measured shape factor, over the measured energy range only. **TV** is the total-variation distance and **Δ⟨E⟩** the difference in mean energy, both in percent. *Constant* means no shape factor. A registry value that is larger than the constant value means that the registry entry makes the spectrum worse.
+The built-in registry holds measured shape factors for non-unique forbidden transitions. This table compares the resulting mean energies (keV) with published ones at the same endpoint.
 
-| Nuclide | Measured C(W) | Range (keV) | TV registry | Δ⟨E⟩ registry | TV constant | Δ⟨E⟩ constant | Source |
-|---|---|---|---:|---:|---:|---:|---|
-| ³⁶Cl | 1 − 0.282715W − 0.045988/W − 0.491739W² + 0.438731W³ | 6–709 | 2.28 | -1.31 | 16.89 | -19.77 | Rotzinger et al., J. Low Temp. Phys. 151, 1087 (2008) |
-| ⁸⁷Rb | q⁴ + 0.305q²p² + 0.011p⁴ | 65–180 | 1.59 | -0.25 | 11.05 | +7.62 | Grau Carles & Kossert, Nucl. Instrum. Methods A 572, 760 (2007) |
-| ⁹⁹Tc | q² + 0.54p² | 55–250 | 0.56 | +0.45 | 6.72 | -6.13 | Reich & Schüpferling, Z. Phys. 271, 107 (1974) |
-| ¹²⁴Sb | q² + λ₂p² + 7.3 | 1680–2250 | 1.10 | -0.16 | 2.57 | -0.43 | Nagarajan et al., Nucl. Phys. A 134, 433 (1969) |
-| ¹²⁹I | 3.16q² + p² | 55–145 | 4.22 | -2.34 | 5.72 | -3.29 | der Mateosian & Wu, Phys. Rev. 95, 458 (1954) |
-| ¹⁴⁴Pr | 1 + 0.0376W − 0.118/W − 0.0077W² | 350–2860 | 0.62 | -0.23 | 0.67 | +0.48 | Daniel & Kaschl, Nucl. Phys. 76, 97 (1966) |
-| ¹⁹⁸Au | 1 − 0.057W | 100–956 | 0.98 | +1.19 | 0.94 | +1.13 | Paul, Nucl. Phys. 72, 326 (1965) |
-| ²¹⁰Bi | 1 − 0.47W + 0.065W² | 60–600 | 0.28 | +0.34 | 7.95 | +9.71 | ref. 115 in Mougeot (2015) |
+| Nuclide | Endpoint | Published ⟨E⟩ | `analytical` | `standard_dirac` | Source |
+|---|---:|---:|---:|---:|---|
+| ³⁶Cl | 709.53 | 314.09 | 313.92 (-0.06%) | 313.57 (-0.16%) | Mougeot (2015), table V |
+| ⁸⁷Rb | 283.30 | 56.65 | 56.55 (-0.18%) | 55.60 (-1.85%) | Mougeot (2015), table V |
+| ⁹⁹Tc | 295.82 | 98.45 | 99.19 (+0.75%) | 98.27 (-0.18%) | Paulsen et al., arXiv:2309.14014: 98.45(20) keV, measured directly |
+| ¹²⁹I | 151.20 | 37.00 | 35.95 (-2.84%) | 35.30 (-4.60%) | DDEP: 37(1) keV |
+| ¹³⁷Cs | 1175.63 | 284.90 | 273.79 (-3.90%) | 272.37 (-4.40%) | DDEP |
+| ¹⁴⁴Pr | 2997.40 | 1219.55 | 1217.04 (-0.21%) | 1215.24 (-0.35%) | Mougeot (2015), table IV |
+| ¹⁹⁸Au | 961.00 | 308.77 | 308.78 (+0.00%) | 307.44 (-0.43%) | Mougeot (2015), table IV |
+| ²¹⁰Bi | 1161.20 | 317.29 | 317.13 (-0.05%) | 315.83 (-0.46%) | Mougeot (2015), table IV |
 
-The measured shape factors depend on the Fermi function that their authors used, so small differences are not significant.
+The values of Mougeot (2015) are calculated from the measured shape factor, without the exchange correction, so compare them with `analytical`. The ⁹⁹Tc value is a direct measurement, 98.45 ± 0.20 keV, so compare it with `standard_dirac`.
+
+- ¹³⁷Cs: the registry entry approximates the measured shape. Above 520 keV, where the measurement was made, the shape agrees with BetaShape 2.2 to 0.6% (total variation). The difference in mean energy comes from lower energies.
+- ¹²⁴Sb: not in the table. Mougeot (2015) prints q² + λ₂p² + 7.3 with a mean of 757.57 keV, but that formula gives 909 keV. Without the λ₂p² term it gives 757 keV. The ⁷²Ga, ¹⁴⁰La, and ¹⁷²Tm rows with λ₂ show the same pattern. `bspc` uses the formula as printed. The BetaShape 2.2 spectrum of ¹²⁴Sb also agrees with the formula without that term.
+- ¹²⁹I: Mougeot (2015) prints 3.16q² + p², which gives 46 keV. The registry uses 3.16²q² + p², which agrees with the DDEP mean energy and with BetaShape 2.2.
+- ¹⁵¹Sm: the registry has a constant, because the measured shape is allowed.
 
 ## Sources
 
 - S. Zhang et al., *Pb210 beta spectrum publication data*, Zenodo (2026), <https://doi.org/10.5281/zenodo.24352767>, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: converted to JSON, and the background components subtracted. Article: arXiv:2509.26390.
-- Shape factors: compiled by X. Mougeot, Phys. Rev. C 91, 055504 (2015), <https://doi.org/10.1103/PhysRevC.91.055504>, from the measurements in the table.
+- Shape factors: compiled by X. Mougeot, Phys. Rev. C 91, 055504 (2015), <https://doi.org/10.1103/PhysRevC.91.055504>, from the measurements that `crates/bspc-nuclear/src/registry.rs` names.
+- ⁹⁹Tc: M. Paulsen et al., arXiv:2309.14014. ¹³⁷Cs: DDEP evaluation, LNE-LNHB.
 - Terms: [DATA_NOTICE.md](../benchmarks/golden/DATA_NOTICE.md).
 
 `bspc` is an independent project. The authors of these measurements do not endorse it.
