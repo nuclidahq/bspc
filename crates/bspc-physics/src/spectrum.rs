@@ -82,6 +82,9 @@ pub struct AnalyticalModels<'a> {
     pub shape: &'a dyn ShapeFactorModel,
 }
 
+/// Kinetic energy $W - 1$ (about 0.5 µeV) at which the $E = 0$ limit of the spectrum is evaluated.
+const THRESHOLD_KINETIC: f64 = 1.0e-12;
+
 /// Evaluate nuclear-mass kinematic recoil and, for allowed Gamow-Teller transitions, leading CVC
 /// weak magnetism. Each is controlled by its own flag.
 fn eval_recoil_and_wm(input: &BetaTransitionInput, w: f64, w0: f64) -> f64 {
@@ -138,9 +141,15 @@ pub fn compute_beta_branch(
     };
 
     let eval_unnorm_w = |w: f64| -> f64 {
-        if w <= 1.0 || w >= w0 {
+        if w < 1.0 || w >= w0 {
             return 0.0;
         }
+        // At E = 0 the momentum is zero. The Coulomb repulsion then leaves no positrons. For
+        // electrons the attraction makes F0 grow as 1/p, so p * F0 has a finite, non-zero limit.
+        if w <= 1.0 && input.mode == DecayMode::BetaPlus {
+            return 0.0;
+        }
+        let w = w.max(1.0 + THRESHOLD_KINETIC);
         let p = (w * w - 1.0).sqrt();
         let q = w0 - w;
         let phase_space = p * w * q * q;
@@ -278,6 +287,50 @@ mod tests {
         input.mode = DecayMode::BetaMinus;
         input.endpoint_kev = 0.0;
         assert!(compute_beta_branch(&input, &grid, &models).is_err());
+    }
+
+    #[test]
+    fn spectrum_has_the_physical_limit_at_zero_energy() {
+        let (fermi, screening, exchange, radiative, shape) = standard_models();
+        let models = AnalyticalModels {
+            fermi: &fermi,
+            screening: &screening,
+            exchange: &exchange,
+            radiative: &radiative,
+            shape: &shape,
+        };
+        // Grid points: the limit, two points just above it, and the endpoint
+        let e0 = 66.98;
+        let grid = EnergyGrid::from_vec(vec![0.0, 1.0e-6, 1.0e-3, e0]).expect("grid");
+        let mut input = BetaTransitionInput {
+            z_daughter: AtomicNumber::new(29).expect("Cu"),
+            mass_number: MassNumber::new(63).expect("63"),
+            mode: DecayMode::BetaMinus,
+            transition_class: TransitionClass::Allowed,
+            endpoint_kev: e0,
+            nuclear_radius_fm: 5.0,
+            nuclear_radius_source: "Elton".to_string(),
+            half_life_sec: None,
+            intensity_percent: None,
+            include_recoil: true,
+            allowed_channel: RecoilChannel::GamowTeller,
+            include_weak_magnetism: false,
+        };
+
+        // Electrons: finite and continuous at E = 0, and the antineutrino has the same value at E0
+        let bm = compute_beta_branch(&input, &grid, &models).expect("bm");
+        let limit = bm.beta_pdf[0];
+        assert!(limit > 0.04 && limit < 0.045, "63Ni N(0) = {limit}");
+        assert!((limit / bm.beta_pdf[1] - 1.0).abs() < 1e-5);
+        assert!((limit / bm.beta_pdf[2] - 1.0).abs() < 1e-3);
+        assert!((bm.neutrino_pdf[3] / limit - 1.0).abs() < 1e-12);
+        assert!(bm.beta_pdf[3].abs() < 1e-15);
+
+        // Positrons: no emission at E = 0, and finite values just above it
+        input.mode = DecayMode::BetaPlus;
+        let bp = compute_beta_branch(&input, &grid, &models).expect("bp");
+        assert!(bp.beta_pdf[0].abs() < 1e-300);
+        assert!(bp.beta_pdf.iter().all(|v| v.is_finite()));
     }
 
     #[test]

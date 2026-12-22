@@ -202,8 +202,8 @@ fn spectrum_shape_metrics(
     xs: &[f64],
     ref_ys: &[f64],
 ) -> (f64, f64, f64) {
-    // The histogram mean needs the `E = 0` point. The shape metrics leave it out, because the
-    // engine returns zero there although the density has a finite limit.
+    // The histogram mean needs the `E = 0` point. The shape metrics leave it out, because
+    // atomic exchange makes a rise there that is much narrower than one bin.
     let ref_mean = {
         let e_p: Vec<f64> = xs.iter().zip(ref_ys).map(|(e, p)| e * p).collect();
         trapz(xs, &e_p) / trapz(xs, ref_ys)

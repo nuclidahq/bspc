@@ -33,6 +33,9 @@ impl ScreeningModel for NoScreening {
     }
 }
 
+/// Smallest point-nucleus $F_0$ for which the screening ratio is evaluated.
+const MIN_FERMI_F0: f64 = 1.0e-250;
+
 /// Rose (1936) analytical atomic screening model via Thomas-Fermi potential shift $V_0$.
 ///
 /// Uses $V_0 = \pm 1.45 \, \alpha^2 Z_{\text{parent}}^{4/3}$ ($+$ for $\beta^-$, $-$ for $\beta^+$)
@@ -69,6 +72,11 @@ impl ScreeningModel for RoseScreeningModel {
         let p_s = (w_s * w_s - 1.0).sqrt();
         let zs = signed_z(z_daughter, mode);
         let f_un = point_fermi_f0(zs, nuclear_radius_nat, w);
+        // Very slow positrons: F0 underflows, so the ratio below would overflow. The product
+        // F0 * S_scr is negligible there.
+        if f_un < MIN_FERMI_F0 {
+            return 0.0;
+        }
         let f_sc = point_fermi_f0(zs, nuclear_radius_nat, w_s);
         ((p_s * w_s) / (p * w)) * (f_sc / f_un)
     }
