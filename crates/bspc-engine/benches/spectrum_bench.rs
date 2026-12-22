@@ -12,11 +12,16 @@ use bspc_ensdf::{ReferenceTable, parse_ensdf};
 use bspc_types::EnergyGrid;
 
 fn golden_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join("..")
         .join("benchmarks")
-        .join("golden")
+        .join("golden");
+    assert!(
+        dir.join("ensdf").is_dir(),
+        "benchmark data is missing: run `python tools/harvest_benchmarks.py`"
+    );
+    dir
 }
 
 fn bench(name: &str, iters: usize, mut f: impl FnMut()) {

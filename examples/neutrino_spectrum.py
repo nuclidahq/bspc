@@ -46,7 +46,7 @@ def make_physics_config(preset: PresetName) -> bspc.PhysicsConfig:
 
 
 def resolve_ensdf_path(target: str) -> Path:
-    """Accept either a path to an ENSDF file or a bundled nuclide name like 'Bi-210'."""
+    """Accept either a path to an ENSDF file or a downloaded nuclide name like 'Bi-210'."""
     direct = Path(target)
     if direct.is_file():
         return direct
@@ -56,12 +56,15 @@ def resolve_ensdf_path(target: str) -> Path:
         return candidate
 
     available = ", ".join(sorted(p.stem for p in GOLDEN_ENSDF_DIR.glob("*.ens")))
-    msg = f"Could not find ENSDF file '{target}'. Bundled nuclides: {available}"
+    msg = (
+        f"Could not find ENSDF file '{target}'. Downloaded nuclides: "
+        f"{available or 'none (run tools/harvest_benchmarks.py)'}"
+    )
     raise FileNotFoundError(msg)
 
 
-def list_bundled_decayers() -> None:
-    """Print a table of all bundled ENSDF decay datasets in benchmarks/golden/ensdf/."""
+def list_downloaded_decayers() -> None:
+    """Print a table of all ENSDF decay datasets in benchmarks/golden/ensdf/."""
     ref_arg = str(DEFAULT_REFERENCE_CSV) if DEFAULT_REFERENCE_CSV.is_file() else None
     engine = bspc.SpectrumEngine(bspc.PhysicsConfig.bare_fermi(), ref_arg)
     probe_grid = bspc.EnergyGrid.linear_kev(0.0, 1.0, 2)
@@ -251,12 +254,12 @@ def parse_args() -> argparse.Namespace:
         "target",
         nargs="?",
         default="Bi-210",
-        help="Path to an ENSDF file or bundled nuclide name (default: Bi-210)",
+        help="Path to an ENSDF file or downloaded nuclide name (default: Bi-210)",
     )
     parser.add_argument(
         "--list",
         action="store_true",
-        help="List all bundled ENSDF decay datasets and exit",
+        help="List all downloaded ENSDF decay datasets and exit",
     )
     parser.add_argument(
         "--dataset",
@@ -321,7 +324,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     if args.list:
-        list_bundled_decayers()
+        list_downloaded_decayers()
         return
 
     ensdf_path = resolve_ensdf_path(args.target)

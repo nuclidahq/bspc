@@ -45,6 +45,8 @@ struct DecayRadRow {
 
 #[derive(Debug, Deserialize)]
 struct BinBetaRow {
+    #[serde(default)]
+    p_energy: String,
     bin_en: String,
     dn_de: String,
 }
@@ -121,7 +123,12 @@ fn repo_root() -> PathBuf {
 }
 
 fn golden_dir() -> PathBuf {
-    repo_root().join("benchmarks").join("golden")
+    let dir = repo_root().join("benchmarks").join("golden");
+    assert!(
+        dir.join("ensdf").is_dir(),
+        "benchmark data is missing: run `python tools/harvest_benchmarks.py`"
+    );
+    dir
 }
 
 fn trapz(xs: &[f64], ys: &[f64]) -> f64 {
@@ -168,13 +175,15 @@ fn median(mut vals: Vec<f64>) -> f64 {
 fn parse_bin_beta(rows: &[BinBetaRow]) -> (Vec<f64>, Vec<f64>) {
     let mut xs = Vec::with_capacity(rows.len());
     let mut ys = Vec::with_capacity(rows.len());
-    for row in rows {
+    // Some files also hold an isomer's spectrum: read the parent ground state only.
+    let ground = |row: &&BinBetaRow| row.p_energy.trim().parse::<f64>() == Ok(0.0);
+    for row in rows.iter().filter(ground) {
         if let (Ok(e), Ok(y)) = (
             row.bin_en.trim().parse::<f64>(),
             row.dn_de.trim().parse::<f64>(),
         ) && e.is_finite()
             && y.is_finite()
-            && e > 0.0
+            && e >= 0.0
             && y >= 0.0
         {
             if xs.last().is_some_and(|&prev| e <= prev) {
@@ -193,6 +202,14 @@ fn spectrum_shape_metrics(
     xs: &[f64],
     ref_ys: &[f64],
 ) -> (f64, f64, f64) {
+    // The histogram mean needs the `E = 0` point. The shape metrics leave it out, because the
+    // engine returns zero there although the density has a finite limit.
+    let ref_mean = {
+        let e_p: Vec<f64> = xs.iter().zip(ref_ys).map(|(e, p)| e * p).collect();
+        trapz(xs, &e_p) / trapz(xs, ref_ys)
+    };
+    let first = usize::from(xs[0] == 0.0);
+    let (xs, ref_ys) = (&xs[first..], &ref_ys[first..]);
     let grid = EnergyGrid::from_vec(xs.to_vec()).expect("valid IAEA bin grid");
     let res = engine
         .compute_dataset(ds, &grid)
@@ -211,10 +228,6 @@ fn spectrum_shape_metrics(
         .map(|(a, b)| (a - b).abs())
         .collect();
     let tv = 0.5 * trapz(xs, &abs_diff);
-    let ref_mean = {
-        let e_p: Vec<f64> = xs.iter().zip(p_ref.iter()).map(|(e, p)| e * p).collect();
-        trapz(xs, &e_p)
-    };
     (r, tv, ref_mean)
 }
 
@@ -573,7 +586,7 @@ fn run_performance_benchmarks(
         );
     });
     rows.push(PerfRow {
-        benchmark: "HighPrecision 63Ni + DHFS + Lowdin exchange (500 pts)".to_string(),
+        benchmark: "HighPrecision 63Ni + Lowdin exchange (500 pts)".to_string(),
         ms_per_iter: t_ni63_hp,
         throughput: format!("{:.1} spectra/s", 1000.0 / t_ni63_hp),
     });
@@ -716,7 +729,7 @@ fn render_markdown(report: &ValidationReport) -> String {
     );
     let _ = writeln!(
         md,
-        "| Median $|\\Delta \\langle E_\\beta \\rangle|$ — `HighPrecision` (DHFS + Löwdin) | **{:.2}%** |",
+        "| Median $|\\Delta \\langle E_\\beta \\rangle|$ — `HighPrecision` (Löwdin) | **{:.2}%** |",
         s.high_prec_median_err_pct
     );
     let _ = writeln!(

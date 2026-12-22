@@ -31,6 +31,7 @@ jobs:
         with:
           python-version: "3.12"
       - uses: taiki-e/install-action@cargo-llvm-cov
+      - uses: ./.github/actions/benchmark-data
 
       - name: Rust fmt, clippy, and 100% coverage
         run: |
@@ -42,7 +43,7 @@ jobs:
       - name: Python ruff, mypy, and 100% branch coverage
         run: |
           python -m venv .venv
-          .venv/bin/pip install --upgrade pip maturin pytest pytest-cov numpy hypothesis ruff mypy httpx
+          .venv/bin/pip install --upgrade pip maturin pytest pytest-cov numpy hypothesis ruff mypy
           VIRTUAL_ENV="$PWD/.venv" .venv/bin/maturin develop
           .venv/bin/ruff check python tools
           .venv/bin/ruff format --check python tools

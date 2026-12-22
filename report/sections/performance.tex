@@ -16,9 +16,9 @@ Beyond physical fidelity, \texttt{bspc} is engineered for high-throughput invent
 \input{build/tables/perf_table.tex}
 \end{table}
 
-Key performance characteristics:
+The times depend on the machine: this run used a shared cloud container, so treat the numbers as indicative. Key performance characteristics:
 \begin{itemize}
-  \item \textbf{Interactive analytical speed}: single 500-point spectra complete in $1.35\,\text{ms}$ ($>740\,\text{spectra/s}$), and all 91 DDEP datasets evaluate in parallel in $2.6\,\text{s}$.
-  \item \textbf{Practical numerical Dirac solving}: full radial Dirac + Mougeot atomic exchange takes $45\,\text{ms}$ per 500-point spectrum ($22\,\text{spectra/s}$), all 91 DDEP datasets complete in $12.5\,\text{s}$ via \texttt{rayon}, and thread-safe DHFS potential caching eliminates redundant SCF solves across multi-branch and batch runs.
-  \item \textbf{Archive-scale ENSDF I/O}: \texttt{EnsdfReader} sustains $\sim 172\,\text{MiB/s}$ ($\sim 30{,}000\,\text{datasets/s}$) while holding only a single dataset block in memory, and the strict 80-column writer formats $>44{,}000\,\text{datasets/s}$ with verified Read$\to$Write$\to$Read round-trip fidelity across all 81 DDEP files.
+  \item \textbf{Interactive analytical speed}: a single 500-point spectrum takes $0.6\,\text{ms}$, and all 91 DDEP datasets evaluate in parallel in $0.9\,\text{s}$.
+  \item \textbf{Practical numerical Dirac solving}: full radial Dirac + Mougeot atomic exchange takes $78\,\text{ms}$ per 500-point spectrum ($13\,\text{spectra/s}$), all 91 DDEP datasets complete in $16\,\text{s}$ via \texttt{rayon}, and thread-safe DHFS potential caching prevents repeated SCF solves across multi-branch and batch runs.
+  \item \textbf{Archive-scale ENSDF I/O}: \texttt{EnsdfReader} streams $\sim 390\,\text{MiB/s}$ ($\sim 66{,}000\,\text{datasets/s}$) while holding only a single dataset block in memory, and the strict 80-column writer formats $\sim 92{,}000\,\text{datasets/s}$ with verified Read$\to$Write$\to$Read round-trip fidelity across all 81 DDEP files.
 \end{itemize}

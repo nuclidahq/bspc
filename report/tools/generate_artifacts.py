@@ -95,7 +95,7 @@ def write_tables(report: dict[str, Any]) -> None:
         f"Electron-capture \\& mixed $\\beta^+/\\text{{EC}}$ nuclides validated & \\textbf{{{len(ec_rows)}}} \\\\",
         f"Median $|\\Delta \\Eavg|$ — \\texttt{{FastAnalytical}} & \\textbf{{{s['analytical_median_err_pct']:.2f}\\%}} \\\\",
         f"Median $|\\Delta \\Eavg|$ — \\texttt{{StandardDirac}} & \\textbf{{{s['dirac_median_err_pct']:.2f}\\%}} \\\\",
-        f'Median $|\\Delta \\Eavg|$ — \\texttt{{HighPrecision}} (DHFS + L\\"owdin) & \\textbf{{{s["high_prec_median_err_pct"]:.2f}\\%}} \\\\',
+        f'Median $|\\Delta \\Eavg|$ — \\texttt{{HighPrecision}} (L\\"owdin) & \\textbf{{{s["high_prec_median_err_pct"]:.2f}\\%}} \\\\',
         f"Maximum $|\\Delta \\Eavg|$ across all {s['nuclide_spectra']} spectra (\\texttt{{StandardDirac}}) & \\textbf{{{s['dirac_max_err_pct']:.2f}\\%}} \\\\",
         f"Median differential spectrum correlation ($r$ vs.\\ IAEA \\texttt{{bin\\_beta}}) & \\textbf{{{s['dirac_median_pearson_r']:.5f}}} \\\\",
         f"Median Total Variation distance ($\\tfrac{{1}}{{2}}\\int |p_{{\\text{{bspc}}}} - p_{{\\text{{IAEA}}}}|\\,dE$) & \\textbf{{{s['dirac_median_tv_distance']:.4f}}} \\\\",
@@ -137,7 +137,8 @@ def write_tables(report: dict[str, Any]) -> None:
         r"\begin{longtable}{lllrrrrrr}",
         (
             f"\\caption{{Complete {s['nuclide_spectra']}-spectrum beta-minus and beta-plus "
-            r"validation table against IAEA LiveChart \texttt{bin\_beta}. Errors are color-coded: "
+            r"validation table. Mean-energy errors are relative to evaluated mean energies; $r$ and "
+            r"TV are relative to IAEA LiveChart \texttt{bin\_beta}. Errors are color-coded: "
             r"\textcolor{ok}{$\le 1\%$}, \textcolor{warn}{$1$--$3\%$}, \textcolor{bad}{$>3\%$}.}"
         ),
         r"\label{tab:beta_full} \\",
@@ -312,7 +313,7 @@ def plot_mean_energy_comparison(report: dict[str, Any]) -> None:
     ax.barh(y + h, an_err, height=h, color=COLOR_RUST, alpha=0.85, label="FastAnalytical")
     ax.barh(y, dr_err, height=h, color=COLOR_DIRAC, alpha=0.9, label="StandardDirac")
     ax.barh(
-        y - h, hp_err, height=h, color=COLOR_HP, alpha=0.85, label="HighPrecision (DHFS + Löwdin)"
+        y - h, hp_err, height=h, color=COLOR_HP, alpha=0.85, label="HighPrecision (Löwdin)"
     )
 
     ax.axvline(1.0, color=COLOR_OK, ls="--", lw=1.0, alpha=0.7, label="1% reference")
@@ -321,7 +322,7 @@ def plot_mean_energy_comparison(report: dict[str, Any]) -> None:
     ax.set_yticklabels(labels, fontsize=5.8)
     ax.invert_yaxis()
     ax.set_xlabel(r"Relative mean-energy deviation $|\Delta\langle E_\beta\rangle|$ (%)")
-    ax.set_title(r"Mean Beta/Positron Energy Deviation vs. IAEA LiveChart ($\mathrm{bin\_beta}$)")
+    ax.set_title(r"Mean Beta/Positron Energy Deviation vs. Evaluated Mean Energies")
     ax.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.9)
     fig.tight_layout()
     fig.savefig(FIG_DIR / "fig_mean_energy_comparison.pdf")
@@ -439,7 +440,7 @@ def plot_performance(report: dict[str, Any]) -> None:
         .replace("FastAnalytical ", "Analytical ")
         .replace("StandardDirac ", "Dirac ")
         .replace("HighPrecision ", "HighPrec ")
-        .replace(" + Lowdin exchange (500 pts)", " + DHFS")
+        .replace(" + Lowdin exchange (500 pts)", " + Löwdin")
         .replace(" + Mougeot exchange (500 pts)", " + exchange")
         .replace(" multi-branch (500 pts)", " (500 pts)")
         .replace("Electron Capture", "EC")

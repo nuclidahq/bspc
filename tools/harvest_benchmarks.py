@@ -1,27 +1,43 @@
-"""Harvest open nuclear decay benchmark datasets for bspc validation.
+"""Download the benchmark data for bspc validation and verify its checksums.
 
-Downloads and checksums:
+The data belongs to third parties and is not stored in this repository. Git holds only
+`benchmarks/golden/manifest.json`, with the source and SHA-256 checksum of each file. See
+`benchmarks/golden/DATA_NOTICE.md` for the terms and citations.
+
+Files:
 1. IAEA LiveChart ground states (AME2020 + NUBASE2020 + Angeli-Marinova 2013 RMS radii).
 2. DDEP ENSDF files from LNHB (https://www.lnhb.fr/nuclides/{Sym}-{A}.txt).
-3. IAEA LiveChart evaluated binned beta/neutrino spectra (`bin_beta`) and
+3. IAEA LiveChart binned beta/neutrino spectra (`bin_beta`, calculated with BetaShape) and
    branch observables (`decay_rads`) for the Golden Nuclide Matrix.
+
+Usage (Python standard library only):
+    python tools/harvest_benchmarks.py            # download missing files, verify all files
+    python tools/harvest_benchmarks.py --update   # download all again, rewrite the manifest
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import io
 import json
+import sys
+import time
+import urllib.error
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import httpx
-
 USER_AGENT = "bspc-benchmark-harvester/0.1 (+https://github.com/nuclidahq/bspc)"
 IAEA_BASE = "https://www-nds.iaea.org/relnsd/v1/data"
 LNHB_BASE = "https://www.lnhb.fr/nuclides"
+GROUND_STATES = "ground_states_ame_am2013.csv"
+RETRIES = 4
+# A small number of parallel requests, to be gentle with the public servers.
+WORKERS = 4
 
 
 @dataclass(frozen=True)
@@ -142,168 +158,194 @@ GOLDEN_MATRIX: tuple[GoldenNuclide, ...] = (
 )
 
 
-def sha256_bytes(data: bytes) -> str:
-    """Compute hexadecimal SHA-256 digest of raw bytes."""
-    return hashlib.sha256(data).hexdigest()
+class HarvestError(Exception):
+    """A file could not be downloaded or does not match the manifest."""
+
+
+@dataclass(frozen=True)
+class DataFile:
+    """One benchmark file: its path below `benchmarks/golden/` and its origin."""
+
+    path: str
+    nuclide: GoldenNuclide | None = None
+
+    def download(self) -> bytes:
+        """Download the file content from its source."""
+        if self.nuclide is None:
+            return fetch(f"{IAEA_BASE}?fields=ground_states&nuclides=all")
+        if self.path.startswith("ensdf/"):
+            # Some files contain bytes that are not valid UTF-8, which the parsers require.
+            raw = fetch(f"{LNHB_BASE}/{self.nuclide.lnhb_name}.txt")
+            return raw.decode("utf-8", errors="replace").encode("utf-8")
+        return livechart_json(self.nuclide)
+
+
+def data_files() -> list[DataFile]:
+    """List every benchmark file."""
+    files = [DataFile(GROUND_STATES)]
+    for nuc in GOLDEN_MATRIX:
+        files.append(DataFile(f"ensdf/{nuc.lnhb_name}.ens", nuc))
+        files.append(DataFile(f"livechart/{nuc.iaea_id}.json", nuc))
+    return files
+
+
+def fetch(url: str) -> bytes:
+    """Download a URL, with retries. A missing page (HTTP 404) returns empty bytes."""
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    error: Exception | None = None
+    for attempt in range(RETRIES):
+        if attempt:
+            time.sleep(2.0**attempt)
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                body: bytes = response.read()
+                return b"" if b"Page non trouv" in body else body
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                return b""
+            error = exc
+        except OSError as exc:
+            error = exc
+    raise HarvestError(f"{url}: {error}")
 
 
 def parse_csv_rows(text: str) -> list[dict[str, str]]:
-    """Parse CSV text into a list of stripped-key row dictionaries."""
+    """Parse CSV text into row dictionaries. LiveChart answers "no data" without a header row."""
     cleaned = text.strip()
-    if not cleaned or cleaned.startswith("<!DOCTYPE") or cleaned.startswith("<html"):
+    if not cleaned or cleaned.startswith("<"):
         return []
-    reader = csv.DictReader(io.StringIO(cleaned))
-    return [dict(row) for row in reader]
+    return [dict(row) for row in csv.DictReader(io.StringIO(cleaned))]
 
 
-def fetch_text(client: httpx.Client, url: str, retries: int = 3) -> str | None:
-    """Fetch UTF-8 text from URL with retries, returning None on HTTP 404 or timeout."""
-    for _ in range(retries):
-        try:
-            resp = client.get(url, follow_redirects=True)
-            if resp.status_code != 200:
-                return None
-            return resp.text
-        except httpx.HTTPError:
-            continue
-    return None
+def undated(row: dict[str, str]) -> dict[str, str]:
+    """Copy a LiveChart row without its download date."""
+    return {key: value for key, value in row.items() if key.lower() != "extraction_date"}
 
 
-def harvest(output_dir: Path) -> dict[str, Any]:
-    """Harvest all Golden Nuclide benchmark datasets into output_dir (resumable)."""
-    ensdf_dir = output_dir / "ensdf"
-    livechart_dir = output_dir / "livechart"
-    ensdf_dir.mkdir(parents=True, exist_ok=True)
-    livechart_dir.mkdir(parents=True, exist_ok=True)
-
-    manifest: dict[str, Any] = {
-        "schema_version": 1,
-        "sources": {
-            "iaea_livechart": IAEA_BASE,
-            "lnhb_ddep": LNHB_BASE,
-        },
-        "files": {},
-        "nuclides": [],
+def livechart_json(nuc: GoldenNuclide) -> bytes:
+    """Download the LiveChart tables of one nuclide and join them into one JSON document."""
+    payload: dict[str, Any] = {
+        "nuclide": nuc.lnhb_name,
+        "iaea_id": nuc.iaea_id,
+        "regime": nuc.regime,
+        "decay_rads": {},
+        "bin_beta": {},
     }
+    for rad_type in nuc.rad_types:
+        for field in ("decay_rads", "bin_beta"):
+            url = f"{IAEA_BASE}?fields={field}&nuclides={nuc.iaea_id}&rad_types={rad_type}"
+            rows = parse_csv_rows(fetch(url).decode("utf-8"))
+            if field == "decay_rads":
+                # LiveChart returns these rows in a varying order.
+                rows.sort(key=lambda row: json.dumps(undated(row), sort_keys=True))
+            if rows:
+                payload[field][rad_type] = rows
+    return (json.dumps(payload, indent=2) + "\n").encode("utf-8")
 
-    headers = {"User-Agent": USER_AGENT}
-    with httpx.Client(headers=headers, timeout=20.0) as client:
-        # 1. Ground states (AME2020 + NUBASE2020 + Angeli-Marinova 2013 charge radii)
-        gs_url = f"{IAEA_BASE}?fields=ground_states&nuclides=all"
-        gs_path = output_dir / "ground_states_ame_am2013.csv"
-        if gs_path.exists():
-            gs_bytes = gs_path.read_bytes()
-            gs_text: str | None = gs_bytes.decode("utf-8")
-        else:
-            gs_text = fetch_text(client, gs_url)
-            if gs_text is not None:
-                gs_bytes = gs_text.encode("utf-8")
-                gs_path.write_bytes(gs_bytes)
-        if gs_text is not None:
-            manifest["files"]["ground_states_ame_am2013.csv"] = {
-                "url": gs_url,
-                "sha256": sha256_bytes(gs_bytes),
-                "bytes": len(gs_bytes),
-                "rows": len(parse_csv_rows(gs_text)),
-            }
 
-        # 2. Golden Nuclide Matrix
-        for nuc in GOLDEN_MATRIX:
-            entry: dict[str, Any] = {
+def checksum(path: str, content: bytes) -> str:
+    """Compute the SHA-256 checksum of a file.
+
+    LiveChart stamps each row with the download date. The checksum of these files leaves the
+    date out, so that it changes only when the data changes.
+    """
+    if path.endswith(".json"):
+        payload = json.loads(content)
+        for field in ("decay_rads", "bin_beta"):
+            payload[field] = {k: [undated(r) for r in rows] for k, rows in payload[field].items()}
+        content = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(content).hexdigest()
+
+
+def sync_file(file: DataFile, out: Path, expected: str) -> str:
+    """Make sure that a local file matches its checksum. Return an error message or ""."""
+    target = out / file.path
+    if target.exists() and checksum(file.path, target.read_bytes()) == expected:
+        return ""
+    try:
+        content = file.download()
+    except HarvestError as exc:
+        return str(exc)
+    if not content:
+        return f"{file.path}: no longer available at the source"
+    if checksum(file.path, content) != expected:
+        return f"{file.path}: the data at the source has changed"
+    write_atomic(target, content)
+    return ""
+
+
+def write_atomic(target: Path, content: bytes) -> None:
+    """Write a file so that an interrupted run leaves no partial file."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    partial = target.with_name(target.name + ".part")
+    partial.write_bytes(content)
+    partial.replace(target)
+
+
+def sync(out: Path) -> int:
+    """Download missing files and verify all files against the manifest."""
+    known = json.loads((out / "manifest.json").read_text(encoding="utf-8"))["files"]
+    files = [f for f in data_files() if f.path in known]
+    with ThreadPoolExecutor(WORKERS) as pool:
+        errors = [e for e in pool.map(lambda f: sync_file(f, out, known[f.path]), files) if e]
+    if len(files) != len(known):
+        errors.append("the manifest and GOLDEN_MATRIX list different files")
+    if errors:
+        print("\n".join(errors), file=sys.stderr)
+        print(
+            f"{len(errors)} problem(s). If a source has changed, run with --update, then review "
+            "the manifest and the benchmark limits.",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"{len(files)} benchmark files present and verified")
+    return 0
+
+
+def update(out: Path) -> int:
+    """Download all files again and rewrite the manifest."""
+    files = data_files()
+    with ThreadPoolExecutor(WORKERS) as pool:
+        contents = list(pool.map(DataFile.download, files))
+    known: dict[str, str] = {}
+    for file, content in zip(files, contents, strict=True):
+        if content:
+            write_atomic(out / file.path, content)
+            known[file.path] = checksum(file.path, content)
+    manifest = {
+        "schema_version": 2,
+        "sources": {"iaea_livechart": IAEA_BASE, "lnhb_ddep": LNHB_BASE},
+        "files": known,
+        "nuclides": [
+            {
                 "nuclide": nuc.lnhb_name,
                 "iaea_id": nuc.iaea_id,
-                "regime": nuc.regime,
-                "ensdf_file": None,
-                "livechart_file": None,
-                "spectra_bins": {},
-                "decay_branches": {},
+                "ensdf_file": ensdf if (ensdf := f"ensdf/{nuc.lnhb_name}.ens") in known else None,
             }
-
-            # 2a. LNHB DDEP ENSDF file
-            ensdf_url = f"{LNHB_BASE}/{nuc.lnhb_name}.txt"
-            rel = f"ensdf/{nuc.lnhb_name}.ens"
-            ensdf_path = output_dir / rel
-            if ensdf_path.exists():
-                raw = ensdf_path.read_bytes()
-                entry["ensdf_file"] = rel
-                manifest["files"][rel] = {
-                    "url": ensdf_url,
-                    "sha256": sha256_bytes(raw),
-                    "bytes": len(raw),
-                }
-            else:
-                ensdf_text = fetch_text(client, ensdf_url)
-                if ensdf_text is not None and "Page non trouv" not in ensdf_text:
-                    raw = ensdf_text.encode("utf-8")
-                    ensdf_path.write_bytes(raw)
-                    entry["ensdf_file"] = rel
-                    manifest["files"][rel] = {
-                        "url": ensdf_url,
-                        "sha256": sha256_bytes(raw),
-                        "bytes": len(raw),
-                    }
-
-            # 2b. IAEA LiveChart decay_rads + bin_beta
-            lc_rel = f"livechart/{nuc.iaea_id}.json"
-            lc_path = output_dir / lc_rel
-            if lc_path.exists():
-                lc_bytes = lc_path.read_bytes()
-                lc_payload = json.loads(lc_bytes.decode("utf-8"))
-                for rt, rows in lc_payload.get("decay_rads", {}).items():
-                    entry["decay_branches"][rt] = len(rows)
-                for rt, rows in lc_payload.get("bin_beta", {}).items():
-                    entry["spectra_bins"][rt] = len(rows)
-            else:
-                lc_payload = {
-                    "nuclide": nuc.lnhb_name,
-                    "iaea_id": nuc.iaea_id,
-                    "regime": nuc.regime,
-                    "decay_rads": {},
-                    "bin_beta": {},
-                }
-                for rt in nuc.rad_types:
-                    dr_url = f"{IAEA_BASE}?fields=decay_rads&nuclides={nuc.iaea_id}&rad_types={rt}"
-                    dr_text = fetch_text(client, dr_url)
-                    dr_rows = parse_csv_rows(dr_text) if dr_text else []
-                    if dr_rows:
-                        lc_payload["decay_rads"][rt] = dr_rows
-                        entry["decay_branches"][rt] = len(dr_rows)
-
-                    bb_url = f"{IAEA_BASE}?fields=bin_beta&nuclides={nuc.iaea_id}&rad_types={rt}"
-                    bb_text = fetch_text(client, bb_url)
-                    bb_rows = parse_csv_rows(bb_text) if bb_text else []
-                    if bb_rows:
-                        lc_payload["bin_beta"][rt] = bb_rows
-                        entry["spectra_bins"][rt] = len(bb_rows)
-
-                lc_bytes = (json.dumps(lc_payload, indent=2) + "\n").encode("utf-8")
-                lc_path.write_bytes(lc_bytes)
-            entry["livechart_file"] = lc_rel
-            manifest["files"][lc_rel] = {
-                "sha256": sha256_bytes(lc_bytes),
-                "bytes": len(lc_bytes),
-            }
-            manifest["nuclides"].append(entry)
-
-    manifest_path = output_dir / "manifest.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    return manifest
+            for nuc in GOLDEN_MATRIX
+        ],
+    }
+    text = json.dumps(manifest, indent=2) + "\n"
+    write_atomic(out / "manifest.json", text.encode("utf-8"))
+    print(f"{len(known)} benchmark files downloaded, manifest rewritten")
+    return 0
 
 
-def main() -> None:
-    """CLI entry point for benchmark harvesting."""
-    repo_root = Path(__file__).resolve().parent.parent
-    out = repo_root / "benchmarks" / "golden"
-    manifest = harvest(out)
-    ensdf_count = sum(1 for n in manifest["nuclides"] if n["ensdf_file"])
-    spec_count = sum(1 for n in manifest["nuclides"] if n["spectra_bins"])
-    gs_rows = manifest["files"].get("ground_states_ame_am2013.csv", {}).get("rows", 0)
-    print(
-        f"Harvested {len(manifest['nuclides'])} nuclides: "
-        f"{ensdf_count} LNHB ENSDF files, {spec_count} LiveChart binned spectra, "
-        f"ground states rows={gs_rows}"
+def main() -> int:
+    """Run the command line interface."""
+    parser = argparse.ArgumentParser(description="Download and verify the benchmark data.")
+    parser.add_argument(
+        "--update", action="store_true", help="download all files again and rewrite the manifest"
     )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=Path(__file__).resolve().parent.parent / "benchmarks" / "golden",
+        help="directory that holds the manifest and the data",
+    )
+    args = parser.parse_args()
+    return update(args.out) if args.update else sync(args.out)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

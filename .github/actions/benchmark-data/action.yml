@@ -1,0 +1,16 @@
+name: Benchmark data
+description: Restore the third-party benchmark data from the cache, download what is missing, and verify it
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v5
+      with:
+        path: |
+          benchmarks/golden/ensdf
+          benchmarks/golden/livechart
+          benchmarks/golden/ground_states_ame_am2013.csv
+        key: benchmark-data-${{ hashFiles('benchmarks/golden/manifest.json') }}
+        enableCrossOsArchive: true
+    - shell: bash
+      run: python tools/harvest_benchmarks.py

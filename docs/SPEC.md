@@ -124,7 +124,7 @@ $$\frac{dP_\kappa}{dr} = -\frac{\kappa}{r} P_\kappa + \bigl(W + 1 - V(r)\bigr) Q
 ## 4. Open-Data Harvesting & Open-Data Benchmarking Strategy
 
 ### 4.1 Automated Harvesting Pipeline (`tools/harvest_benchmarks.py`)
-Downloads, verifies SHA-256 checksums, and caches version-pinned datasets:
+Downloads the datasets into `benchmarks/golden/` and verifies their SHA-256 checksums. Git holds only the manifest with the checksums, not the third-party data:
 1. **Open Web/API Data**:
    - **NNDC / IAEA ENSDF**: Full `.ens` files for the Golden Nuclide Matrix + full catalog snapshot.
    - **IAEA LiveChart REST API**: Evaluated binned spectra, $\langle E_\beta \rangle$, $\log ft$, and EC ratios across hundreds of nuclides.
@@ -174,8 +174,8 @@ Downloads, verifies SHA-256 checksums, and caches version-pinned datasets:
 ### Phase 0: Repository Scaffold, CI & Open-Data Benchmark Harvesting (~1–2 hours)
 1. Create MIT-licensed `bspc` repository with the 9-crate Cargo workspace and `pyproject.toml` (`maturin`).
 2. Set up GitHub Actions CI with 100% Rust (`cargo-llvm-cov`) and Python (`pytest-cov`) coverage gates, `clippy::pedantic`, `ruff`, and `mypy --strict`.
-3. Build `tools/harvest_benchmarks.py` (NNDC ENSDF, IAEA LiveChart, DDEP/LNHB, AME2020, Angeli–Marinova 2013, NIST/Larkins) to generate checksummed golden fixtures in `benchmarks/golden/`.
-4. **Exit Gate**: CI green + verified golden benchmark dataset committed.
+3. Build `tools/harvest_benchmarks.py` (NNDC ENSDF, IAEA LiveChart, DDEP/LNHB, AME2020, Angeli–Marinova 2013, NIST/Larkins) to download checksummed golden fixtures into `benchmarks/golden/`.
+4. **Exit Gate**: CI green + verified golden benchmark manifest committed.
 
 ### Phase 1: Domain Types, Math Primitives & ENSDF Parser (~2–4 hours)
 1. Implement `bspc-types` (CODATA 2022, validated newtypes, `PhysicsProvenance`).

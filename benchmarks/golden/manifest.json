@@ -1,1866 +1,609 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "sources": {
     "iaea_livechart": "https://www-nds.iaea.org/relnsd/v1/data",
     "lnhb_ddep": "https://www.lnhb.fr/nuclides"
   },
   "files": {
-    "ground_states_ame_am2013.csv": {
-      "url": "https://www-nds.iaea.org/relnsd/v1/data?fields=ground_states&nuclides=all",
-      "sha256": "8aee5dc431af1e35fcb49746387b83e927b3c300e7787defbda621a08212c795",
-      "bytes": 900613,
-      "rows": 3386
-    },
-    "ensdf/H-3.ens": {
-      "url": "https://www.lnhb.fr/nuclides/H-3.txt",
-      "sha256": "8ff817d8c99c1a008f8f954abc898b733f99b626ac10377e4440dead5fcb8712",
-      "bytes": 902
-    },
-    "livechart/3h.json": {
-      "sha256": "6bbbcf1fd9a9df0a3e14e50ba90d78827ba64efd0139135b7a59a5984fdb5c77",
-      "bytes": 119734
-    },
-    "ensdf/C-14.ens": {
-      "url": "https://www.lnhb.fr/nuclides/C-14.txt",
-      "sha256": "d69cced7b74a936844772a6cae93672b8e19d279eedc7a838f71ee383f190414",
-      "bytes": 984
-    },
-    "livechart/14c.json": {
-      "sha256": "a137dbe1f20864f3fd020e4581f896a14b8835bcf31c97541e93ff783cdb223f",
-      "bytes": 121493
-    },
-    "ensdf/P-32.ens": {
-      "url": "https://www.lnhb.fr/nuclides/P-32.txt",
-      "sha256": "8fd85119901c575bfc1ebe6182da812de54af70b2bfe8b93f8b4325220bd20ab",
-      "bytes": 2706
-    },
-    "livechart/32p.json": {
-      "sha256": "d72a21ca133712b6a1f0c2f03c5ef31c18e7e0f00f5b600777817e1800cbcfac",
-      "bytes": 135884
-    },
-    "ensdf/S-35.ens": {
-      "url": "https://www.lnhb.fr/nuclides/S-35.txt",
-      "sha256": "362177478efe27442a42d392d2aa9eaba99bc35a9a0c6eadacf943d398b27583",
-      "bytes": 1476
-    },
-    "livechart/35s.json": {
-      "sha256": "2d5294a7107e42cb67660cb9b58fde8078b782e4fd344f7514acf508ffc396b5",
-      "bytes": 131150
-    },
-    "ensdf/Co-60.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Co-60.txt",
-      "sha256": "8759fc13f8c8a88d953487c19c1f2c3d68827a398c1ded8fc97bf2a90fb842a0",
-      "bytes": 4100
-    },
-    "livechart/60co.json": {
-      "sha256": "7142fd753c3a789d7de6ce2aeb2f0efd6b32d7b06300b38ff607da641b2ea251",
-      "bytes": 183652
-    },
-    "ensdf/Au-198.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Au-198.txt",
-      "sha256": "3ece01ac2849a366f9496077cc309e439e503c1e243edf0f5111b75eca0c3c04",
-      "bytes": 5084
-    },
-    "livechart/198au.json": {
-      "sha256": "570a6940e623469ad53a318cd1f5ba55f2a4a2caf32e5ef5b7c74e3ac7a0c318",
-      "bytes": 170480
-    },
-    "ensdf/Ni-63.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Ni-63.txt",
-      "sha256": "6ff4ba0b801140f299f2cceb128e79cfc3e7a14603a049723ae59410e6b84ef7",
-      "bytes": 2132
-    },
-    "livechart/63ni.json": {
-      "sha256": "7d384e84f8492084152852068172aa37efa429a4de4af2c9960d574bff55f2cf",
-      "bytes": 130971
-    },
-    "ensdf/Ru-106.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Ru-106.txt",
-      "sha256": "a1095ca3180dd4505ef4758ddd78e3ff8de0f72e32cd440b583671c63211a238",
-      "bytes": 2296
-    },
-    "livechart/106ru.json": {
-      "sha256": "1598626aae141e868c8c776c72ae9f217f1e3beac3c003f516be911efe2ee79c",
-      "bytes": 152336
-    },
-    "ensdf/Pu-241.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Pu-241.txt",
-      "sha256": "f814fc5fe5da00288ca5ed1a6a36f1588b2475400c70c866e80ee77fde7646c5",
-      "bytes": 9758
-    },
-    "livechart/241pu.json": {
-      "sha256": "18239134fce08cc7ee2c4ed377e5a2002353c5cd2a775c4e564854bc1e1805f6",
-      "bytes": 134842
-    },
-    "ensdf/Sr-90.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Sr-90.txt",
-      "sha256": "bfed2b8b53a48faac215517047f83d1f40b5909784443896e0f9c270f3de3e4f",
-      "bytes": 2624
-    },
-    "livechart/90sr.json": {
-      "sha256": "a97acfe64ad551204481ba8412d16bf0d2d75b18e768c4d6220b6889068b0d94",
-      "bytes": 212385
-    },
-    "ensdf/Y-90.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Y-90.txt",
-      "sha256": "c04129c2948c9a1dd9e2194df8f5115c867ee5d6a2c8176a1380e8e91a6a71e8",
-      "bytes": 4018
-    },
-    "livechart/90y.json": {
-      "sha256": "c90802be55a223d2fce96fe82f333384686f3197c378cc11a9b86ce7b5b9be1e",
-      "bytes": 302479
-    },
-    "ensdf/Kr-85.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Kr-85.txt",
-      "sha256": "c969955f9dbdab0f0cecc2d2cdc2d16f7c6afdc9bddb1a24a80ceb5208755eb7",
-      "bytes": 3198
-    },
-    "livechart/85kr.json": {
-      "sha256": "1938c3fd8bdb93c140ebdce6d09d45abf295cac97dcf8ca648a57fa095a743b5",
-      "bytes": 163245
-    },
-    "livechart/10be.json": {
-      "sha256": "5c00cbbb157b3120fd8f9155ceb84cf907835dbf2ae802d6a728c8b05a540626",
-      "bytes": 214040
-    },
-    "ensdf/K-40.ens": {
-      "url": "https://www.lnhb.fr/nuclides/K-40.txt",
-      "sha256": "9e98e0a35d1c7c823663fe5dbdaf4c808778938513b6c4528fc7c9e1815b01c0",
-      "bytes": 6314
-    },
-    "livechart/40k.json": {
-      "sha256": "a1a06f70ac81178b96fc6f2e3527bd9c1f1e625fc4801c745c5bea5d3eba773c",
-      "bytes": 331053
-    },
-    "ensdf/Bi-210.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Bi-210.txt",
-      "sha256": "9dd93cd94de640c70fb8e5c6bddc4c5c239f027fecf9f645cc7cbae1e785eaf7",
-      "bytes": 7216
-    },
-    "livechart/210bi.json": {
-      "sha256": "aea86cb7e0c05448e06e26bf8eab667710bc7b07b2cee9262ad8db2fdbab9786",
-      "bytes": 153524
-    },
-    "ensdf/Cs-137.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Cs-137.txt",
-      "sha256": "96e702f65598b84ee482cbcb767406f9cd557bf6ea7cd1e1a97ffc8b74e00179",
-      "bytes": 4592
-    },
-    "livechart/137cs.json": {
-      "sha256": "436c2071c20c10e86dc1c21dc2015f81de8f8e5671db47de0abdd2ce4c4270af",
-      "bytes": 183477
-    },
-    "ensdf/Tc-99.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Tc-99.txt",
-      "sha256": "d29446fc5c24d73cc52ad080592ff4c2e3d067ab22ff4da0285ba615034aad5d",
-      "bytes": 3608
-    },
-    "livechart/99tc.json": {
-      "sha256": "7f669d52f1a0fd0a16ee8608aedaf63e489424d2dcf8e3dd967378bf24a89396",
-      "bytes": 325629
-    },
-    "ensdf/Sm-151.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Sm-151.txt",
-      "sha256": "c90a73ec32e62075e662eaf97add53a057c9716f4021681cae9d6700944353c9",
-      "bytes": 3526
-    },
-    "livechart/151sm.json": {
-      "sha256": "c2370dbdedbfa4ca93f23f5648247cff2315907c6f4b204118d9a288b06d434c",
-      "bytes": 151486
-    },
-    "ensdf/Rb-87.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Rb-87.txt",
-      "sha256": "b7eed8bdd15582fff37fdeed5158bff4392cb92fb8cda6de67badef17753df5b",
-      "bytes": 2050
-    },
-    "livechart/87rb.json": {
-      "sha256": "65b6a9630c404d7745e39eb0274850683625d685bacdb2f5f4bdcbf0d00abead",
-      "bytes": 123758
-    },
-    "ensdf/F-18.ens": {
-      "url": "https://www.lnhb.fr/nuclides/F-18.txt",
-      "sha256": "a28d83ac98918b696ce44620a8c7894411f0d640d749f74b5f3712ed5e2914e1",
-      "bytes": 2214
-    },
-    "livechart/18f.json": {
-      "sha256": "743cb4c6b4a49a0738d914d263f76819b771115808f9554bbe32753f041b8e20",
-      "bytes": 122927
-    },
-    "ensdf/Na-22.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Na-22.txt",
-      "sha256": "214ece21fafa1c699d84755602f24b442884166b61f2ff6cd8f8de40c26c5295",
-      "bytes": 2624
-    },
-    "livechart/22na.json": {
-      "sha256": "eb7adfd0475fcdb155aa2e88a0956d80332ea2167eb148e362ec05f4ca800515",
-      "bytes": 156871
-    },
-    "ensdf/Cu-64.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Cu-64.txt",
-      "sha256": "1cdea9fd18091a74bac431ef24455da438d5fa2e11b2892366a408c215543f98",
-      "bytes": 4264
-    },
-    "livechart/64cu.json": {
-      "sha256": "0eb45fc9244badb8a8d8343de255f1a91e4e2c9f982fbe5974272d3af054c832",
-      "bytes": 357968
-    },
-    "ensdf/Ga-68.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Ga-68.txt",
-      "sha256": "e4f21256d3dd1eac4b5832af55dfd75eb1209b33c892438cb1c6903301b2369b",
-      "bytes": 6232
-    },
-    "livechart/68ga.json": {
-      "sha256": "a94cabb5bc5620528971ab24b77780db370966c2aa162e494f317bce316a7358",
-      "bytes": 171296
-    },
-    "ensdf/Fe-55.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Fe-55.txt",
-      "sha256": "9c0557c68709b97df12ee59989dc40063abaa59d264939df5915fe6f0aee3ae2",
-      "bytes": 3280
-    },
-    "livechart/55fe.json": {
-      "sha256": "bcf4cb40aa338ea9da41e94c0689b96f7c1762fcb8876df2fa7731f4a0e6a187",
-      "bytes": 2361
-    },
-    "ensdf/Cr-51.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Cr-51.txt",
-      "sha256": "d05722ffce40f3b49982a05649278a1a1e2848c66569f76612f808ef5a3660c1",
-      "bytes": 3608
-    },
-    "livechart/51cr.json": {
-      "sha256": "a7526721047df7001762cb55255517aff43e3b8209bbd327ae6d8d1ea5a89516",
-      "bytes": 2370
-    },
-    "ensdf/Cd-109.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Cd-109.txt",
-      "sha256": "f615e6606cc8817d3acf4082b0d4009a6fc97f3d19d8c29ed147921c43280902",
-      "bytes": 3936
-    },
-    "livechart/109cd.json": {
-      "sha256": "a6bfc085a92894374cadd7ce73d28a003e75f0b817c53a044047414b8cb6d0bb",
-      "bytes": 1261
-    },
-    "ensdf/I-125.ens": {
-      "url": "https://www.lnhb.fr/nuclides/I-125.txt",
-      "sha256": "48eeba9fd799b800386cc6af3544419b719b0bfce49bd50d78974ef2647959d8",
-      "bytes": 3608
-    },
-    "livechart/125i.json": {
-      "sha256": "751fa36fc6be9a157adacae36528ac5487062d4ea7acb8e0db163310e9cb2c0b",
-      "bytes": 1238
-    },
-    "ensdf/Ba-133.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Ba-133.txt",
-      "sha256": "2284c33e20efdefb5d29f772452be28e1eeb90a9e94507849fdc2234946db796",
-      "bytes": 7052
-    },
-    "livechart/133ba.json": {
-      "sha256": "482551885f723da5ca09284221d844a332783df00f8e55b0f60da8eda7720738",
-      "bytes": 5919
-    },
-    "ensdf/Cl-36.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Cl-36.txt",
-      "sha256": "b76c7ae20665e8305098265d931c274956c2e79db8ba4772db297c1c381bf581",
-      "bytes": 4182
-    },
-    "livechart/36cl.json": {
-      "sha256": "1af6e2f65eefb10191fbbb46653ce017e9452824d3e4b6782d08d9c58a0987a9",
-      "bytes": 140039
-    },
-    "ensdf/Ca-45.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Ca-45.txt",
-      "sha256": "629ca7f1f595c8db30335f40350d5dc22f36f00346693cbec148024549005cc0",
-      "bytes": 1394
-    },
-    "livechart/45ca.json": {
-      "sha256": "0a32edbe96d8ac85198d7e8b69991e8e005c16451acf012f239cbd28c0f7d931",
-      "bytes": 126811
-    },
-    "ensdf/Mn-54.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Mn-54.txt",
-      "sha256": "75864c48f347cf878e43b9ffb7567556e07d5b4fb2f4523d3ab3ef94fe9ee582",
-      "bytes": 3608
-    },
-    "livechart/54mn.json": {
-      "sha256": "8ef2dc7b3f4f2e18f7797edcd0dd2121425717a0e00b0394bd417b897dd5e1ce",
-      "bytes": 151398
-    },
-    "ensdf/Co-58.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Co-58.txt",
-      "sha256": "1577a7653ebbffda770742a1cb135134fb3316a178c4e44eb9ebf380beffd3c7",
-      "bytes": 4100
-    },
-    "livechart/58co.json": {
-      "sha256": "681ad0b3aacfa067e37f2c4636291cbed50794e7b84ebed67ada53ec48dd1380",
-      "bytes": 160127
-    },
-    "ensdf/Fe-59.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Fe-59.txt",
-      "sha256": "9ba8c2b29d8911d8166c846a49120f3c16bdd6802f241da6dc7d7c541bea6749",
-      "bytes": 5330
-    },
-    "livechart/59fe.json": {
-      "sha256": "d7a1464cf9a3d1e63689f3d06e54ab55881b33a30f7fe71f5795182e5152092b",
-      "bytes": 166059
-    },
-    "ensdf/Zn-65.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Zn-65.txt",
-      "sha256": "a27830a19ccb0c30569d46e22a8697454b950fee37f909e6171e850216c4e71e",
-      "bytes": 3690
-    },
-    "livechart/65zn.json": {
-      "sha256": "f00645ef18bfa41520154e157ed5a6698c03558f5cea15237a8a94bed223545a",
-      "bytes": 2360
-    },
-    "livechart/86rb.json": {
-      "sha256": "7ccc1b434ec5ebfa0fc8b0534e696474dbd1ebb75fd3dc06ff5d05d2edd8bea5",
-      "bytes": 153808
-    },
-    "ensdf/Y-88.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Y-88.txt",
-      "sha256": "edda656b8a5f24a6b0d5e3455dbee669700a0139f292e2eaf9c672bf45ee4150",
-      "bytes": 5658
-    },
-    "livechart/88y.json": {
-      "sha256": "aa3b280ea6415e19223de7d38ff74e00e5883f73715a4e2fc89dbdd2c2142824",
-      "bytes": 157092
-    },
-    "ensdf/Sr-89.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Sr-89.txt",
-      "sha256": "26f19a4f3949ddb4de3de9176c7b6943e7eed396fddb5912a3de90cd114ca0ee",
-      "bytes": 2132
-    },
-    "livechart/89sr.json": {
-      "sha256": "0038f5578139c503d0acd66c858f30433100e7f4fb48d3b0f34cdbdb897a8e42",
-      "bytes": 150744
-    },
-    "ensdf/Y-91.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Y-91.txt",
-      "sha256": "82bea4e5643891823b0bf4cebc3856958826f4f812bc338b7a484e2c2340cfb4",
-      "bytes": 2952
-    },
-    "livechart/91y.json": {
-      "sha256": "0ce07a9c177440dfa60c189a85fc3e8622308dfb2c7ddb3fbdc17c7ca9836518",
-      "bytes": 153930
-    },
-    "ensdf/Zr-95.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Zr-95.txt",
-      "sha256": "0fe172ec65d26c34ddfc188df10b9debbbd3487d14f5a7a15b1c8634419f08b9",
-      "bytes": 3444
-    },
-    "livechart/95zr.json": {
-      "sha256": "6b3b08ab39789ebaefb86df712d55f73b7e79a6ee184fc6ffc6379c06d74af34",
-      "bytes": 178694
-    },
-    "ensdf/Nb-95.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Nb-95.txt",
-      "sha256": "ae2c1a7e74bf2dc5d30254b70db7928b0e17153ca890762df54389a279d9cfa7",
-      "bytes": 4100
-    },
-    "livechart/95nb.json": {
-      "sha256": "e1d9a9195b24f630bc3537d6f71702849f5f540c3f40a47df7dab4c0f36f9cc1",
-      "bytes": 162900
-    },
-    "ensdf/I-131.ens": {
-      "url": "https://www.lnhb.fr/nuclides/I-131.txt",
-      "sha256": "9a2f14e64adeb7f091f322cd981ec3bab08c8d203141ea4fbad8f01ba97c55d7",
-      "bytes": 9430
-    },
-    "livechart/131i.json": {
-      "sha256": "f67807bfc8077c68f640a135dbb2a43367d83e98150835002048d227548b2020",
-      "bytes": 184543
-    },
-    "ensdf/Cs-134.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Cs-134.txt",
-      "sha256": "556fc3f3d2b0e5b4c382fb559331cf2c2695ef4923248f549f090e9f03d4d3bd",
-      "bytes": 9184
-    },
-    "livechart/134cs.json": {
-      "sha256": "4f8b2bbf5044222c1943c452442762b662350b2ea1fa0ae3874f3d39dea08698",
-      "bytes": 184274
-    },
-    "ensdf/Ce-139.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Ce-139.txt",
-      "sha256": "337c95ea7dfad6b46b5ccfc15f6ef0dfd7acfbdfa6218633954d7a51007e4508",
-      "bytes": 3198
-    },
-    "livechart/139ce.json": {
-      "sha256": "7da00118948e98f136639161b92f51ab4c9b89cdd50eaddc06afc3427cd37f5e",
-      "bytes": 2420
-    },
-    "ensdf/Ba-140.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Ba-140.txt",
-      "sha256": "00fa8332ace0149696df92c8f4993b2fb14149881cc921b81c1ceef3afb8af1a",
-      "bytes": 7626
-    },
-    "livechart/140ba.json": {
-      "sha256": "eb2ae0f28286b671a63929f1d0a6e8484acfae64426b29c8d2829bd46c2d5440",
-      "bytes": 162592
-    },
-    "ensdf/La-140.ens": {
-      "url": "https://www.lnhb.fr/nuclides/La-140.txt",
-      "sha256": "c5111dc12faf5dabc70f91c36ff012d15ec5ac75842262cb52eda941120a2afa",
-      "bytes": 16728
-    },
-    "livechart/140la.json": {
-      "sha256": "e3d3b329f03b537ed8bd25c0a37709ef0d2f4e0a59defcb8485d16355732c3a8",
-      "bytes": 190320
-    },
-    "ensdf/Ce-141.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Ce-141.txt",
-      "sha256": "393327c0acd84eea37300366e991acd561f0b137d39438597b942ea78c5e8973",
-      "bytes": 3690
-    },
-    "livechart/141ce.json": {
-      "sha256": "f41c7dab69d30583ac2b9945fd491809af3fc1b58e22cb505c3816cc260375d9",
-      "bytes": 228757
-    },
-    "ensdf/Ce-144.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Ce-144.txt",
-      "sha256": "242fcbdef7b429413b86e17aa975c9dfc12ed6fb9d1a558ff405680b394578c9",
-      "bytes": 5986
-    },
-    "livechart/144ce.json": {
-      "sha256": "e17c99946ceec8f4f881a281b3e896699eac38a392d3a1ea779786f020aaac7e",
-      "bytes": 129489
-    },
-    "ensdf/Pr-144.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Pr-144.txt",
-      "sha256": "4f3ab52a2fe16aec64abc29329ae46ee379c9ba1c41b7c8f5e504c36142d79d6",
-      "bytes": 9922
-    },
-    "livechart/144pr.json": {
-      "sha256": "8ea62d810314517672f422513675a5fa2eee9348987bf675e2ae2b798046eabe",
-      "bytes": 182267
-    },
-    "ensdf/Pm-147.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Pm-147.txt",
-      "sha256": "877d422b0ab8212735d7db3706dc093981231d5449c7fe4947cfc1c34a41b606",
-      "bytes": 4264
-    },
-    "livechart/147pm.json": {
-      "sha256": "da711c012f9b86d3ed2f7b83bf539a28498e51a93909775f6e6ee6f3cf46fa6b",
-      "bytes": 133258
-    },
-    "ensdf/Eu-152.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Eu-152.txt",
-      "sha256": "115fb95f46134693a32727cb160053d60c265bf185e4ab28a8b8630321b9bda6",
-      "bytes": 33046
-    },
-    "livechart/152eu.json": {
-      "sha256": "78e96910465e13ac361e377602f9e58414ebe6e971eedb34d0218c1c613cd3ad",
-      "bytes": 406821
-    },
-    "ensdf/Eu-154.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Eu-154.txt",
-      "sha256": "812d0f88bdb0d14164dbe557ca03b4723abf56ff04fc9e5eb986e5b894dad8a9",
-      "bytes": 27552
-    },
-    "livechart/154eu.json": {
-      "sha256": "e6f9aab8902d7a3be585b4808b5f7a520366b2773a7a091cd9933328b24b5a4b",
-      "bytes": 179548
-    },
-    "ensdf/Tm-170.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Tm-170.txt",
-      "sha256": "12fa57df2d776861bd857997fb240d3baac58102075663761ed1db9fd18dbdc3",
-      "bytes": 5904
-    },
-    "livechart/170tm.json": {
-      "sha256": "b114d97e257e29894196f0be72eccbd198a18825eca013170807e3506e5fb94a",
-      "bytes": 135296
-    },
-    "ensdf/Tl-204.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Tl-204.txt",
-      "sha256": "b074de93fcb1068b70f1dae3f5d27a801c12068b404c1f8f71db28e9839988de",
-      "bytes": 4346
-    },
-    "livechart/204tl.json": {
-      "sha256": "3a58884eaa9cb81a6be35f037b78184c95618994ce13e937fc00d4e7484b53b8",
-      "bytes": 151028
-    },
-    "ensdf/Bi-207.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Bi-207.txt",
-      "sha256": "964bdc7887dc9a5881a786b4a6204f3eafc0e36c0df874a4fff17881b8a0a882",
-      "bytes": 4838
-    },
-    "livechart/207bi.json": {
-      "sha256": "da0181266d58d39f5059f6023f88ab2ee6b48fe52183a4dea0877dde0f852e59",
-      "bytes": 170209
-    },
-    "ensdf/C-11.ens": {
-      "url": "https://www.lnhb.fr/nuclides/C-11.txt",
-      "sha256": "b788aadad9135ed4bb36e3a2044cb1336c8947a772dfb7b4918c6a58d653b286",
-      "bytes": 738
-    },
-    "livechart/11c.json": {
-      "sha256": "9ac8a1fbac072eb7aee82642aaeb09c38bd6c4231f22227fffe6689e717d2812",
-      "bytes": 124244
-    },
-    "ensdf/N-13.ens": {
-      "url": "https://www.lnhb.fr/nuclides/N-13.txt",
-      "sha256": "d6905c1de025331e03d308ff4134a8a839e1628f8537d8c96b5b9b11f4e454cd",
-      "bytes": 902
-    },
-    "livechart/13n.json": {
-      "sha256": "594c76fc17d2ab8b117977ec88842f14a15ce7dac36bbec18103e4e39d184339",
-      "bytes": 155324
-    },
-    "ensdf/O-15.ens": {
-      "url": "https://www.lnhb.fr/nuclides/O-15.txt",
-      "sha256": "a0a4d0d586d5b0d262f30f4718c21989aa84a3b8b74846d8736dd7c7630348cb",
-      "bytes": 820
-    },
-    "livechart/15o.json": {
-      "sha256": "b7e8d5a679620b8d1f89621e0a433063bede77ef4ab1e99e753f2cadc43b9c69",
-      "bytes": 135374
-    },
-    "ensdf/Na-24.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Na-24.txt",
-      "sha256": "60a08878150b15e73058e90f9de6031329f7afc6fe331ec18241c2c661cacef7",
-      "bytes": 4674
-    },
-    "livechart/24na.json": {
-      "sha256": "5165046fca1981f1290f7f565827bbf60dee6a290276d3816072652792f309ae",
-      "bytes": 170956
-    },
-    "ensdf/P-33.ens": {
-      "url": "https://www.lnhb.fr/nuclides/P-33.txt",
-      "sha256": "00b27c6431e2d80b7d43a4e086f18d5c395767514db27782aa257de3f04168ed",
-      "bytes": 2132
-    },
-    "livechart/33p.json": {
-      "sha256": "b33d69b3365ea9404c6a3c060a93e9a1808e8e2db051b8bf3b9cea5b366bcf21",
-      "bytes": 121564
-    },
-    "livechart/42k.json": {
-      "sha256": "63a449d9ebbb0edc2dd5e12803586facdc5c01ea6e3747d3c61972f522d00a12",
-      "bytes": 175410
-    },
-    "ensdf/Sc-46.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Sc-46.txt",
-      "sha256": "89291ae6d6392150e032453cf9631104b0f8182065766880f72d8f4e09f92f2d",
-      "bytes": 3772
-    },
-    "livechart/46sc.json": {
-      "sha256": "85341c6d646296c62cd5a30c9949a82de2673368fe2066c0650ab892a54a0a5d",
-      "bytes": 181535
-    },
-    "livechart/47ca.json": {
-      "sha256": "9c8f3915bdf6579aac30b387647cfae9a67f32ca7c9f1fb877d225486967e81e",
-      "bytes": 171804
-    },
-    "ensdf/Mn-56.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Mn-56.txt",
-      "sha256": "cd4afb8d8ec48a45ae9dbc48b8a7a90a32ea54fdf8515ad4f88bbfb8ff3ee973",
-      "bytes": 4510
-    },
-    "livechart/56mn.json": {
-      "sha256": "cfd79da1a21531a12d48ac0fb010f4bb65cfa4f76b68298447744c46061867dd",
-      "bytes": 167660
-    },
-    "ensdf/Co-57.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Co-57.txt",
-      "sha256": "2a38e99670042dab7e38561d3f6e7d5712b7bc2cb30946a016dc8c88371898f1",
-      "bytes": 5660
-    },
-    "livechart/57co.json": {
-      "sha256": "819965726d739fb0bc8f77687c1f36b4bdd545b2252ab9b63761b759178cc13a",
-      "bytes": 2328
-    },
-    "ensdf/Cu-67.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Cu-67.txt",
-      "sha256": "61e9d75a422f450044e2b6a147a5365cf3049adced6756e3ed4a60e95a6dc30b",
-      "bytes": 4674
-    },
-    "livechart/67cu.json": {
-      "sha256": "4ab65125cf2e3ca10f2f442e876a640cda7f7060f2674d63e0b7db8380e2cb91",
-      "bytes": 226713
-    },
-    "ensdf/Ga-67.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Ga-67.txt",
-      "sha256": "10ca6d81d681aa3d4223cd2b045a5c4a95f6d1d86eb9da828e951858f044eff4",
-      "bytes": 5986
-    },
-    "livechart/67ga.json": {
-      "sha256": "ef5b4de8126b10fcbf5b0bc24d8894d07a19afcbf7b0c931f8d33ba541f0e4e4",
-      "bytes": 5819
-    },
-    "ensdf/Se-75.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Se-75.txt",
-      "sha256": "b956c9fa4bb31e9c880edf328dbe631e5e489d3783b6786a9a8b1a2bd29ba583",
-      "bytes": 8692
-    },
-    "livechart/75se.json": {
-      "sha256": "93cb6295bf2b0fa273cf0a41091ac425c40aa10b46e6410b11d5bd17a1d5fd6b",
-      "bytes": 10282
-    },
-    "livechart/82br.json": {
-      "sha256": "3a8e9257e4f2f5c316e259b532e8558ab63f95c039c9cc662c8eec5637f89286",
-      "bytes": 193918
-    },
-    "ensdf/Mo-99.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Mo-99.txt",
-      "sha256": "790d88421dc9a5c9f7df54573b122ff8abf757dc526d1326f5d80bcf0f5ac401",
-      "bytes": 10660
-    },
-    "livechart/99mo.json": {
-      "sha256": "bda3142e0a8e82aa78afb008e29034dd07211283c57ad7aa284809b5aa96330a",
-      "bytes": 161292
-    },
-    "ensdf/In-111.ens": {
-      "url": "https://www.lnhb.fr/nuclides/In-111.txt",
-      "sha256": "479d7fce05b2570a8d1c240b0b0ed47514ccafda5c8d9d9003edf8b0d8867227",
-      "bytes": 4100
-    },
-    "livechart/111in.json": {
-      "sha256": "a7d6b5db782feaf24d4df2fb2cfae10272ceaf6f9306b6dda6702a29a2699ab2",
-      "bytes": 2325
-    },
-    "ensdf/I-123.ens": {
-      "url": "https://www.lnhb.fr/nuclides/I-123.txt",
-      "sha256": "87e86fc7bb1d3577f4e5559ad6e80dc4309c88759b5611fb36b3f3f94d37ed48",
-      "bytes": 10332
-    },
-    "livechart/123i.json": {
-      "sha256": "adcbfa2e10c429d1f94f11d75723b05c9a3bb55790f9b75a4ed0615afb3227d2",
-      "bytes": 207987
-    },
-    "ensdf/Sb-124.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Sb-124.txt",
-      "sha256": "70da19db604c4403e7861ef619fb37d6fd27e1ac87f0dd98661d8f4adafa386c",
-      "bytes": 21238
-    },
-    "livechart/124sb.json": {
-      "sha256": "e1eaf4258ef2e03801d8b66fb47e2cc3ee49d176d7aa2d6a83c1902eda5e677d",
-      "bytes": 200354
-    },
-    "ensdf/Sb-125.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Sb-125.txt",
-      "sha256": "0fe3829f8323c5df0c0a1c956d31e5e83ce0570e9d73a1860da4fefdecffbba6",
-      "bytes": 8938
-    },
-    "livechart/125sb.json": {
-      "sha256": "11b85075da60f8d8450494474196c3034c2a7c2088ec1474fc0ada68d07eab1c",
-      "bytes": 159106
-    },
-    "ensdf/I-129.ens": {
-      "url": "https://www.lnhb.fr/nuclides/I-129.txt",
-      "sha256": "a753ae8c1808e82253b676c213d6cdb4ba7883c15707986cf55f801684a3520b",
-      "bytes": 2706
-    },
-    "livechart/129i.json": {
-      "sha256": "bec49c4cb332eab1441e2f0bb6bd5291e1ae5044b44f532196659c7e2147c6ac",
-      "bytes": 145008
-    },
-    "ensdf/Xe-133.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Xe-133.txt",
-      "sha256": "be1f970c9069505f6e06fb41a37d155c5fd71b2d7a2ff6fcce5999fce7b93b9b",
-      "bytes": 5248
-    },
-    "livechart/133xe.json": {
-      "sha256": "0e5c9c4fbcba4f4a597fa3ebff8c976b4b15677a49be43c8417058bf762c8137",
-      "bytes": 144361
-    },
-    "ensdf/Sm-153.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Sm-153.txt",
-      "sha256": "85806b1f337ebcdd7b26fb19742ba4b36be88b1c0cce435310dfde029e75e937",
-      "bytes": 14842
-    },
-    "livechart/153sm.json": {
-      "sha256": "3ffdd94ee4d40b37f706bbe0b7739e2a23b99f3d29d3f7a30bc68a9dcdc4b038",
-      "bytes": 202282
-    },
-    "ensdf/Ho-166.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Ho-166.txt",
-      "sha256": "88c56150f8c35697d285bbf3a0ab429336f1a051f2384c71cb82adc24c686987",
-      "bytes": 8446
-    },
-    "livechart/166ho.json": {
-      "sha256": "c66ae56a9ca49c5bada915dd7ca1a876ad42452cafd58db36e61011f5b959aa8",
-      "bytes": 176862
-    },
-    "ensdf/Lu-177.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Lu-177.txt",
-      "sha256": "0046884b2850bb6e1c5b275e88a2775635f9553f093b13b9f65c5d6e041eb8ff",
-      "bytes": 5658
-    },
-    "livechart/177lu.json": {
-      "sha256": "17a2b0f71bc099a9d3d597052052667bad90473ea849ee5246297070992af89a",
-      "bytes": 322932
-    },
-    "ensdf/Re-186.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Re-186.txt",
-      "sha256": "4094d24b8b6478e0fa310baa07e92e2df8f80301bee15b6100d471ab690c81e7",
-      "bytes": 8446
-    },
-    "livechart/186re.json": {
-      "sha256": "22cb8eeba15a3856207069c3a8b3b5c08a06198e1fe8f0ced490e1d650553ff9",
-      "bytes": 174997
-    },
-    "ensdf/Re-188.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Re-188.txt",
-      "sha256": "9aca03ba526840fccdf5da3b4fa47863536105a9bb8f0b8c6e4f6688f16c435a",
-      "bytes": 13858
-    },
-    "livechart/188re.json": {
-      "sha256": "282f10e115df904458b181d0f8ef618c06901c5451c1f00ba77b59ad7b662ec7",
-      "bytes": 182943
-    },
-    "ensdf/Ir-192.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Ir-192.txt",
-      "sha256": "f66c1516d19332934adcd36d0bb2c19cbaec3efab9dd2ec85c0b5f323280c0c9",
-      "bytes": 11972
-    },
-    "livechart/192ir.json": {
-      "sha256": "700615f23acc43d8742a72999d21c53db97eb2387384b94673b2d9ac8fa435fc",
-      "bytes": 306649
-    },
-    "ensdf/Tl-201.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Tl-201.txt",
-      "sha256": "3ecc533aa66e2bc239780642cc6a3541eece23668d841464a4875bcd37b753f8",
-      "bytes": 5904
-    },
-    "livechart/201tl.json": {
-      "sha256": "393ea833db66a0a7a938f1ed59d02d01a68ff980a205f9b6fcf22c2e4cfc201c",
-      "bytes": 5655
-    },
-    "ensdf/Pb-210.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Pb-210.txt",
-      "sha256": "a3afa984392d6c34b81079ddffb24547cf08bcb0f7d0ed6b9190993a45e77181",
-      "bytes": 5658
-    },
-    "livechart/210pb.json": {
-      "sha256": "b920ac875dd240af613706ecfbf9f2f2ee162defe811aab4e586037c7597b07d",
-      "bytes": 127281
-    },
-    "ensdf/Pb-212.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Pb-212.txt",
-      "sha256": "049477a55803dda2df096a15e9388ff1153df7e24a92c5c580cf0a929d8c2f06",
-      "bytes": 4838
-    },
-    "livechart/212pb.json": {
-      "sha256": "79ff602e6ccb2b116b6bc330c9c88cba7a999caa1e8c404ce86d32d803405ac1",
-      "bytes": 229627
-    },
-    "ensdf/Bi-212.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Bi-212.txt",
-      "sha256": "ad1dc1a9628637a72acb980525ad43bafa3d2d85fab928fadb4d6e02d0492560",
-      "bytes": 14350
-    },
-    "livechart/212bi.json": {
-      "sha256": "dddff5d0dd8d871e3805ea73be65186ce5da0d5f53edc97d04232111d09220ba",
-      "bytes": 327634
-    },
-    "ensdf/Ac-228.ens": {
-      "url": "https://www.lnhb.fr/nuclides/Ac-228.txt",
-      "sha256": "1502412d77205b077c671336733260ab37b5b787be81cf17ae72c572a1043589",
-      "bytes": 67404
-    },
-    "livechart/228ac.json": {
-      "sha256": "e045a446143ca2dee89a98ef61c0767b4f0e58388790878654d01fa9a2c54b84",
-      "bytes": 233457
-    }
+    "ground_states_ame_am2013.csv": "8aee5dc431af1e35fcb49746387b83e927b3c300e7787defbda621a08212c795",
+    "ensdf/H-3.ens": "8ff817d8c99c1a008f8f954abc898b733f99b626ac10377e4440dead5fcb8712",
+    "livechart/3h.json": "f40011e7508aefe84d2b22a18e6759d3ec32896331b9185a84fa1f85a03b7fc8",
+    "ensdf/C-14.ens": "d69cced7b74a936844772a6cae93672b8e19d279eedc7a838f71ee383f190414",
+    "livechart/14c.json": "8b46877411ecae334fc81c303410d7886b87cd0fe0bc77ccf1ae38c9b0906784",
+    "ensdf/P-32.ens": "8fd85119901c575bfc1ebe6182da812de54af70b2bfe8b93f8b4325220bd20ab",
+    "livechart/32p.json": "d1efe0790e316bf7dde99e109b9f03af963a9277f6dcebeaa019e6034fa13438",
+    "ensdf/S-35.ens": "362177478efe27442a42d392d2aa9eaba99bc35a9a0c6eadacf943d398b27583",
+    "livechart/35s.json": "fbedf3bee06752a1065222c987cf134c39e2e0468a1dd21238e2094a430c0f20",
+    "ensdf/Co-60.ens": "8759fc13f8c8a88d953487c19c1f2c3d68827a398c1ded8fc97bf2a90fb842a0",
+    "livechart/60co.json": "230e5090f314ae03999a0587394f25d33b2d9ab476a558969bd3e44110264a79",
+    "ensdf/Au-198.ens": "3ece01ac2849a366f9496077cc309e439e503c1e243edf0f5111b75eca0c3c04",
+    "livechart/198au.json": "41d2c5f0d35d48093db7e0634dfc0d44a4aac040b2abaa0e043d98e6d5c4f213",
+    "ensdf/Ni-63.ens": "6ff4ba0b801140f299f2cceb128e79cfc3e7a14603a049723ae59410e6b84ef7",
+    "livechart/63ni.json": "d5b59c0cdfbb32e902c9467a81b809995dcef40f6eb70636de02ac8c2fe9fa75",
+    "ensdf/Ru-106.ens": "a1095ca3180dd4505ef4758ddd78e3ff8de0f72e32cd440b583671c63211a238",
+    "livechart/106ru.json": "1621466642a29b7a7d0429ad93e9b457e4cebc089a10fd89349b74d440073834",
+    "ensdf/Pu-241.ens": "f814fc5fe5da00288ca5ed1a6a36f1588b2475400c70c866e80ee77fde7646c5",
+    "livechart/241pu.json": "65788d4fe7d955fde7810ed9bfaf91c9c07ff84a0c25737f1b0f234f45ff46ec",
+    "ensdf/Sr-90.ens": "bfed2b8b53a48faac215517047f83d1f40b5909784443896e0f9c270f3de3e4f",
+    "livechart/90sr.json": "08dcc48f55fd2553ad49c3e923baf1ad8c8924d678782a29e1bd45cb62b34bc4",
+    "ensdf/Y-90.ens": "c04129c2948c9a1dd9e2194df8f5115c867ee5d6a2c8176a1380e8e91a6a71e8",
+    "livechart/90y.json": "8bb90a4500fc8006ec09ad91860b227ac564dea66cd882bcb45a6d74436a5eca",
+    "ensdf/Kr-85.ens": "c969955f9dbdab0f0cecc2d2cdc2d16f7c6afdc9bddb1a24a80ceb5208755eb7",
+    "livechart/85kr.json": "4e496ce8c69b60d9809403e1cdea9b7622a960fa30233fdbb10e75ce625f4460",
+    "livechart/10be.json": "d5215309dc036962a37d09a51663a2e73b3c4f5cc627deef3f9037acb4ab4f5f",
+    "ensdf/K-40.ens": "9e98e0a35d1c7c823663fe5dbdaf4c808778938513b6c4528fc7c9e1815b01c0",
+    "livechart/40k.json": "637391cdae3fdd65bbe77759152e0a8df729ba89dba1ae92b1a94a9803628fde",
+    "ensdf/Bi-210.ens": "9dd93cd94de640c70fb8e5c6bddc4c5c239f027fecf9f645cc7cbae1e785eaf7",
+    "livechart/210bi.json": "40c5bb2f96681e624db053bc37eca224e61cc114b6ae03c1821f1285e4cefa3a",
+    "ensdf/Cs-137.ens": "96e702f65598b84ee482cbcb767406f9cd557bf6ea7cd1e1a97ffc8b74e00179",
+    "livechart/137cs.json": "a3eb9e1fa18423a5fc429616c5770e19b2323f137f893fb315df7c67cecae4d8",
+    "ensdf/Tc-99.ens": "d29446fc5c24d73cc52ad080592ff4c2e3d067ab22ff4da0285ba615034aad5d",
+    "livechart/99tc.json": "0acddaf3802ede2218f9cd9039d8266c7d270bbd800e4f472dbabf0c882ee48b",
+    "ensdf/Sm-151.ens": "c90a73ec32e62075e662eaf97add53a057c9716f4021681cae9d6700944353c9",
+    "livechart/151sm.json": "2db407390839d875b062492bd37a0bc8e834d4f2083793276bafba237bafcdb9",
+    "ensdf/Rb-87.ens": "b7eed8bdd15582fff37fdeed5158bff4392cb92fb8cda6de67badef17753df5b",
+    "livechart/87rb.json": "240e71198856fb65df7921245b0a5dca6ca6616e38bbb6aea710ede472977620",
+    "ensdf/F-18.ens": "a28d83ac98918b696ce44620a8c7894411f0d640d749f74b5f3712ed5e2914e1",
+    "livechart/18f.json": "c8b8f0dfab88a1c6daa09af98f7e4e61c6b132c687e0e8bc797f8163d5387a3b",
+    "ensdf/Na-22.ens": "214ece21fafa1c699d84755602f24b442884166b61f2ff6cd8f8de40c26c5295",
+    "livechart/22na.json": "7306b1f6c267979a9086ceb14c8cf397590916e53ad236c6b3a5614b188d5434",
+    "ensdf/Cu-64.ens": "1cdea9fd18091a74bac431ef24455da438d5fa2e11b2892366a408c215543f98",
+    "livechart/64cu.json": "eda9d6387934b41d3da06407193151ed68bcc4000426814288a3a42d6a79ae31",
+    "ensdf/Ga-68.ens": "e4f21256d3dd1eac4b5832af55dfd75eb1209b33c892438cb1c6903301b2369b",
+    "livechart/68ga.json": "4d2e4f96b915d0160306702131b7b28620ea40cf89562e87660277dd477aed2f",
+    "ensdf/Fe-55.ens": "9c0557c68709b97df12ee59989dc40063abaa59d264939df5915fe6f0aee3ae2",
+    "livechart/55fe.json": "6bf68a5b43d4f0596c7d9df39d9f42be1a99cdc2e469830001b212578dcdfdef",
+    "ensdf/Cr-51.ens": "d05722ffce40f3b49982a05649278a1a1e2848c66569f76612f808ef5a3660c1",
+    "livechart/51cr.json": "de9e052489b4c162971e0a212d7dca07a8d87e6e2cfa5ce6411187a7236463ff",
+    "ensdf/Cd-109.ens": "f615e6606cc8817d3acf4082b0d4009a6fc97f3d19d8c29ed147921c43280902",
+    "livechart/109cd.json": "696ed301614ac3cb6d69443e3c70d249086b391da66c79caa24301c000447690",
+    "ensdf/I-125.ens": "48eeba9fd799b800386cc6af3544419b719b0bfce49bd50d78974ef2647959d8",
+    "livechart/125i.json": "f93763a33fe4515cfa8b75e58e9097f8be490bc235722fac3808b88b77d77a02",
+    "ensdf/Ba-133.ens": "2284c33e20efdefb5d29f772452be28e1eeb90a9e94507849fdc2234946db796",
+    "livechart/133ba.json": "0cf9cc30d30d76ece798002b558ab3050d04dababef2ab1afd4ca1daabc61db7",
+    "ensdf/Cl-36.ens": "b76c7ae20665e8305098265d931c274956c2e79db8ba4772db297c1c381bf581",
+    "livechart/36cl.json": "ccdd3f20346da9e47fd49e0db4fd66924248a49d06c46e1bb69d8aa73c086f72",
+    "ensdf/Ca-45.ens": "629ca7f1f595c8db30335f40350d5dc22f36f00346693cbec148024549005cc0",
+    "livechart/45ca.json": "a2f8b84118d8b9c20d7e223a6238089b0e00201e344328f053e009c8e2b54221",
+    "ensdf/Mn-54.ens": "75864c48f347cf878e43b9ffb7567556e07d5b4fb2f4523d3ab3ef94fe9ee582",
+    "livechart/54mn.json": "ba34e7d2f06f22ad3dc930c70728cf99541b88af22b2a1e58a9b748858158a31",
+    "ensdf/Co-58.ens": "1577a7653ebbffda770742a1cb135134fb3316a178c4e44eb9ebf380beffd3c7",
+    "livechart/58co.json": "44f275956f7498784d45eecbaaf44c09c073889fe9004d8787a69f97e8b1a878",
+    "ensdf/Fe-59.ens": "9ba8c2b29d8911d8166c846a49120f3c16bdd6802f241da6dc7d7c541bea6749",
+    "livechart/59fe.json": "88fe8ee5a5733b211a0bad1adfa3de33606da0031ddaaefa2e5dad0c65b4e526",
+    "ensdf/Zn-65.ens": "a27830a19ccb0c30569d46e22a8697454b950fee37f909e6171e850216c4e71e",
+    "livechart/65zn.json": "a21001a8e9dd5c51dd74531506cf709dbdcd16b1e489613a9f5bff7c7de799c3",
+    "livechart/86rb.json": "08609a16e78cdea5c603b0cd92dbdb90b6a1e1bf60209541cbd8cf4bdd453527",
+    "ensdf/Y-88.ens": "edda656b8a5f24a6b0d5e3455dbee669700a0139f292e2eaf9c672bf45ee4150",
+    "livechart/88y.json": "c943eb402afbca1eebbddad75df71f31371faec0d134843fe933fb876789c30d",
+    "ensdf/Sr-89.ens": "26f19a4f3949ddb4de3de9176c7b6943e7eed396fddb5912a3de90cd114ca0ee",
+    "livechart/89sr.json": "be50bf60371f1e5dcfe0b54f6fa427220a2751c4f77b9f781fb2225b6980d756",
+    "ensdf/Y-91.ens": "82bea4e5643891823b0bf4cebc3856958826f4f812bc338b7a484e2c2340cfb4",
+    "livechart/91y.json": "7c691da2e866eaed933d7332296371dacb3371efec643bd362b54094392cd583",
+    "ensdf/Zr-95.ens": "0fe172ec65d26c34ddfc188df10b9debbbd3487d14f5a7a15b1c8634419f08b9",
+    "livechart/95zr.json": "a0d9c7cf64e6dcb42137dcb68d0d7b22595f8330764274224153831dde31816a",
+    "ensdf/Nb-95.ens": "ae2c1a7e74bf2dc5d30254b70db7928b0e17153ca890762df54389a279d9cfa7",
+    "livechart/95nb.json": "ba508c8769e34b7bfc67d3213287bf26ee31c81ed47fe6e998adfd361bac6bcc",
+    "ensdf/I-131.ens": "9a2f14e64adeb7f091f322cd981ec3bab08c8d203141ea4fbad8f01ba97c55d7",
+    "livechart/131i.json": "81988e82597978986219940d5376d66c394e241686d8adbea65c3cf9e81d024c",
+    "ensdf/Cs-134.ens": "556fc3f3d2b0e5b4c382fb559331cf2c2695ef4923248f549f090e9f03d4d3bd",
+    "livechart/134cs.json": "528be5956f4a4fd397f3345aa1099ef8b3f7d6cabd006edc0325c56b0a3c3cee",
+    "ensdf/Ce-139.ens": "337c95ea7dfad6b46b5ccfc15f6ef0dfd7acfbdfa6218633954d7a51007e4508",
+    "livechart/139ce.json": "7acb5c5c9ce7eef6bbd0e8fe9214a7824f7b2df3d045577535021a747709a03f",
+    "ensdf/Ba-140.ens": "00fa8332ace0149696df92c8f4993b2fb14149881cc921b81c1ceef3afb8af1a",
+    "livechart/140ba.json": "6cb5a94bf55ae53315ebd0ab07ccd02a89a51c311e8cefc1df3135dbabb5a984",
+    "ensdf/La-140.ens": "c5111dc12faf5dabc70f91c36ff012d15ec5ac75842262cb52eda941120a2afa",
+    "livechart/140la.json": "9d61d716072c2f3ab638ede3bdb6633f89d2c1568b0448a63b137ac51c382ae7",
+    "ensdf/Ce-141.ens": "393327c0acd84eea37300366e991acd561f0b137d39438597b942ea78c5e8973",
+    "livechart/141ce.json": "a4719e5524d54d84cc544b5f9947d3dd6e684ed811c2c39fa6d5882b5ce78d66",
+    "ensdf/Ce-144.ens": "242fcbdef7b429413b86e17aa975c9dfc12ed6fb9d1a558ff405680b394578c9",
+    "livechart/144ce.json": "497fbbdfe06aa1f9dd94f7bbbe6e6e8ce22dda45d3389e93a1bd384277960c84",
+    "ensdf/Pr-144.ens": "4f3ab52a2fe16aec64abc29329ae46ee379c9ba1c41b7c8f5e504c36142d79d6",
+    "livechart/144pr.json": "4700b0aaed0b8085285076c70651605404be59147578fe0f84ac2bb19ae74c26",
+    "ensdf/Pm-147.ens": "877d422b0ab8212735d7db3706dc093981231d5449c7fe4947cfc1c34a41b606",
+    "livechart/147pm.json": "48adf07c0902c7cacddd80726f45a48b183aaee5cc15110c5aa0da585cbbaed5",
+    "ensdf/Eu-152.ens": "115fb95f46134693a32727cb160053d60c265bf185e4ab28a8b8630321b9bda6",
+    "livechart/152eu.json": "066c2c49e4edd4a9e4c86d3df93dd394d622db22a954bb00a03a6891511ef62d",
+    "ensdf/Eu-154.ens": "812d0f88bdb0d14164dbe557ca03b4723abf56ff04fc9e5eb986e5b894dad8a9",
+    "livechart/154eu.json": "bfda6c4f697fd4a405976cf09b68b37b1cb2d9f30c010190e44bb98c771148f5",
+    "ensdf/Tm-170.ens": "12fa57df2d776861bd857997fb240d3baac58102075663761ed1db9fd18dbdc3",
+    "livechart/170tm.json": "8ef2bea985ca5560a98fb6b0e1e676d529bfdad42b78be2d92ad214d5fd34d0a",
+    "ensdf/Tl-204.ens": "b074de93fcb1068b70f1dae3f5d27a801c12068b404c1f8f71db28e9839988de",
+    "livechart/204tl.json": "d06a4012a9830e592022373abebf5255126f4ca50e346f0c0564b078e7b1d640",
+    "ensdf/Bi-207.ens": "964bdc7887dc9a5881a786b4a6204f3eafc0e36c0df874a4fff17881b8a0a882",
+    "livechart/207bi.json": "11f4dd818df81edebe45ad73ebea70dee14459555679c195989a7b7cfb76d69f",
+    "ensdf/C-11.ens": "b788aadad9135ed4bb36e3a2044cb1336c8947a772dfb7b4918c6a58d653b286",
+    "livechart/11c.json": "583bfe373ed7794f9b2fb63d7bae6c11078e0b4d3aca2831f37ce90a5aea44a3",
+    "ensdf/N-13.ens": "d6905c1de025331e03d308ff4134a8a839e1628f8537d8c96b5b9b11f4e454cd",
+    "livechart/13n.json": "6879ef60659d2bf7c6104ec2b2ea480bd5d11229a64290769e8e1658c570fea7",
+    "ensdf/O-15.ens": "a0a4d0d586d5b0d262f30f4718c21989aa84a3b8b74846d8736dd7c7630348cb",
+    "livechart/15o.json": "a45353eedd26be94eb773c2906f9f6cfe4d7c2653a1bd715d0cc522439f05546",
+    "ensdf/Na-24.ens": "60a08878150b15e73058e90f9de6031329f7afc6fe331ec18241c2c661cacef7",
+    "livechart/24na.json": "ae98d2cb971bfe195e5fe56972f9b32c8a8744a32c70951be96ed107c2ca441f",
+    "ensdf/P-33.ens": "00b27c6431e2d80b7d43a4e086f18d5c395767514db27782aa257de3f04168ed",
+    "livechart/33p.json": "804ecebae9e1889a660b9bdbf798ad7001fcf1c07b01346bb41ca0b12d39fe5f",
+    "livechart/42k.json": "ccdf0a8e8e5830bfe1ce84e04a72b6f7b256c82c9a9650a84c433ae9ac03d186",
+    "ensdf/Sc-46.ens": "89291ae6d6392150e032453cf9631104b0f8182065766880f72d8f4e09f92f2d",
+    "livechart/46sc.json": "05e22e6a0c61f0f0eefef52b33d0afa392914252aa7afbb679af6df9d8935211",
+    "livechart/47ca.json": "7ccc5b47d49285b5ff3b21494aeed09db38ae088d8f32f1edcb8a90f488bc2d8",
+    "ensdf/Mn-56.ens": "cd4afb8d8ec48a45ae9dbc48b8a7a90a32ea54fdf8515ad4f88bbfb8ff3ee973",
+    "livechart/56mn.json": "af30a7c2b0ad79a51714ef84078279f4b9e7471ccb32f83bd4e6976661a80fc3",
+    "ensdf/Co-57.ens": "2a38e99670042dab7e38561d3f6e7d5712b7bc2cb30946a016dc8c88371898f1",
+    "livechart/57co.json": "7573ea69e2b268c8fe719d6d19aaebeb69a1f66ac34da229efac1e72085e430e",
+    "ensdf/Cu-67.ens": "61e9d75a422f450044e2b6a147a5365cf3049adced6756e3ed4a60e95a6dc30b",
+    "livechart/67cu.json": "baf4c48aa3af4be23ed8b903afea72586644db311295990234d724e98780a6a6",
+    "ensdf/Ga-67.ens": "10ca6d81d681aa3d4223cd2b045a5c4a95f6d1d86eb9da828e951858f044eff4",
+    "livechart/67ga.json": "92be303aa97943ad93e4246e3f4a6a6265902d2afbf565564b349ac59d937b4f",
+    "ensdf/Se-75.ens": "b956c9fa4bb31e9c880edf328dbe631e5e489d3783b6786a9a8b1a2bd29ba583",
+    "livechart/75se.json": "650a8edc96d357552ccd342c7735811c3521c296738ab974fe83bac779e647eb",
+    "livechart/82br.json": "a0196fc4722f045e43034db6cc46a12d86a23426df049c21adaad2fd333533f3",
+    "ensdf/Mo-99.ens": "790d88421dc9a5c9f7df54573b122ff8abf757dc526d1326f5d80bcf0f5ac401",
+    "livechart/99mo.json": "468dbd30ba3ccffe1be39d78a44ced09879554f9d363ccb173335afd96711aaa",
+    "ensdf/In-111.ens": "479d7fce05b2570a8d1c240b0b0ed47514ccafda5c8d9d9003edf8b0d8867227",
+    "livechart/111in.json": "5f78cb668518a010cf6506340605ab326fb1e94c29eff82658dfeb88e9882fef",
+    "ensdf/I-123.ens": "87e86fc7bb1d3577f4e5559ad6e80dc4309c88759b5611fb36b3f3f94d37ed48",
+    "livechart/123i.json": "579eeb16e3ea7f8029c10e5fd1625ac05e48719b7b248c747f0579362ab5e7d4",
+    "ensdf/Sb-124.ens": "70da19db604c4403e7861ef619fb37d6fd27e1ac87f0dd98661d8f4adafa386c",
+    "livechart/124sb.json": "6e05e9d4da8baf1f0fee947bb35526e3d54c16ca06dcf365cee62867a4607405",
+    "ensdf/Sb-125.ens": "0fe3829f8323c5df0c0a1c956d31e5e83ce0570e9d73a1860da4fefdecffbba6",
+    "livechart/125sb.json": "453396526b6d7b3db59a31715521cb71e7a24249189523e5bbe75f8ef333bc87",
+    "ensdf/I-129.ens": "a753ae8c1808e82253b676c213d6cdb4ba7883c15707986cf55f801684a3520b",
+    "livechart/129i.json": "d9aaf5a86c372c4d6ac4900a77f188e172ce6f5f78990d418ee3aab90e0d7c56",
+    "ensdf/Xe-133.ens": "be1f970c9069505f6e06fb41a37d155c5fd71b2d7a2ff6fcce5999fce7b93b9b",
+    "livechart/133xe.json": "7f51d84af17535814c74e84e093e152afd05d223814c94704965722817069bbe",
+    "ensdf/Sm-153.ens": "85806b1f337ebcdd7b26fb19742ba4b36be88b1c0cce435310dfde029e75e937",
+    "livechart/153sm.json": "40c11af0611c97183803fb16466a51781bd52ed46272ad1c1dac5cf4bb12d754",
+    "ensdf/Ho-166.ens": "88c56150f8c35697d285bbf3a0ab429336f1a051f2384c71cb82adc24c686987",
+    "livechart/166ho.json": "33a6bf85d1c6af3a4ea2114f40e952678f22d3436f842006c310fb87e24ff4d1",
+    "ensdf/Lu-177.ens": "0046884b2850bb6e1c5b275e88a2775635f9553f093b13b9f65c5d6e041eb8ff",
+    "livechart/177lu.json": "0fe3ed1d272cbb2ac71ca851502b81fcf774643f8af154efdc7b540aae64a529",
+    "ensdf/Re-186.ens": "4094d24b8b6478e0fa310baa07e92e2df8f80301bee15b6100d471ab690c81e7",
+    "livechart/186re.json": "930923ab147d1fbe9ee0dd0dc0ae11400097e4e9360ff79b5c1f8accc8a684c2",
+    "ensdf/Re-188.ens": "9aca03ba526840fccdf5da3b4fa47863536105a9bb8f0b8c6e4f6688f16c435a",
+    "livechart/188re.json": "8cfeda537cbed0453d36e94c7be0d84140f3bc8732dbc24ebf1cf313e3b9fd7c",
+    "ensdf/Ir-192.ens": "f66c1516d19332934adcd36d0bb2c19cbaec3efab9dd2ec85c0b5f323280c0c9",
+    "livechart/192ir.json": "c7b4ef35a29c1eedc59e23790d6c44aba569f13cfd4f954f8c84cd8a408213a9",
+    "ensdf/Tl-201.ens": "3ecc533aa66e2bc239780642cc6a3541eece23668d841464a4875bcd37b753f8",
+    "livechart/201tl.json": "26d4ab1e29ef5b40e0de15597ac4ddaffb226b00341bdbaadee609d4e44f1faf",
+    "ensdf/Pb-210.ens": "a3afa984392d6c34b81079ddffb24547cf08bcb0f7d0ed6b9190993a45e77181",
+    "livechart/210pb.json": "745f7f7a48ada183b4eb907380e271e58eba60e6f2dcf4ba374cf2ec8edae742",
+    "ensdf/Pb-212.ens": "049477a55803dda2df096a15e9388ff1153df7e24a92c5c580cf0a929d8c2f06",
+    "livechart/212pb.json": "d0f9b138459a944705d431808145932036211ed0f1b59eee7e99817337a16140",
+    "ensdf/Bi-212.ens": "ad1dc1a9628637a72acb980525ad43bafa3d2d85fab928fadb4d6e02d0492560",
+    "livechart/212bi.json": "f729db1b3332fe13ce5e2dddae7539e8126737ccb6a6063dd0a2c1efff986f7b",
+    "ensdf/Ac-228.ens": "1502412d77205b077c671336733260ab37b5b787be81cf17ae72c572a1043589",
+    "livechart/228ac.json": "91e9a11aa961de85338b0c0d90495e8a7f5a56fb5d040342f29163a88fccb32e"
   },
   "nuclides": [
     {
       "nuclide": "H-3",
       "iaea_id": "3h",
-      "regime": "allowed_low_e",
-      "ensdf_file": "ensdf/H-3.ens",
-      "livechart_file": "livechart/3h.json",
-      "spectra_bins": {
-        "bm": 312
-      },
-      "decay_branches": {
-        "bm": 1
-      }
+      "ensdf_file": "ensdf/H-3.ens"
     },
     {
       "nuclide": "C-14",
       "iaea_id": "14c",
-      "regime": "allowed_low_e",
-      "ensdf_file": "ensdf/C-14.ens",
-      "livechart_file": "livechart/14c.json",
-      "spectra_bins": {
-        "bm": 314
-      },
-      "decay_branches": {
-        "bm": 1
-      }
+      "ensdf_file": "ensdf/C-14.ens"
     },
     {
       "nuclide": "P-32",
       "iaea_id": "32p",
-      "regime": "allowed",
-      "ensdf_file": "ensdf/P-32.ens",
-      "livechart_file": "livechart/32p.json",
-      "spectra_bins": {
-        "bm": 344
-      },
-      "decay_branches": {
-        "bm": 1
-      }
+      "ensdf_file": "ensdf/P-32.ens"
     },
     {
       "nuclide": "S-35",
       "iaea_id": "35s",
-      "regime": "allowed",
-      "ensdf_file": "ensdf/S-35.ens",
-      "livechart_file": "livechart/35s.json",
-      "spectra_bins": {
-        "bm": 336
-      },
-      "decay_branches": {
-        "bm": 1
-      }
+      "ensdf_file": "ensdf/S-35.ens"
     },
     {
       "nuclide": "Co-60",
       "iaea_id": "60co",
-      "regime": "allowed",
-      "ensdf_file": "ensdf/Co-60.ens",
-      "livechart_file": "livechart/60co.json",
-      "spectra_bins": {
-        "bm": 449
-      },
-      "decay_branches": {
-        "bm": 5
-      }
+      "ensdf_file": "ensdf/Co-60.ens"
     },
     {
       "nuclide": "Au-198",
       "iaea_id": "198au",
-      "regime": "allowed_high_z",
-      "ensdf_file": "ensdf/Au-198.ens",
-      "livechart_file": "livechart/198au.json",
-      "spectra_bins": {
-        "bm": 422
-      },
-      "decay_branches": {
-        "bm": 3
-      }
+      "ensdf_file": "ensdf/Au-198.ens"
     },
     {
       "nuclide": "Ni-63",
       "iaea_id": "63ni",
-      "regime": "exchange_low_e",
-      "ensdf_file": "ensdf/Ni-63.ens",
-      "livechart_file": "livechart/63ni.json",
-      "spectra_bins": {
-        "bm": 336
-      },
-      "decay_branches": {
-        "bm": 1
-      }
+      "ensdf_file": "ensdf/Ni-63.ens"
     },
     {
       "nuclide": "Ru-106",
       "iaea_id": "106ru",
-      "regime": "exchange_low_e",
-      "ensdf_file": "ensdf/Ru-106.ens",
-      "livechart_file": "livechart/106ru.json",
-      "spectra_bins": {
-        "bm": 395
-      },
-      "decay_branches": {
-        "bm": 1
-      }
+      "ensdf_file": "ensdf/Ru-106.ens"
     },
     {
       "nuclide": "Pu-241",
       "iaea_id": "241pu",
-      "regime": "exchange_low_e_high_z",
-      "ensdf_file": "ensdf/Pu-241.ens",
-      "livechart_file": "livechart/241pu.json",
-      "spectra_bins": {
-        "bm": 348
-      },
-      "decay_branches": {
-        "bm": 1
-      }
+      "ensdf_file": "ensdf/Pu-241.ens"
     },
     {
       "nuclide": "Sr-90",
       "iaea_id": "90sr",
-      "regime": "unique_1st",
-      "ensdf_file": "ensdf/Sr-90.ens",
-      "livechart_file": "livechart/90sr.json",
-      "spectra_bins": {
-        "bm": 547
-      },
-      "decay_branches": {
-        "bm": 1
-      }
+      "ensdf_file": "ensdf/Sr-90.ens"
     },
     {
       "nuclide": "Y-90",
       "iaea_id": "90y",
-      "regime": "unique_1st",
-      "ensdf_file": "ensdf/Y-90.ens",
-      "livechart_file": "livechart/90y.json",
-      "spectra_bins": {
-        "bm": 747
-      },
-      "decay_branches": {
-        "bm": 4
-      }
+      "ensdf_file": "ensdf/Y-90.ens"
     },
     {
       "nuclide": "Kr-85",
       "iaea_id": "85kr",
-      "regime": "unique_1st",
-      "ensdf_file": "ensdf/Kr-85.ens",
-      "livechart_file": "livechart/85kr.json",
-      "spectra_bins": {
-        "bm": 405
-      },
-      "decay_branches": {
-        "bm": 6
-      }
+      "ensdf_file": "ensdf/Kr-85.ens"
     },
     {
       "nuclide": "Be-10",
       "iaea_id": "10be",
-      "regime": "unique_2nd",
-      "ensdf_file": null,
-      "livechart_file": "livechart/10be.json",
-      "spectra_bins": {
-        "bm": 557
-      },
-      "decay_branches": {
-        "bm": 1
-      }
+      "ensdf_file": null
     },
     {
       "nuclide": "K-40",
       "iaea_id": "40k",
-      "regime": "unique_3rd",
-      "ensdf_file": "ensdf/K-40.ens",
-      "livechart_file": "livechart/40k.json",
-      "spectra_bins": {
-        "bm": 329,
-        "bp": 484
-      },
-      "decay_branches": {
-        "bm": 1,
-        "bp": 2
-      }
+      "ensdf_file": "ensdf/K-40.ens"
     },
     {
       "nuclide": "Bi-210",
       "iaea_id": "210bi",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Bi-210.ens",
-      "livechart_file": "livechart/210bi.json",
-      "spectra_bins": {
-        "bm": 389
-      },
-      "decay_branches": {
-        "bm": 1
-      }
+      "ensdf_file": "ensdf/Bi-210.ens"
     },
     {
       "nuclide": "Cs-137",
       "iaea_id": "137cs",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Cs-137.ens",
-      "livechart_file": "livechart/137cs.json",
-      "spectra_bins": {
-        "bm": 460
-      },
-      "decay_branches": {
-        "bm": 3
-      }
+      "ensdf_file": "ensdf/Cs-137.ens"
     },
     {
       "nuclide": "Tc-99",
       "iaea_id": "99tc",
-      "regime": "non_unique_2nd",
-      "ensdf_file": "ensdf/Tc-99.ens",
-      "livechart_file": "livechart/99tc.json",
-      "spectra_bins": {
-        "bm": 792
-      },
-      "decay_branches": {
-        "bm": 5
-      }
+      "ensdf_file": "ensdf/Tc-99.ens"
     },
     {
       "nuclide": "Sm-151",
       "iaea_id": "151sm",
-      "regime": "non_unique_1st_low_e",
-      "ensdf_file": "ensdf/Sm-151.ens",
-      "livechart_file": "livechart/151sm.json",
-      "spectra_bins": {
-        "bm": 389
-      },
-      "decay_branches": {
-        "bm": 2
-      }
+      "ensdf_file": "ensdf/Sm-151.ens"
     },
     {
       "nuclide": "Rb-87",
       "iaea_id": "87rb",
-      "regime": "non_unique_3rd",
-      "ensdf_file": "ensdf/Rb-87.ens",
-      "livechart_file": "livechart/87rb.json",
-      "spectra_bins": {
-        "bm": 316
-      },
-      "decay_branches": {
-        "bm": 1
-      }
+      "ensdf_file": "ensdf/Rb-87.ens"
     },
     {
       "nuclide": "F-18",
       "iaea_id": "18f",
-      "regime": "beta_plus_allowed",
-      "ensdf_file": "ensdf/F-18.ens",
-      "livechart_file": "livechart/18f.json",
-      "spectra_bins": {
-        "bp": 318
-      },
-      "decay_branches": {
-        "bp": 1
-      }
+      "ensdf_file": "ensdf/F-18.ens"
     },
     {
       "nuclide": "Na-22",
       "iaea_id": "22na",
-      "regime": "beta_plus_ec",
-      "ensdf_file": "ensdf/Na-22.ens",
-      "livechart_file": "livechart/22na.json",
-      "spectra_bins": {
-        "bp": 388
-      },
-      "decay_branches": {
-        "bp": 2
-      }
+      "ensdf_file": "ensdf/Na-22.ens"
     },
     {
       "nuclide": "Cu-64",
       "iaea_id": "64cu",
-      "regime": "mixed_bm_bp_ec",
-      "ensdf_file": "ensdf/Cu-64.ens",
-      "livechart_file": "livechart/64cu.json",
-      "spectra_bins": {
-        "bm": 581,
-        "bp": 328
-      },
-      "decay_branches": {
-        "bm": 1,
-        "bp": 2
-      }
+      "ensdf_file": "ensdf/Cu-64.ens"
     },
     {
       "nuclide": "Ga-68",
       "iaea_id": "68ga",
-      "regime": "beta_plus_ec",
-      "ensdf_file": "ensdf/Ga-68.ens",
-      "livechart_file": "livechart/68ga.json",
-      "spectra_bins": {
-        "bp": 419
-      },
-      "decay_branches": {
-        "bp": 6
-      }
+      "ensdf_file": "ensdf/Ga-68.ens"
     },
     {
       "nuclide": "Fe-55",
       "iaea_id": "55fe",
-      "regime": "pure_ec",
-      "ensdf_file": "ensdf/Fe-55.ens",
-      "livechart_file": "livechart/55fe.json",
-      "spectra_bins": {},
-      "decay_branches": {
-        "bp": 2
-      }
+      "ensdf_file": "ensdf/Fe-55.ens"
     },
     {
       "nuclide": "Cr-51",
       "iaea_id": "51cr",
-      "regime": "pure_ec",
-      "ensdf_file": "ensdf/Cr-51.ens",
-      "livechart_file": "livechart/51cr.json",
-      "spectra_bins": {},
-      "decay_branches": {
-        "bp": 2
-      }
+      "ensdf_file": "ensdf/Cr-51.ens"
     },
     {
       "nuclide": "Cd-109",
       "iaea_id": "109cd",
-      "regime": "pure_ec",
-      "ensdf_file": "ensdf/Cd-109.ens",
-      "livechart_file": "livechart/109cd.json",
-      "spectra_bins": {},
-      "decay_branches": {
-        "bp": 1
-      }
+      "ensdf_file": "ensdf/Cd-109.ens"
     },
     {
       "nuclide": "I-125",
       "iaea_id": "125i",
-      "regime": "pure_ec",
-      "ensdf_file": "ensdf/I-125.ens",
-      "livechart_file": "livechart/125i.json",
-      "spectra_bins": {},
-      "decay_branches": {
-        "bp": 1
-      }
+      "ensdf_file": "ensdf/I-125.ens"
     },
     {
       "nuclide": "Ba-133",
       "iaea_id": "133ba",
-      "regime": "pure_ec",
-      "ensdf_file": "ensdf/Ba-133.ens",
-      "livechart_file": "livechart/133ba.json",
-      "spectra_bins": {},
-      "decay_branches": {
-        "bp": 5
-      }
+      "ensdf_file": "ensdf/Ba-133.ens"
     },
     {
       "nuclide": "Cl-36",
       "iaea_id": "36cl",
-      "regime": "non_unique_2nd",
-      "ensdf_file": "ensdf/Cl-36.ens",
-      "livechart_file": "livechart/36cl.json",
-      "spectra_bins": {
-        "bm": 356
-      },
-      "decay_branches": {
-        "bm": 1
-      }
+      "ensdf_file": "ensdf/Cl-36.ens"
     },
     {
       "nuclide": "Ca-45",
       "iaea_id": "45ca",
-      "regime": "allowed",
-      "ensdf_file": "ensdf/Ca-45.ens",
-      "livechart_file": "livechart/45ca.json",
-      "spectra_bins": {
-        "bm": 322
-      },
-      "decay_branches": {
-        "bm": 2
-      }
+      "ensdf_file": "ensdf/Ca-45.ens"
     },
     {
       "nuclide": "Mn-54",
       "iaea_id": "54mn",
-      "regime": "pure_ec",
-      "ensdf_file": "ensdf/Mn-54.ens",
-      "livechart_file": "livechart/54mn.json",
-      "spectra_bins": {
-        "bp": 357
-      },
-      "decay_branches": {
-        "bp": 2
-      }
+      "ensdf_file": "ensdf/Mn-54.ens"
     },
     {
       "nuclide": "Co-58",
       "iaea_id": "58co",
-      "regime": "beta_plus_ec",
-      "ensdf_file": "ensdf/Co-58.ens",
-      "livechart_file": "livechart/58co.json",
-      "spectra_bins": {
-        "bp": 398
-      },
-      "decay_branches": {
-        "bp": 3
-      }
+      "ensdf_file": "ensdf/Co-58.ens"
     },
     {
       "nuclide": "Fe-59",
       "iaea_id": "59fe",
-      "regime": "allowed_multi",
-      "ensdf_file": "ensdf/Fe-59.ens",
-      "livechart_file": "livechart/59fe.json",
-      "spectra_bins": {
-        "bm": 407
-      },
-      "decay_branches": {
-        "bm": 5
-      }
+      "ensdf_file": "ensdf/Fe-59.ens"
     },
     {
       "nuclide": "Zn-65",
       "iaea_id": "65zn",
-      "regime": "beta_plus_ec",
-      "ensdf_file": "ensdf/Zn-65.ens",
-      "livechart_file": "livechart/65zn.json",
-      "spectra_bins": {},
-      "decay_branches": {
-        "bp": 2
-      }
+      "ensdf_file": "ensdf/Zn-65.ens"
     },
     {
       "nuclide": "Rb-86",
       "iaea_id": "86rb",
-      "regime": "unique_1st",
-      "ensdf_file": null,
-      "livechart_file": "livechart/86rb.json",
-      "spectra_bins": {
-        "bm": 387
-      },
-      "decay_branches": {
-        "bm": 2
-      }
+      "ensdf_file": null
     },
     {
       "nuclide": "Y-88",
       "iaea_id": "88y",
-      "regime": "beta_plus_ec",
-      "ensdf_file": "ensdf/Y-88.ens",
-      "livechart_file": "livechart/88y.json",
-      "spectra_bins": {
-        "bp": 384
-      },
-      "decay_branches": {
-        "bp": 4
-      }
+      "ensdf_file": "ensdf/Y-88.ens"
     },
     {
       "nuclide": "Sr-89",
       "iaea_id": "89sr",
-      "regime": "unique_1st",
-      "ensdf_file": "ensdf/Sr-89.ens",
-      "livechart_file": "livechart/89sr.json",
-      "spectra_bins": {
-        "bm": 382
-      },
-      "decay_branches": {
-        "bm": 2
-      }
+      "ensdf_file": "ensdf/Sr-89.ens"
     },
     {
       "nuclide": "Y-91",
       "iaea_id": "91y",
-      "regime": "unique_1st",
-      "ensdf_file": "ensdf/Y-91.ens",
-      "livechart_file": "livechart/91y.json",
-      "spectra_bins": {
-        "bm": 390
-      },
-      "decay_branches": {
-        "bm": 2
-      }
+      "ensdf_file": "ensdf/Y-91.ens"
     },
     {
       "nuclide": "Zr-95",
       "iaea_id": "95zr",
-      "regime": "allowed_multi",
-      "ensdf_file": "ensdf/Zr-95.ens",
-      "livechart_file": "livechart/95zr.json",
-      "spectra_bins": {
-        "bm": 443
-      },
-      "decay_branches": {
-        "bm": 4
-      }
+      "ensdf_file": "ensdf/Zr-95.ens"
     },
     {
       "nuclide": "Nb-95",
       "iaea_id": "95nb",
-      "regime": "allowed",
-      "ensdf_file": "ensdf/Nb-95.ens",
-      "livechart_file": "livechart/95nb.json",
-      "spectra_bins": {
-        "bm": 387
-      },
-      "decay_branches": {
-        "bm": 8
-      }
+      "ensdf_file": "ensdf/Nb-95.ens"
     },
     {
       "nuclide": "I-131",
       "iaea_id": "131i",
-      "regime": "allowed_multi",
-      "ensdf_file": "ensdf/I-131.ens",
-      "livechart_file": "livechart/131i.json",
-      "spectra_bins": {
-        "bm": 458
-      },
-      "decay_branches": {
-        "bm": 6
-      }
+      "ensdf_file": "ensdf/I-131.ens"
     },
     {
       "nuclide": "Cs-134",
       "iaea_id": "134cs",
-      "regime": "allowed_multi",
-      "ensdf_file": "ensdf/Cs-134.ens",
-      "livechart_file": "livechart/134cs.json",
-      "spectra_bins": {
-        "bm": 453
-      },
-      "decay_branches": {
-        "bm": 5
-      }
+      "ensdf_file": "ensdf/Cs-134.ens"
     },
     {
       "nuclide": "Ce-139",
       "iaea_id": "139ce",
-      "regime": "pure_ec",
-      "ensdf_file": "ensdf/Ce-139.ens",
-      "livechart_file": "livechart/139ce.json",
-      "spectra_bins": {},
-      "decay_branches": {
-        "bp": 2
-      }
+      "ensdf_file": "ensdf/Ce-139.ens"
     },
     {
       "nuclide": "Ba-140",
       "iaea_id": "140ba",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Ba-140.ens",
-      "livechart_file": "livechart/140ba.json",
-      "spectra_bins": {
-        "bm": 407
-      },
-      "decay_branches": {
-        "bm": 5
-      }
+      "ensdf_file": "ensdf/Ba-140.ens"
     },
     {
       "nuclide": "La-140",
       "iaea_id": "140la",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/La-140.ens",
-      "livechart_file": "livechart/140la.json",
-      "spectra_bins": {
-        "bm": 427
-      },
-      "decay_branches": {
-        "bm": 19
-      }
+      "ensdf_file": "ensdf/La-140.ens"
     },
     {
       "nuclide": "Ce-141",
       "iaea_id": "141ce",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Ce-141.ens",
-      "livechart_file": "livechart/141ce.json",
-      "spectra_bins": {
-        "bm": 585
-      },
-      "decay_branches": {
-        "bm": 2
-      }
+      "ensdf_file": "ensdf/Ce-141.ens"
     },
     {
       "nuclide": "Ce-144",
       "iaea_id": "144ce",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Ce-144.ens",
-      "livechart_file": "livechart/144ce.json",
-      "spectra_bins": {
-        "bm": 327
-      },
-      "decay_branches": {
-        "bm": 3
-      }
+      "ensdf_file": "ensdf/Ce-144.ens"
     },
     {
       "nuclide": "Pr-144",
       "iaea_id": "144pr",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Pr-144.ens",
-      "livechart_file": "livechart/144pr.json",
-      "spectra_bins": {
-        "bm": 426
-      },
-      "decay_branches": {
-        "bm": 15
-      }
+      "ensdf_file": "ensdf/Pr-144.ens"
     },
     {
       "nuclide": "Pm-147",
       "iaea_id": "147pm",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Pm-147.ens",
-      "livechart_file": "livechart/147pm.json",
-      "spectra_bins": {
-        "bm": 335
-      },
-      "decay_branches": {
-        "bm": 3
-      }
+      "ensdf_file": "ensdf/Pm-147.ens"
     },
     {
       "nuclide": "Eu-152",
       "iaea_id": "152eu",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Eu-152.ens",
-      "livechart_file": "livechart/152eu.json",
-      "spectra_bins": {
-        "bm": 456,
-        "bp": 435
-      },
-      "decay_branches": {
-        "bm": 18,
-        "bp": 28
-      }
+      "ensdf_file": "ensdf/Eu-152.ens"
     },
     {
       "nuclide": "Eu-154",
       "iaea_id": "154eu",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Eu-154.ens",
-      "livechart_file": "livechart/154eu.json",
-      "spectra_bins": {
-        "bm": 402
-      },
-      "decay_branches": {
-        "bm": 21
-      }
+      "ensdf_file": "ensdf/Eu-154.ens"
     },
     {
       "nuclide": "Tm-170",
       "iaea_id": "170tm",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Tm-170.ens",
-      "livechart_file": "livechart/170tm.json",
-      "spectra_bins": {
-        "bm": 341
-      },
-      "decay_branches": {
-        "bm": 2
-      }
+      "ensdf_file": "ensdf/Tm-170.ens"
     },
     {
       "nuclide": "Tl-204",
       "iaea_id": "204tl",
-      "regime": "unique_1st",
-      "ensdf_file": "ensdf/Tl-204.ens",
-      "livechart_file": "livechart/204tl.json",
-      "spectra_bins": {
-        "bm": 383
-      },
-      "decay_branches": {
-        "bm": 1
-      }
+      "ensdf_file": "ensdf/Tl-204.ens"
     },
     {
       "nuclide": "Bi-207",
       "iaea_id": "207bi",
-      "regime": "pure_ec",
-      "ensdf_file": "ensdf/Bi-207.ens",
-      "livechart_file": "livechart/207bi.json",
-      "spectra_bins": {
-        "bp": 404
-      },
-      "decay_branches": {
-        "bp": 3
-      }
+      "ensdf_file": "ensdf/Bi-207.ens"
     },
     {
       "nuclide": "C-11",
       "iaea_id": "11c",
-      "regime": "beta_plus_allowed",
-      "ensdf_file": "ensdf/C-11.ens",
-      "livechart_file": "livechart/11c.json",
-      "spectra_bins": {
-        "bp": 322
-      },
-      "decay_branches": {
-        "bp": 1
-      }
+      "ensdf_file": "ensdf/C-11.ens"
     },
     {
       "nuclide": "N-13",
       "iaea_id": "13n",
-      "regime": "beta_plus_allowed",
-      "ensdf_file": "ensdf/N-13.ens",
-      "livechart_file": "livechart/13n.json",
-      "spectra_bins": {
-        "bp": 401
-      },
-      "decay_branches": {
-        "bp": 1
-      }
+      "ensdf_file": "ensdf/N-13.ens"
     },
     {
       "nuclide": "O-15",
       "iaea_id": "15o",
-      "regime": "beta_plus_allowed",
-      "ensdf_file": "ensdf/O-15.ens",
-      "livechart_file": "livechart/15o.json",
-      "spectra_bins": {
-        "bp": 348
-      },
-      "decay_branches": {
-        "bp": 1
-      }
+      "ensdf_file": "ensdf/O-15.ens"
     },
     {
       "nuclide": "Na-24",
       "iaea_id": "24na",
-      "regime": "allowed",
-      "ensdf_file": "ensdf/Na-24.ens",
-      "livechart_file": "livechart/24na.json",
-      "spectra_bins": {
-        "bm": 427
-      },
-      "decay_branches": {
-        "bm": 3
-      }
+      "ensdf_file": "ensdf/Na-24.ens"
     },
     {
       "nuclide": "P-33",
       "iaea_id": "33p",
-      "regime": "allowed",
-      "ensdf_file": "ensdf/P-33.ens",
-      "livechart_file": "livechart/33p.json",
-      "spectra_bins": {
-        "bm": 313
-      },
-      "decay_branches": {
-        "bm": 1
-      }
+      "ensdf_file": "ensdf/P-33.ens"
     },
     {
       "nuclide": "K-42",
       "iaea_id": "42k",
-      "regime": "unique_1st",
-      "ensdf_file": null,
-      "livechart_file": "livechart/42k.json",
-      "spectra_bins": {
-        "bm": 434
-      },
-      "decay_branches": {
-        "bm": 5
-      }
+      "ensdf_file": null
     },
     {
       "nuclide": "Sc-46",
       "iaea_id": "46sc",
-      "regime": "allowed",
-      "ensdf_file": "ensdf/Sc-46.ens",
-      "livechart_file": "livechart/46sc.json",
-      "spectra_bins": {
-        "bm": 446
-      },
-      "decay_branches": {
-        "bm": 2
-      }
+      "ensdf_file": "ensdf/Sc-46.ens"
     },
     {
       "nuclide": "Ca-47",
       "iaea_id": "47ca",
-      "regime": "allowed",
-      "ensdf_file": null,
-      "livechart_file": "livechart/47ca.json",
-      "spectra_bins": {
-        "bm": 429
-      },
-      "decay_branches": {
-        "bm": 4
-      }
+      "ensdf_file": null
     },
     {
       "nuclide": "Mn-56",
       "iaea_id": "56mn",
-      "regime": "allowed_multi",
-      "ensdf_file": "ensdf/Mn-56.ens",
-      "livechart_file": "livechart/56mn.json",
-      "spectra_bins": {
-        "bm": 410
-      },
-      "decay_branches": {
-        "bm": 7
-      }
+      "ensdf_file": "ensdf/Mn-56.ens"
     },
     {
       "nuclide": "Co-57",
       "iaea_id": "57co",
-      "regime": "pure_ec",
-      "ensdf_file": "ensdf/Co-57.ens",
-      "livechart_file": "livechart/57co.json",
-      "spectra_bins": {},
-      "decay_branches": {
-        "bp": 2
-      }
+      "ensdf_file": "ensdf/Co-57.ens"
     },
     {
       "nuclide": "Cu-67",
       "iaea_id": "67cu",
-      "regime": "allowed_multi",
-      "ensdf_file": "ensdf/Cu-67.ens",
-      "livechart_file": "livechart/67cu.json",
-      "spectra_bins": {
-        "bm": 573
-      },
-      "decay_branches": {
-        "bm": 4
-      }
+      "ensdf_file": "ensdf/Cu-67.ens"
     },
     {
       "nuclide": "Ga-67",
       "iaea_id": "67ga",
-      "regime": "pure_ec",
-      "ensdf_file": "ensdf/Ga-67.ens",
-      "livechart_file": "livechart/67ga.json",
-      "spectra_bins": {},
-      "decay_branches": {
-        "bp": 5
-      }
+      "ensdf_file": "ensdf/Ga-67.ens"
     },
     {
       "nuclide": "Se-75",
       "iaea_id": "75se",
-      "regime": "pure_ec",
-      "ensdf_file": "ensdf/Se-75.ens",
-      "livechart_file": "livechart/75se.json",
-      "spectra_bins": {},
-      "decay_branches": {
-        "bp": 9
-      }
+      "ensdf_file": "ensdf/Se-75.ens"
     },
     {
       "nuclide": "Br-82",
       "iaea_id": "82br",
-      "regime": "allowed_multi",
-      "ensdf_file": null,
-      "livechart_file": "livechart/82br.json",
-      "spectra_bins": {
-        "bm": 428
-      },
-      "decay_branches": {
-        "bm": 23
-      }
+      "ensdf_file": null
     },
     {
       "nuclide": "Mo-99",
       "iaea_id": "99mo",
-      "regime": "allowed_multi",
-      "ensdf_file": "ensdf/Mo-99.ens",
-      "livechart_file": "livechart/99mo.json",
-      "spectra_bins": {
-        "bm": 390
-      },
-      "decay_branches": {
-        "bm": 9
-      }
+      "ensdf_file": "ensdf/Mo-99.ens"
     },
     {
       "nuclide": "In-111",
       "iaea_id": "111in",
-      "regime": "pure_ec",
-      "ensdf_file": "ensdf/In-111.ens",
-      "livechart_file": "livechart/111in.json",
-      "spectra_bins": {},
-      "decay_branches": {
-        "bp": 2
-      }
+      "ensdf_file": "ensdf/In-111.ens"
     },
     {
       "nuclide": "I-123",
       "iaea_id": "123i",
-      "regime": "pure_ec",
-      "ensdf_file": "ensdf/I-123.ens",
-      "livechart_file": "livechart/123i.json",
-      "spectra_bins": {
-        "bp": 471
-      },
-      "decay_branches": {
-        "bp": 13
-      }
+      "ensdf_file": "ensdf/I-123.ens"
     },
     {
       "nuclide": "Sb-124",
       "iaea_id": "124sb",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Sb-124.ens",
-      "livechart_file": "livechart/124sb.json",
-      "spectra_bins": {
-        "bm": 434
-      },
-      "decay_branches": {
-        "bm": 29
-      }
+      "ensdf_file": "ensdf/Sb-124.ens"
     },
     {
       "nuclide": "Sb-125",
       "iaea_id": "125sb",
-      "regime": "allowed_multi",
-      "ensdf_file": "ensdf/Sb-125.ens",
-      "livechart_file": "livechart/125sb.json",
-      "spectra_bins": {
-        "bm": 380
-      },
-      "decay_branches": {
-        "bm": 11
-      }
+      "ensdf_file": "ensdf/Sb-125.ens"
     },
     {
       "nuclide": "I-129",
       "iaea_id": "129i",
-      "regime": "non_unique_2nd",
-      "ensdf_file": "ensdf/I-129.ens",
-      "livechart_file": "livechart/129i.json",
-      "spectra_bins": {
-        "bm": 375
-      },
-      "decay_branches": {
-        "bm": 1
-      }
+      "ensdf_file": "ensdf/I-129.ens"
     },
     {
       "nuclide": "Xe-133",
       "iaea_id": "133xe",
-      "regime": "allowed_multi",
-      "ensdf_file": "ensdf/Xe-133.ens",
-      "livechart_file": "livechart/133xe.json",
-      "spectra_bins": {
-        "bm": 366
-      },
-      "decay_branches": {
-        "bm": 3
-      }
+      "ensdf_file": "ensdf/Xe-133.ens"
     },
     {
       "nuclide": "Sm-153",
       "iaea_id": "153sm",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Sm-153.ens",
-      "livechart_file": "livechart/153sm.json",
-      "spectra_bins": {
-        "bm": 473
-      },
-      "decay_branches": {
-        "bm": 18
-      }
+      "ensdf_file": "ensdf/Sm-153.ens"
     },
     {
       "nuclide": "Ho-166",
       "iaea_id": "166ho",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Ho-166.ens",
-      "livechart_file": "livechart/166ho.json",
-      "spectra_bins": {
-        "bm": 412
-      },
-      "decay_branches": {
-        "bm": 15
-      }
+      "ensdf_file": "ensdf/Ho-166.ens"
     },
     {
       "nuclide": "Lu-177",
       "iaea_id": "177lu",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Lu-177.ens",
-      "livechart_file": "livechart/177lu.json",
-      "spectra_bins": {
-        "bm": 812
-      },
-      "decay_branches": {
-        "bm": 5
-      }
+      "ensdf_file": "ensdf/Lu-177.ens"
     },
     {
       "nuclide": "Re-186",
       "iaea_id": "186re",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Re-186.ens",
-      "livechart_file": "livechart/186re.json",
-      "spectra_bins": {
-        "bm": 436
-      },
-      "decay_branches": {
-        "bm": 4
-      }
+      "ensdf_file": "ensdf/Re-186.ens"
     },
     {
       "nuclide": "Re-188",
       "iaea_id": "188re",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Re-188.ens",
-      "livechart_file": "livechart/188re.json",
-      "spectra_bins": {
-        "bm": 402
-      },
-      "decay_branches": {
-        "bm": 23
-      }
+      "ensdf_file": "ensdf/Re-188.ens"
     },
     {
       "nuclide": "Ir-192",
       "iaea_id": "192ir",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Ir-192.ens",
-      "livechart_file": "livechart/192ir.json",
-      "spectra_bins": {
-        "bm": 738
-      },
-      "decay_branches": {
-        "bm": 9
-      }
+      "ensdf_file": "ensdf/Ir-192.ens"
     },
     {
       "nuclide": "Tl-201",
       "iaea_id": "201tl",
-      "regime": "pure_ec",
-      "ensdf_file": "ensdf/Tl-201.ens",
-      "livechart_file": "livechart/201tl.json",
-      "spectra_bins": {},
-      "decay_branches": {
-        "bp": 5
-      }
+      "ensdf_file": "ensdf/Tl-201.ens"
     },
     {
       "nuclide": "Pb-210",
       "iaea_id": "210pb",
-      "regime": "non_unique_1st_low_e",
-      "ensdf_file": "ensdf/Pb-210.ens",
-      "livechart_file": "livechart/210pb.json",
-      "spectra_bins": {
-        "bm": 324
-      },
-      "decay_branches": {
-        "bm": 2
-      }
+      "ensdf_file": "ensdf/Pb-210.ens"
     },
     {
       "nuclide": "Pb-212",
       "iaea_id": "212pb",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Pb-212.ens",
-      "livechart_file": "livechart/212pb.json",
-      "spectra_bins": {
-        "bm": 581
-      },
-      "decay_branches": {
-        "bm": 3
-      }
+      "ensdf_file": "ensdf/Pb-212.ens"
     },
     {
       "nuclide": "Bi-212",
       "iaea_id": "212bi",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Bi-212.ens",
-      "livechart_file": "livechart/212bi.json",
-      "spectra_bins": {
-        "bm": 814
-      },
-      "decay_branches": {
-        "bm": 8
-      }
+      "ensdf_file": "ensdf/Bi-212.ens"
     },
     {
       "nuclide": "Ac-228",
       "iaea_id": "228ac",
-      "regime": "non_unique_1st",
-      "ensdf_file": "ensdf/Ac-228.ens",
-      "livechart_file": "livechart/228ac.json",
-      "spectra_bins": {
-        "bm": 449
-      },
-      "decay_branches": {
-        "bm": 55
-      }
+      "ensdf_file": "ensdf/Ac-228.ens"
     }
   ]
 }

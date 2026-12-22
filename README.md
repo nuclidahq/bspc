@@ -15,6 +15,16 @@ Production-grade **ENSDF beta-decay and electron-capture spectrum library** in *
 - **Strict Empirical Validation**: Validated across all 81 harvested LNHB DDEP ENSDF files and IAEA LiveChart / AME2020 / Angeli–Marinova (2013) reference datasets.
 - **Engineering Quality**: SOLID trait-driven architecture, `#![deny(unsafe_code)]` across all 8 core Rust crates, **100.00% Rust line & region coverage**, and **100.00% Python branch coverage**.
 
+## Benchmark Data
+
+The tests, benchmarks, and examples use evaluated nuclear data from IAEA LiveChart and LNHB/DDEP. The data belongs to third parties, so this repository does not store it. Download it once (about 15 MB, Python 3.11+, no packages needed):
+
+```bash
+python tools/harvest_benchmarks.py
+```
+
+The script verifies each file against the checksums in [`manifest.json`](benchmarks/golden/manifest.json). See [DATA_NOTICE.md](benchmarks/golden/DATA_NOTICE.md) for the sources, terms, and citations.
+
 ## Installation & Local Build
 
 ### 1. Rust CLI & Libraries (no Python required)
@@ -91,7 +101,7 @@ Ready-to-run scripts are provided in [`examples/`](examples/):
 python examples/basic_spectrum.py
 python examples/basic_spectrum.py benchmarks/golden/ensdf/Sr-90.ens
 
-# List all 81 bundled ENSDF beta/EC decayers
+# List all 81 downloaded ENSDF beta/EC decayers
 python examples/neutrino_spectrum.py --list
 
 # Compute and plot the neutrino energy spectrum (saves PNG + optional CSV)
@@ -137,4 +147,6 @@ mypy --strict python examples
 See [report/benchmark_report.pdf](report/benchmark_report.pdf) (and [docs/BENCHMARKS.md](docs/BENCHMARKS.md)) for the full physics validation and performance benchmark report, and [docs/SPEC.md](docs/SPEC.md) for the architecture and physics specification.
 
 ## License
-MIT (applies to source code and documentation). Third-party evaluated nuclear data snapshots under [`benchmarks/golden/`](benchmarks/golden/DATA_NOTICE.md) remain subject to their original providers' terms and attribution requirements and are excluded from distributed packages.
+MIT (applies to source code and documentation). The third-party benchmark data is not part of this repository or its packages. It remains subject to the [terms and attribution requirements](benchmarks/golden/DATA_NOTICE.md) of its original providers.
+
+The reference beta spectra come from IAEA LiveChart, which calculates them with BetaShape 2.2 (X. Mougeot, [Appl. Radiat. Isot. 201, 111018 (2023)](https://doi.org/10.1016/j.apradiso.2023.111018) and [154, 108884 (2019)](https://doi.org/10.1016/j.apradiso.2019.108884)). `bspc` is an independent project and is not endorsed by the IAEA, CEA/LNE-LNHB, or the BetaShape author.

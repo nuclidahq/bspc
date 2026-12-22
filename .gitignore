@@ -23,7 +23,11 @@ build/
 # Harvested raw benchmark downloads & local oracle binaries
 benchmarks/raw/
 benchmarks/oracle/
-!benchmarks/golden/
+
+# Third-party benchmark data: download with tools/harvest_benchmarks.py, never commit
+benchmarks/golden/*
+!benchmarks/golden/manifest.json
+!benchmarks/golden/DATA_NOTICE.md
 
 # LaTeX report intermediates (report/benchmark_report.pdf is tracked)
 report/build/

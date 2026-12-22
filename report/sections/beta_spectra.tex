@@ -1,7 +1,7 @@
 \chapter{Beta-Minus and Beta-Plus Spectrum Validation}
 
 \section{Differential Spectrum Overlays}
-Figure~\ref{fig:overlays} compares normalized differential spectra $dN/dE$ computed by \texttt{bspc} (\texttt{StandardDirac}) against evaluated IAEA LiveChart \texttt{bin\_beta} histograms across six representative physics regimes: allowed $\beta^-$ (\nuc{P}{32}), low-energy high-$Z$ atomic-exchange-dominated $\beta^-$ (\nuc{Pu}{241}), 1st unique forbidden (\nuc{Sr}{90}), 3rd unique forbidden (\nuc{K}{40}), 1st non-unique forbidden (\nuc{Bi}{210}), and positron emission (\nuc{Cu}{64} $\beta^+$). Across all six regimes, the computed curves track the evaluated histograms closely ($r \in [0.99816, 0.99999]$, $\mathrm{TV} \in [0.0012, 0.0089]$).
+Figure~\ref{fig:overlays} compares normalized differential spectra $dN/dE$ computed by \texttt{bspc} (\texttt{StandardDirac}) against evaluated IAEA LiveChart \texttt{bin\_beta} histograms across six representative physics regimes: allowed $\beta^-$ (\nuc{P}{32}), low-energy high-$Z$ atomic-exchange-dominated $\beta^-$ (\nuc{Pu}{241}), 1st unique forbidden (\nuc{Sr}{90}), 3rd unique forbidden (\nuc{K}{40}), 1st non-unique forbidden (\nuc{Bi}{210}), and positron emission (\nuc{Cu}{64} $\beta^+$). Across all six regimes, the computed curves follow the reference histograms closely ($r \in [0.99838, 0.99999]$, $\mathrm{TV} \in [0.0011, 0.0091]$).
 
 \begin{figure}[H]
 \centering
@@ -13,12 +13,12 @@ Figure~\ref{fig:overlays} compares normalized differential spectra $dN/dE$ compu
 \section{Preset Comparison and Regime Analysis}
 Figure~\ref{fig:mean_err} and Table~\ref{tab:beta_full} summarize mean-energy deviations across all 66 golden $\beta^-$ and $\beta^+$ spectra for \texttt{FastAnalytical}, \texttt{StandardDirac}, and \texttt{HighPrecision}, while Figure~\ref{fig:shape_metrics} shows the full-spectrum Pearson $r$ and Total Variation distance for every nuclide.
 
-Key physical findings:
+Key findings (\texttt{StandardDirac} unless stated):
 \begin{itemize}
-  \item \textbf{Allowed $\beta^-$ and $\beta^+$ decays} (including \nuc{H}{3}, \nuc{C}{11}, \nuc{N}{13}, \nuc{C}{14}, \nuc{O}{15}, \nuc{F}{18}, \nuc{Na}{22}, \nuc{Na}{24}, \nuc{P}{32}, \nuc{P}{33}, \nuc{S}{35}, \nuc{Ca}{45}, \nuc{Sc}{46}, \nuc{Co}{58}, \nuc{Fe}{59}, \nuc{Co}{60}, \nuc{Cu}{64}, \nuc{Ga}{68}, \nuc{Zr}{95}, \nuc{Nb}{95}, \nuc{Mo}{99}, \nuc{Sb}{125}, \nuc{I}{131}, \nuc{Xe}{133}, \nuc{Cs}{134}, \nuc{Au}{198}): mean energies agree typically within $0.02\%$--$1.4\%$ and differential spectrum correlations exceed $r = 0.9992$ ($r \ge 0.99984$ on all eight positron emitters, reaching $r = 1.00000$ on \nuc{C}{11} and \nuc{O}{15}).
-  \item \textbf{Low-energy atomic exchange} (\nuc{Ni}{63}, \nuc{Ru}{106}, \nuc{Pu}{241}): on high-$Z$, low-endpoint \nuc{Pu}{241} ($Z=94$, $E_0 = 20.8\,\text{keV}$), numerical Dirac + atomic exchange (\texttt{StandardDirac}) halves the mean-energy error relative to \texttt{FastAnalytical} ($0.94\%$ vs.\ $1.84\%$) and achieves $r = 0.99942$ ($\mathrm{TV} = 0.0077$).
-  \item \textbf{Unique forbidden transitions} (\nuc{Sr}{89}, \nuc{Sr}{90}, \nuc{Y}{90}, \nuc{Y}{91}, \nuc{Kr}{85}, \nuc{K}{40}, \nuc{Tl}{204}): exact Behrens--B\"uhring $C_U^{(L)}$ shape factors up to 3rd unique forbidden (\nuc{K}{40}, $\Delta J = 4$) reproduce mean energies within $0.05\%$--$0.87\%$ and shapes with $r \ge 0.99755$.
-  \item \textbf{Non-unique forbidden transitions} (29 curated literature entries plus custom JSON NME loading): achieves $0.10\%$ on \nuc{Tc}{99}, $0.33\%$ on \nuc{Cl}{36}, $0.04\%$ ($0.00\%$ in \texttt{HighPrecision}) on \nuc{Rb}{87}, $0.43\%$ on \nuc{Tm}{170}, $0.58\%$ on \nuc{Ho}{166}, $0.69\%$ on \nuc{Sb}{124}, $0.95\%$ on \nuc{Ce}{141}, and $0.52\%$ on \nuc{Bi}{210}.
+  \item \textbf{Allowed $\beta^-$ and $\beta^+$ decays} (29 spectra): mean energies agree within $0.01\%$--$1.2\%$ (median $0.27\%$), and shapes agree with $r \ge 0.9992$ ($r \ge 0.9998$ for the eight positron spectra).
+  \item \textbf{Low-energy atomic exchange} (\nuc{Ni}{63}, \nuc{Ru}{106}, \nuc{Pu}{241}): the shapes agree with the BetaShape spectra ($r \ge 0.9988$, $\mathrm{TV} \le 0.0076$), but the mean energies are $2.7\%$, $2.8\%$, and $12.3\%$ below the evaluated values. For \nuc{Pu}{241}, the evaluated mean ($5.80\,\text{keV}$) also differs from the mean of the BetaShape spectrum ($5.10\,\text{keV}$), which agrees with \texttt{bspc} ($5.09\,\text{keV}$). \texttt{FastAnalytical}, which has no exchange correction, gives $5.24\,\text{keV}$.
+  \item \textbf{Unique forbidden transitions} (7 spectra, up to 3rd unique \nuc{K}{40}): mean energies agree within $0.09\%$--$1.6\%$ (median $0.42\%$), and shapes with $r \ge 0.9977$.
+  \item \textbf{Non-unique forbidden transitions} (27 spectra, 11 curated literature shape factors): mean energies differ by $0.21\%$--$10.7\%$ (median $0.84\%$). The largest differences are \nuc{Sb}{124} ($10.7\%$), \nuc{Ho}{166} ($5.2\%$, $r = 0.986$), \nuc{I}{129} ($3.2\%$), and \nuc{Pb}{210} ($2.9\%$). For \nuc{Sb}{124}, the spectrum shape agrees with BetaShape ($r = 0.9994$), so the difference is between the two references. This group has the largest uncertainty, because the shape depends on nuclear structure.
 \end{itemize}
 
 \begin{figure}[H]
