@@ -171,6 +171,7 @@ mod tests {
                 a: -0.453,
                 b: 0.0,
                 c: 0.056,
+                d: 0.0,
             },
         });
         assert!(custom.evaluate(&ctx, 1.5) > 0.0);

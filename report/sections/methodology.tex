@@ -10,7 +10,7 @@ where $W = E/m_e c^2 + 1$ is the total lepton energy in electron rest-mass units
 \texttt{bspc} exposes composable presets that trade computational cost against physical fidelity:
 \begin{description}
   \item[\texttt{FastAnalytical}] Analytical point-Coulomb Fermi function with Wilkinson finite-size $L_0$, Rose (1936) atomic screening, Sirlin $O(\alpha)$ radiative corrections, and kinematic recoil.
-  \item[\texttt{StandardDirac}] Numerical radial Dirac continuum and bound-state solver in a uniform-sphere nuclear charge distribution with relativistic Moli\`ere screening, Mougeot (2014) orthogonal atomic exchange, Sirlin + $O(Z\alpha^2, Z^2\alpha^3)$ radiative corrections, 11 curated literature non-unique forbidden shape factors, and relativistic EC with Vatai/Bambynek $B_x$ exchange closure.
+  \item[\texttt{StandardDirac}] Numerical radial Dirac continuum and bound-state solver in a uniform-sphere nuclear charge distribution with relativistic Moli\`ere screening, Mougeot (2014) orthogonal atomic exchange, Sirlin + $O(Z\alpha^2, Z^2\alpha^3)$ radiative corrections, 10 sourced literature non-unique forbidden shape factors, and relativistic EC with Vatai/Bambynek $B_x$ exchange closure.
   \item[\texttt{HighPrecision}] Two-parameter Fermi nuclear charge distribution, relativistic Moli\`ere (or self-consistent DHFS SCF in the \texttt{dhfs} preset) atomic potential, and Nitescu (2023) L\"owdin non-orthogonal atomic exchange.
   \item[\texttt{Internal Bremsstrahlung}] Knipp--Uhlenbeck--Bloch (1936) differential photon emission with Lewis--Ford (1957) $O(\alpha Z)$ Coulomb correction integrated over allowed and forbidden beta spectra (\texttt{bspc\_physics::bremsstrahlung}).
 \end{description}

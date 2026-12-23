@@ -10,7 +10,7 @@ use crate::form_factors::{FormFactorSet, evaluate_form_factor_shape};
 /// Parameterized or microscopic nuclear shape factor $C(W)$ for a non-unique transition.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ShapeFactorParam {
-    /// Empirical polynomial shape factor $C(W) = 1 + a W + b / W + c W^2$ (Daniel 1968).
+    /// Empirical polynomial shape factor $C(W) = 1 + a W + b / W + c W^2 + d W^3$.
     Polynomial {
         /// Linear energy coefficient $a$.
         a: f64,
@@ -18,13 +18,33 @@ pub enum ShapeFactorParam {
         b: f64,
         /// Quadratic energy coefficient $c$.
         c: f64,
+        /// Cubic energy coefficient $d$.
+        #[serde(default)]
+        d: f64,
     },
-    /// Second-forbidden non-unique momentum-expansion $C(W) = c_0 q^2 + c_1 \lambda_2 p^2$.
+    /// Momentum expansion without Coulomb ratios, as some measurements report it:
+    /// $C(W) = a_1 q^2 + a_2 p^2 + b_1 q^4 + b_2 q^2 p^2 + b_3 p^4$.
+    Momentum {
+        /// $q^2$ coefficient $a_1$.
+        q2: f64,
+        /// $p^2$ coefficient $a_2$.
+        p2: f64,
+        /// $q^4$ coefficient $b_1$.
+        q4: f64,
+        /// $q^2 p^2$ coefficient $b_2$.
+        q2p2: f64,
+        /// $p^4$ coefficient $b_3$.
+        p4: f64,
+    },
+    /// Momentum expansion with a Coulomb ratio, $C(W) = c_0 q^2 + c_1 \lambda_2 p^2 + c_2$.
     SecondNonUnique {
         /// Neutrino-momentum coefficient $c_0$.
         c0: f64,
         /// Electron-momentum coefficient $c_1$.
         c1: f64,
+        /// Constant term $c_2$.
+        #[serde(default)]
+        constant: f64,
     },
     /// Third-forbidden non-unique momentum-expansion $C(W) = c_0 q^4 + c_1 q^2 \lambda_2 p^2 + c_2 \lambda_3 p^4$.
     ThirdNonUnique {
@@ -53,8 +73,20 @@ impl ShapeFactorParam {
         let p_sq = (w * w - 1.0).max(0.0);
         let q_sq = (w0 - w).max(0.0).powi(2);
         match *self {
-            Self::Polynomial { a, b, c } => (1.0 + a * w + b / w + c * w * w).max(1.0e-6),
-            Self::SecondNonUnique { c0, c1 } => (c0 * q_sq + c1 * lambda_2 * p_sq).max(1.0e-12),
+            Self::Polynomial { a, b, c, d } => {
+                (1.0 + a * w + b / w + c * w * w + d * w.powi(3)).max(1.0e-6)
+            }
+            Self::Momentum {
+                q2,
+                p2,
+                q4,
+                q2p2,
+                p4,
+            } => (q2 * q_sq + p2 * p_sq + q4 * q_sq * q_sq + q2p2 * q_sq * p_sq + p4 * p_sq * p_sq)
+                .max(1.0e-12),
+            Self::SecondNonUnique { c0, c1, constant } => {
+                (c0 * q_sq + c1 * lambda_2 * p_sq + constant).max(1.0e-12)
+            }
             Self::ThirdNonUnique { c0, c1, c2 } => {
                 (c0 * q_sq * q_sq + c1 * q_sq * lambda_2 * p_sq + c2 * lambda_3 * p_sq * p_sq)
                     .max(1.0e-12)
@@ -94,132 +126,160 @@ pub struct ExperimentalShapeRegistry {
 }
 
 impl ExperimentalShapeRegistry {
-    /// Construct the built-in curated registry of 11 literature-traceable experimental
-    /// non-unique forbidden shape factors from Daniel (1968), Reich & Schüpferling (1974),
-    /// Behrens & Christmas (1983), Grau Carles & Kossert (2007), Rotzinger et al. (2008),
-    /// and Mougeot (2015).
+    /// Construct the built-in registry of 10 measured non-unique forbidden shape factors.
+    ///
+    /// The coefficients are those tabulated by X. Mougeot, Phys. Rev. C 91, 055504 (2015),
+    /// tables IV and V, from the measurement that each entry names. `99Tc`, `129I`, `137Cs`, and
+    /// `151Sm` are exceptions: see their entries. Outside the measured energy range (given with each
+    /// entry) a shape factor is an extrapolation.
     #[allow(clippy::too_many_lines)]
     pub fn builtin() -> Self {
+        let entry =
+            |parent_z, parent_a, daughter_level_kev, reference: &str, param| ShapeFactorEntry {
+                parent_z,
+                parent_a,
+                daughter_level_kev,
+                reference: reference.to_string(),
+                param,
+            };
         Self {
             entries: vec![
-                // 210Bi (RaE, 1- -> 0+, 1NU, E0 = 1161.5 keV): Daniel (1968)
-                ShapeFactorEntry {
-                    parent_z: 83,
-                    parent_a: 210,
-                    daughter_level_kev: 0.0,
-                    reference: "Daniel (1968) Rev. Mod. Phys. 40, 659 [210Bi RaE 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.453,
-                        b: 0.0,
-                        c: 0.060,
+                // 36Cl (2+ -> 0+, 2NU), 6-709 keV
+                entry(
+                    17,
+                    36,
+                    0.0,
+                    "Rotzinger et al. (2008) J. Low Temp. Phys. 151, 1087",
+                    ShapeFactorParam::Polynomial {
+                        a: -0.282_715,
+                        b: -0.045_988,
+                        c: -0.491_739,
+                        d: 0.438_731,
                     },
-                },
-                // 99Tc (9/2+ -> 5/2+, 2NU, E0 = 297.5 keV): Reich & Schüpferling (1974)
-                ShapeFactorEntry {
-                    parent_z: 43,
-                    parent_a: 99,
-                    daughter_level_kev: 0.0,
-                    reference: "Reich & Schupferling (1974) Z. Phys. 271, 107 [99Tc 2NU]"
-                        .to_string(),
-                    param: ShapeFactorParam::SecondNonUnique { c0: 1.0, c1: 0.78 },
-                },
-                // 87Rb (3/2- -> 9/2+, 3NU, E0 = 282.2 keV): Grau Carles & Kossert (2007)
-                ShapeFactorEntry {
-                    parent_z: 37,
-                    parent_a: 87,
-                    daughter_level_kev: 0.0,
-                    reference: "Grau Carles & Kossert (2007) Nucl. Phys. A 789, 1 [87Rb 3NU]"
-                        .to_string(),
-                    param: ShapeFactorParam::ThirdNonUnique {
+                ),
+                // 87Rb (3/2- -> 9/2+, 3NU), 65-180 keV
+                entry(
+                    37,
+                    87,
+                    0.0,
+                    "Grau Carles & Kossert (2007) Nucl. Instrum. Methods A 572, 760",
+                    ShapeFactorParam::Momentum {
+                        q2: 0.0,
+                        p2: 0.0,
+                        q4: 1.0,
+                        q2p2: 0.305,
+                        p4: 0.011,
+                    },
+                ),
+                // 99Tc (9/2+ -> 5/2+, 2NU), 70-290 keV. Mean of the four published fits. It gives the
+                // directly measured mean energy, 98.45(20) keV; q^2 + 0.54 p^2 (1974) gives 95 keV.
+                entry(
+                    43,
+                    99,
+                    0.0,
+                    "Paulsen et al., arXiv:2309.14014",
+                    ShapeFactorParam::Momentum {
+                        q2: 1.0,
+                        p2: 0.644,
+                        q4: 0.0,
+                        q2p2: 0.0,
+                        p4: 0.0,
+                    },
+                ),
+                // 124Sb (3- -> 2+, 1NU to 602.7 keV), 1680-2250 keV
+                entry(
+                    51,
+                    124,
+                    602.7,
+                    "Nagarajan et al. (1969) Nucl. Phys. A 134, 433",
+                    ShapeFactorParam::SecondNonUnique {
                         c0: 1.0,
-                        c1: 0.68,
-                        c2: 0.0,
+                        c1: 1.0,
+                        constant: 7.3,
                     },
-                },
-                // 137Cs (7/2+ -> 3/2+, 2NU g.s. branch, E0 = 1176 keV): Behrens & Christmas (1983)
-                ShapeFactorEntry {
-                    parent_z: 55,
-                    parent_a: 137,
-                    daughter_level_kev: 0.0,
-                    reference: "Behrens & Christmas (1983) Nucl. Phys. A 399, 131 [137Cs 2NU]"
-                        .to_string(),
-                    param: ShapeFactorParam::SecondNonUnique {
+                ),
+                // 129I (7/2+ -> 3/2+, 2NU to 39.6 keV), 55-145 keV. The table prints 3.16 q^2 + p^2,
+                // which gives a mean energy of 46 keV. The evaluated value is 37(1) keV. With
+                // 3.16^2 the mean is 36 keV, and the shape is the one that BetaShape 2.2 uses.
+                entry(
+                    53,
+                    129,
+                    39.6,
+                    "der Mateosian & Wu (1954) Phys. Rev. 95, 458",
+                    ShapeFactorParam::Momentum {
+                        q2: 1.0,
+                        p2: 0.1,
+                        q4: 0.0,
+                        q2p2: 0.0,
+                        p4: 0.0,
+                    },
+                ),
+                // 137Cs (7/2+ -> 3/2+, 2NU), 710-1125 keV. Approximation of the measured shape, whose
+                // formula has more terms. Above 520 keV it is within 0.6% (total variation) of the
+                // BetaShape 2.2 spectrum, which uses the measured shape.
+                entry(
+                    55,
+                    137,
+                    0.0,
+                    "Approximation of Behrens & Christmas (1983) Nucl. Phys. A 399, 131",
+                    ShapeFactorParam::SecondNonUnique {
                         c0: 1.0,
                         c1: 0.0085,
+                        constant: 0.0,
                     },
-                },
-                // 151Sm (5/2- -> 7/2+, 1NU g.s., E0 = 75.9 keV): Mougeot (2015)
-                ShapeFactorEntry {
-                    parent_z: 62,
-                    parent_a: 151,
-                    daughter_level_kev: 0.0,
-                    reference: "Mougeot (2015) Phys. Rev. C 91, 055504 [151Sm 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.25,
+                ),
+                // 144Pr (0- -> 0+, 1NU), 350-2860 keV
+                entry(
+                    59,
+                    144,
+                    0.0,
+                    "Daniel & Kaschl (1966) Nucl. Phys. 76, 97",
+                    ShapeFactorParam::Polynomial {
+                        a: 0.0376,
+                        b: -0.118,
+                        c: -0.0077,
+                        d: 0.0,
+                    },
+                ),
+                // 151Sm (5/2- -> 5/2+, 1NU): measured to have an allowed shape
+                entry(
+                    62,
+                    151,
+                    0.0,
+                    "Bisch (2014) CEA-R-6393, cited in Mougeot (2015) Phys. Rev. C 91, 055504",
+                    ShapeFactorParam::Polynomial {
+                        a: 0.0,
                         b: 0.0,
                         c: 0.0,
+                        d: 0.0,
                     },
-                },
-                // 198Au (2- -> 2+, 1NU to 411.8 keV, E0 = 961.1 keV): Daniel (1968)
-                ShapeFactorEntry {
-                    parent_z: 79,
-                    parent_a: 198,
-                    daughter_level_kev: 411.8,
-                    reference: "Daniel (1968) Rev. Mod. Phys. 40, 659 [198Au 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.015,
-                        b: 0.0,
-                        c: 0.005,
-                    },
-                },
-                // 36Cl (2+ -> 0+, 2NU g.s., E0 = 709.5 keV): Rotzinger (2008) / Mougeot (2015)
-                ShapeFactorEntry {
-                    parent_z: 17,
-                    parent_a: 36,
-                    daughter_level_kev: 0.0,
-                    reference: "Rotzinger et al. (2008) / Mougeot (2015) [36Cl 2NU]".to_string(),
-                    param: ShapeFactorParam::SecondNonUnique { c0: 1.0, c1: 2.15 },
-                },
-                // 124Sb (3- -> 2+, 1NU to 602.7 keV, E0 = 2301.6 keV): Daniel (1968)
-                ShapeFactorEntry {
-                    parent_z: 51,
-                    parent_a: 124,
-                    daughter_level_kev: 602.7,
-                    reference: "Daniel (1968) Rev. Mod. Phys. 40, 659 [124Sb 1NU]".to_string(),
-                    param: ShapeFactorParam::SecondNonUnique { c0: 1.0, c1: 0.32 },
-                },
-                // 129I (7/2+ -> 3/2+, 2NU to 39.6 keV, E0 = 151.2 keV): Mougeot (2015)
-                ShapeFactorEntry {
-                    parent_z: 53,
-                    parent_a: 129,
-                    daughter_level_kev: 39.6,
-                    reference: "Mougeot (2015) Phys. Rev. C 91, 055504 [129I 2NU]".to_string(),
-                    param: ShapeFactorParam::SecondNonUnique { c0: 1.0, c1: 0.20 },
-                },
-                // 144Pr (0- -> 0+, 1NU g.s., E0 = 2997.5 keV): Daniel (1968)
-                ShapeFactorEntry {
-                    parent_z: 59,
-                    parent_a: 144,
-                    daughter_level_kev: 0.0,
-                    reference: "Daniel (1968) Rev. Mod. Phys. 40, 659 [144Pr 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.014,
+                ),
+                // 198Au (2- -> 2+, 1NU to 411.8 keV), 100-956 keV
+                entry(
+                    79,
+                    198,
+                    411.8,
+                    "Paul (1965) Nucl. Phys. 72, 326",
+                    ShapeFactorParam::Polynomial {
+                        a: -0.057,
                         b: 0.0,
                         c: 0.0,
+                        d: 0.0,
                     },
-                },
-                // 147Pm (7/2+ -> 7/2-, 1NU g.s., E0 = 224.1 keV): Mougeot (2015)
-                ShapeFactorEntry {
-                    parent_z: 61,
-                    parent_a: 147,
-                    daughter_level_kev: 0.0,
-                    reference: "Mougeot (2015) Phys. Rev. C 91, 055504 [147Pm 1NU]".to_string(),
-                    param: ShapeFactorParam::Polynomial {
-                        a: -0.06,
+                ),
+                // 210Bi (RaE, 1- -> 0+, 1NU), 60-600 keV
+                entry(
+                    83,
+                    210,
+                    0.0,
+                    "Grau Carles (2005) Nucl. Instrum. Methods A 551, 312",
+                    ShapeFactorParam::Polynomial {
+                        a: -0.47,
                         b: 0.0,
-                        c: 0.0,
+                        c: 0.065,
+                        d: 0.0,
                     },
-                },
+                ),
             ],
         }
     }
@@ -407,7 +467,7 @@ mod tests {
     #[test]
     fn builtin_registry_looks_up_and_evaluates_all_shape_variants() {
         let reg = ExperimentalShapeRegistry::builtin();
-        assert_eq!(reg.len(), 11);
+        assert_eq!(reg.len(), 10);
         assert!(!reg.is_empty());
 
         // Mislabeled 59Fe (allowed) and 4NU 113Cd must not appear in the audited registry
@@ -514,5 +574,68 @@ mod tests {
             g_a_eff: 1.0,
         });
         assert!(ff_param.evaluate(40.0, 0.014, 1.5, 3.0, 1.0, 1.0) > 0.0);
+    }
+
+    fn nuclide(z: u8, a: u16) -> Nuclide {
+        let mass = MassNumber::new(a).expect("a");
+        Nuclide::new(AtomicNumber::new(z).expect("z"), mass).expect("nuclide")
+    }
+
+    #[test]
+    fn shape_variants_match_hand_calculated_values() {
+        let reg = ExperimentalShapeRegistry::builtin();
+        // 147Pm has no published coefficient, and 151Sm was measured to have an allowed shape
+        assert!(reg.lookup(nuclide(61, 147), 0.0).is_none());
+        let sm = reg.lookup(nuclide(62, 151), 0.0).expect("151Sm").param;
+        assert!((sm.evaluate(63.0, 0.016, 1.1, 1.15, 0.7, 0.6) - 1.0).abs() < 1e-15);
+
+        // Every variant against a value calculated by hand: W = 2, W0 = 3 (q^2 = 1, p^2 = 3)
+        let value = |p: ShapeFactorParam| p.evaluate(40.0, 0.014, 2.0, 3.0, 0.5, 0.25);
+        let close = |a: f64, b: f64| (a - b).abs() < 1e-12;
+        assert!(close(
+            value(ShapeFactorParam::Polynomial {
+                a: 0.1,
+                b: 0.2,
+                c: 0.3,
+                d: 0.4
+            }),
+            1.0 + 0.2 + 0.1 + 1.2 + 3.2
+        ));
+        assert!(close(
+            value(ShapeFactorParam::Momentum {
+                q2: 0.1,
+                p2: 0.2,
+                q4: 0.3,
+                q2p2: 0.4,
+                p4: 0.5
+            }),
+            0.1 + 0.6 + 0.3 + 1.2 + 4.5
+        ));
+        assert!(close(
+            value(ShapeFactorParam::SecondNonUnique {
+                c0: 1.0,
+                c1: 2.0,
+                constant: 7.3
+            }),
+            1.0 + 3.0 + 7.3
+        ));
+        assert!(close(
+            value(ShapeFactorParam::ThirdNonUnique {
+                c0: 1.0,
+                c1: 2.0,
+                c2: 4.0
+            }),
+            1.0 + 3.0 + 9.0
+        ));
+
+        // JSON files written before the cubic and constant terms existed still load
+        let old = r#"{"entries":[{"parent_z":83,"parent_a":210,"daughter_level_kev":0.0,
+            "reference":"x","param":{"Polynomial":{"a":-0.4,"b":0.0,"c":0.06}}}]}"#;
+        assert_eq!(
+            ExperimentalShapeRegistry::from_json(old)
+                .expect("old format")
+                .len(),
+            1
+        );
     }
 }
