@@ -10,10 +10,10 @@ use bspc_types::{
 use crate::corrections::{
     CVC_WEAK_MAGNETISM_RATIO, RecoilChannel, recoil_correction, weak_magnetism_correction,
 };
-use crate::error::PhysicsError;
+use crate::error::{PhysicsError, require_positive_energy};
 use crate::traits::{
-    ExchangeModel, FermiFunctionModel, RadiativeModel, ScreeningModel, ShapeFactorModel,
-    TransitionContext,
+    CoulombRatioModel, ExchangeModel, FermiFunctionModel, RadiativeModel, ScreeningModel,
+    ShapeFactorModel, TransitionContext,
 };
 
 /// Input parameters required to evaluate a single $\beta^-$ or $\beta^+$ transition spectrum.
@@ -47,6 +47,18 @@ pub struct BetaTransitionInput {
     pub include_weak_magnetism: bool,
 }
 
+impl BetaTransitionInput {
+    /// Check that this is a $\beta^\pm$ transition with a positive, finite endpoint.
+    pub fn validate(&self) -> Result<(), PhysicsError> {
+        if self.mode == DecayMode::ElectronCapture {
+            return Err(PhysicsError::UnsupportedMode(
+                "ElectronCapture is not a beta emission branch".to_string(),
+            ));
+        }
+        require_positive_energy(self.endpoint_kev)
+    }
+}
+
 /// Computed observables and normalized energy distributions for a single beta branch.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BranchSpectrum {
@@ -69,12 +81,14 @@ pub struct BranchSpectrum {
 }
 
 /// Trait bundle of physics sub-models injected into `compute_beta_branch` (Dependency Inversion).
-pub struct AnalyticalModels<'a> {
+pub struct SpectrumModels<'a> {
     /// Fermi + finite nuclear size model.
     pub fermi: &'a dyn FermiFunctionModel,
+    /// Coulomb ratios $\lambda_k$ of the higher partial waves.
+    pub coulomb_ratios: &'a dyn CoulombRatioModel,
     /// Atomic screening model.
     pub screening: &'a dyn ScreeningModel,
-    /// Atomic exchange model $1 + \eta_T(W)$.
+    /// Atomic exchange model $1 + \eta_k(W)$.
     pub exchange: &'a dyn ExchangeModel,
     /// Radiative correction model.
     pub radiative: &'a dyn RadiativeModel,
@@ -115,20 +129,9 @@ fn eval_recoil_and_wm(input: &BetaTransitionInput, w: f64, w0: f64) -> f64 {
 pub fn compute_beta_branch(
     input: &BetaTransitionInput,
     grid: &EnergyGrid,
-    models: &AnalyticalModels<'_>,
+    models: &SpectrumModels<'_>,
 ) -> Result<BranchSpectrum, PhysicsError> {
-    if input.mode == DecayMode::ElectronCapture {
-        return Err(PhysicsError::UnsupportedMode(
-            "ElectronCapture is not a beta emission branch".to_string(),
-        ));
-    }
-    if !input.endpoint_kev.is_finite() || input.endpoint_kev <= 0.0 {
-        return Err(PhysicsError::InvalidEndpoint(format!(
-            "{}",
-            input.endpoint_kev
-        )));
-    }
-
+    input.validate()?;
     let w0 = kev_to_total_w(input.endpoint_kev);
     let r_nat = fm_to_natural(input.nuclear_radius_fm);
     let ctx = TransitionContext {
@@ -159,13 +162,14 @@ pub fn compute_beta_branch(
         let scr = models
             .screening
             .evaluate(input.z_daughter, input.mode, r_nat, w);
-        let exch = models.exchange.evaluate(w);
         let rad = models
             .radiative
             .evaluate(input.z_daughter, input.mode, w, w0);
-        let shape = models.shape.evaluate(&ctx, w);
+        let shape = models.shape.evaluate(&ctx, w, &|k| {
+            models.coulomb_ratios.momentum_term(&ctx, w, k) * models.exchange.evaluate(w, k)
+        });
         let rec = eval_recoil_and_wm(input, w, w0);
-        (phase_space * fl * scr * exch * rad * shape * rec).max(0.0)
+        (phase_space * fl * scr * rad * shape * rec).max(0.0)
     };
 
     // High-order composite Gauss-Legendre quadrature in W (16 panels * 16 pts = 256 nodes)
@@ -205,10 +209,7 @@ pub fn compute_beta_branch(
         models.shape.describe(input.transition_class),
     );
     provenance.push_info("RADIATIVE_MODEL", models.radiative.name());
-    if matches!(
-        input.transition_class,
-        TransitionClass::NonUniqueForbidden(_)
-    ) {
+    if models.shape.is_xi_approximation(input.transition_class) {
         provenance.push_warning(
             "SHAPE_XI_APPROXIMATION",
             "Non-unique forbidden transition evaluated with analytical xi-approximation (C(W)=1)",
@@ -234,7 +235,7 @@ mod tests {
     use crate::corrections::{NoRadiative, NoScreening, RoseScreeningModel, SirlinRadiativeModel};
     use crate::exchange::NoExchange;
     use crate::fermi::AnalyticalFermiModel;
-    use crate::shape::AnalyticalShapeModel;
+    use crate::shape::StandardShapeModel;
 
     use super::*;
 
@@ -243,7 +244,7 @@ mod tests {
         RoseScreeningModel,
         NoExchange,
         SirlinRadiativeModel,
-        AnalyticalShapeModel,
+        StandardShapeModel,
     ) {
         (
             AnalyticalFermiModel {
@@ -252,15 +253,16 @@ mod tests {
             RoseScreeningModel,
             NoExchange,
             SirlinRadiativeModel,
-            AnalyticalShapeModel,
+            StandardShapeModel,
         )
     }
 
     #[test]
     fn rejects_ec_and_non_positive_endpoints() {
         let (fermi, screening, exchange, radiative, shape) = standard_models();
-        let models = AnalyticalModels {
+        let models = SpectrumModels {
             fermi: &fermi,
+            coulomb_ratios: &fermi,
             screening: &screening,
             exchange: &exchange,
             radiative: &radiative,
@@ -292,8 +294,9 @@ mod tests {
     #[test]
     fn spectrum_has_the_physical_limit_at_zero_energy() {
         let (fermi, screening, exchange, radiative, shape) = standard_models();
-        let models = AnalyticalModels {
+        let models = SpectrumModels {
             fermi: &fermi,
+            coulomb_ratios: &fermi,
             screening: &screening,
             exchange: &exchange,
             radiative: &radiative,
@@ -336,8 +339,9 @@ mod tests {
     #[test]
     fn computes_normalized_p32_and_sr90_and_non_unique_warning() {
         let (fermi, screening, exchange, radiative, shape) = standard_models();
-        let models = AnalyticalModels {
+        let models = SpectrumModels {
             fermi: &fermi,
+            coulomb_ratios: &fermi,
             screening: &screening,
             exchange: &exchange,
             radiative: &radiative,
@@ -403,8 +407,9 @@ mod tests {
         // Non-unique forbidden with recoil disabled and no half-life emits SHAPE_XI_APPROXIMATION warning
         let no_scr = NoScreening;
         let no_rad = NoRadiative;
-        let bare = AnalyticalModels {
+        let bare = SpectrumModels {
             fermi: &fermi,
+            coulomb_ratios: &fermi,
             screening: &no_scr,
             exchange: &exchange,
             radiative: &no_rad,

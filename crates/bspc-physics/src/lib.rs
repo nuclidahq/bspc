@@ -27,26 +27,23 @@ pub use corrections::{
 pub use ec::{EcBranchResult, EcShellCapture, EcTransitionInput, compute_ec_branch};
 pub use error::PhysicsError;
 pub use exchange::{
-    DiracExchangeModel, ExchangeScheme, NoExchange, atomic_binding_mismatch_kev,
+    DiracExchangeModel, ExchangeScheme, ExchangeSettings, NoExchange, atomic_binding_mismatch_kev,
     total_atomic_binding_kev,
 };
 pub use fermi::{
-    AnalyticalFermiModel, finite_size_l0, generalized_fermi_f, point_fermi_f0, signed_z,
+    AnalyticalFermiModel, analytical_lambda_k, finite_size_l0, generalized_fermi_f, point_fermi_f0,
+    signed_z,
 };
-pub use numerical_dirac::{
-    TabulatedDiracFermiModel, TabulatedDiracShapeModel, numerical_fl_k, numerical_lambda_k,
-};
+pub use numerical_dirac::{TabulatedDiracModel, numerical_fl_k, numerical_lambda_k};
 pub use relaxation::{
     AtomicRelaxationResult, compute_ec_relaxation, k_beta_to_k_alpha_ratio, k_fluorescence_yield,
     l_fluorescence_yield,
 };
-pub use shape::{
-    AnalyticalShapeModel, CustomNuclearShapeModel, analytical_lambda_k, unique_forbidden_shape,
-};
-pub use spectrum::{AnalyticalModels, BetaTransitionInput, BranchSpectrum, compute_beta_branch};
+pub use shape::{CustomNuclearShapeModel, StandardShapeModel, unique_forbidden_shape};
+pub use spectrum::{BetaTransitionInput, BranchSpectrum, SpectrumModels, compute_beta_branch};
 pub use traits::{
-    ExchangeModel, FermiFunctionModel, RadiativeModel, ScreeningModel, ShapeFactorModel,
-    TransitionContext,
+    CoulombRatioModel, ExchangeModel, FermiFunctionModel, RadiativeModel, ScreeningModel,
+    ShapeFactorModel, TransitionContext,
 };
 
 /// Package version string for `bspc-physics`.

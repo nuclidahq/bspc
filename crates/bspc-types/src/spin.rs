@@ -84,6 +84,16 @@ pub enum TransitionClass {
 }
 
 impl TransitionClass {
+    /// Forbidden order $L$ of a unique transition, or 0 for all other classes.
+    ///
+    /// Partial waves $k = 1 \dots L + 1$ contribute to the unique shape factor.
+    pub const fn unique_order(self) -> u8 {
+        match self {
+            Self::UniqueForbidden(order) => order,
+            Self::Allowed | Self::NonUniqueForbidden(_) => 0,
+        }
+    }
+
     /// Classify a beta/EC transition from parent and daughter spin-parity states.
     ///
     /// Follows standard nuclear selection rules:
@@ -154,6 +164,9 @@ mod tests {
 
         // Allowed: 0+ -> 0+, 0+ -> 1+, 1- -> 1-
         assert_eq!(TransitionClass::classify(p0, p0), TransitionClass::Allowed);
+        assert_eq!(TransitionClass::Allowed.unique_order(), 0);
+        assert_eq!(TransitionClass::NonUniqueForbidden(2).unique_order(), 0);
+        assert_eq!(TransitionClass::UniqueForbidden(3).unique_order(), 3);
         assert_eq!(TransitionClass::classify(p0, p1), TransitionClass::Allowed);
         assert_eq!(TransitionClass::classify(m1, m1), TransitionClass::Allowed);
         // 1st non-unique: 0+ -> 0-, 0+ -> 1-

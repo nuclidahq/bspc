@@ -7,7 +7,7 @@ use bspc_math::{ln_factorial, ln_gamma_mod_sq, ln_gamma_real};
 use bspc_types::constants::FINE_STRUCTURE_ALPHA;
 use bspc_types::{AtomicNumber, DecayMode};
 
-use crate::traits::FermiFunctionModel;
+use crate::traits::{CoulombRatioModel, FermiFunctionModel, TransitionContext};
 
 /// Signed daughter charge $Z_s = +Z_d$ for $\beta^-$ and $-Z_d$ for $\beta^+$.
 #[inline]
@@ -46,8 +46,8 @@ pub fn point_fermi_f0(z_signed: f64, nuclear_radius_nat: f64, w: f64) -> f64 {
 
 /// Evaluate the analytical finite nuclear size correction $L_0(Z, W)$ (Wilkinson 1990 / Hayen et al. 2018).
 ///
-/// Accounts for the finite uniformly-charged nuclear radius $R$ on the $s_{1/2}$ and $p_{1/2}$
-/// radial wavefunctions at the nuclear surface.
+/// Accounts for the finite uniformly-charged nuclear radius $R$ in the Coulomb amplitudes
+/// $\alpha_{\mp 1}$, which are the leading coefficients of the radial wavefunctions at the origin.
 pub fn finite_size_l0(z_signed: f64, nuclear_radius_nat: f64, w: f64) -> f64 {
     let az = FINE_STRUCTURE_ALPHA * z_signed;
     let gamma = (1.0 - az * az).max(1.0e-12).sqrt();
@@ -59,7 +59,21 @@ pub fn finite_size_l0(z_signed: f64, nuclear_radius_nat: f64, w: f64) -> f64 {
     (1.0 + term1 + term2 + term3).max(1.0e-6)
 }
 
-/// Analytical Fermi model combining $F_0(Z, W)$ and optional finite nuclear size $L_0(Z, W)$.
+/// Evaluate the analytical Coulomb ratio $\lambda_k(Z, W) = F_{k-1}(Z, W) / F_0(Z, W)$ ($k \ge 1$).
+///
+/// By definition $\lambda_1 \equiv 1$ and $\lim_{Z \to 0} \lambda_k(Z, W) = 1$ for all $k \ge 1$.
+#[inline]
+pub fn analytical_lambda_k(z_signed: f64, nuclear_radius_nat: f64, w: f64, k: u32) -> f64 {
+    if k <= 1 {
+        return 1.0;
+    }
+    let f_km1 = generalized_fermi_f(z_signed, nuclear_radius_nat, w, k);
+    let f0 = point_fermi_f0(z_signed, nuclear_radius_nat, w);
+    f_km1 / f0
+}
+
+/// Analytical electron model: $F_0(Z, W)$ with optional finite nuclear size $L_0(Z, W)$, and the
+/// point-nucleus Coulomb ratios $\lambda_k$.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AnalyticalFermiModel {
     /// Whether to include the analytical finite nuclear size correction $L_0(Z, W)$.
@@ -89,6 +103,14 @@ impl FermiFunctionModel for AnalyticalFermiModel {
         } else {
             "Point-nucleus F0"
         }
+    }
+}
+
+impl CoulombRatioModel for AnalyticalFermiModel {
+    fn momentum_term(&self, ctx: &TransitionContext, w: f64, k: u32) -> f64 {
+        let zs = signed_z(ctx.z_daughter, ctx.mode);
+        let p_sq = (w * w - 1.0).max(0.0);
+        p_sq.powi(k as i32 - 1) * analytical_lambda_k(zs, ctx.nuclear_radius_nat, w, k)
     }
 }
 

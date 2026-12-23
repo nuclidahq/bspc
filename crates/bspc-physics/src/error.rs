@@ -23,3 +23,12 @@ pub enum PhysicsError {
     #[error("atomic solver error: {0}")]
     Atomic(#[from] AtomicError),
 }
+
+/// Check that a transition energy (endpoint or $Q_{EC}^*$) in keV is finite and positive.
+pub(crate) fn require_positive_energy(energy_kev: f64) -> Result<(), PhysicsError> {
+    if energy_kev.is_finite() && energy_kev > 0.0 {
+        Ok(())
+    } else {
+        Err(PhysicsError::InvalidEndpoint(energy_kev.to_string()))
+    }
+}

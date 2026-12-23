@@ -8,9 +8,10 @@ use bspc_atomic::{
     solve_bound_dirac, solve_continuum_dirac_to_radius,
 };
 use bspc_math::CubicSpline;
+use bspc_types::constants::ELECTRON_MASS_KEV;
 use bspc_types::{AtomicNumber, DecayMode};
 
-use crate::error::PhysicsError;
+use crate::error::{PhysicsError, require_positive_energy};
 use crate::traits::ExchangeModel;
 
 /// Disabled atomic exchange model ($1 + \eta_T(W) = 1$).
@@ -18,7 +19,7 @@ use crate::traits::ExchangeModel;
 pub struct NoExchange;
 
 impl ExchangeModel for NoExchange {
-    fn evaluate(&self, _w: f64) -> f64 {
+    fn evaluate(&self, _w: f64, _k: u32) -> f64 {
         1.0
     }
 
@@ -261,7 +262,7 @@ impl BoundChannel {
                     solve_bound_dirac(parent_pot, sub.n, kappa).expect("valid bound orbital");
                 let wf_d =
                     solve_bound_dirac(daughter_pot, sub.n, kappa).expect("valid daughter orbital");
-                let occ_frac = f64::from(sub.electrons) / 2.0;
+                let occ_frac = f64::from(sub.electrons) / f64::from(2 * kappa.abs());
                 parents.push((SplinedOrbital::new(wf_p), occ_frac));
                 daughters.push(SplinedOrbital::new(wf_d));
             }
@@ -317,7 +318,6 @@ impl BoundChannel {
                 .expect("valid continuum w > 1");
         let t = self.eval_t(
             &wf,
-            kappa < 0,
             taper,
             OverlapMethod::GreensIdentity,
             &potential_difference_on(&wf, parent_pot, daughter_pot),
@@ -326,15 +326,15 @@ impl BoundChannel {
     }
 
     /// Exchange amplitude $T_\kappa(W)$ (Harston & Pyper 1992; Nitescu & Šimkovic 2024, Eqs. 27-28):
-    /// $$T = -\sum_n \frac{\langle E'|n\rangle\, g'_n(R)}{\langle n'|n\rangle\, g'_E(R)}$$
-    /// with $g = P$ for $\kappa = -1$ and $g = Q$ for $\kappa = +1$. The bound amplitude at the
-    /// nucleus is the daughter orbital's, because the $\beta$ electron is created in the daughter
-    /// atom. The overlaps $\langle E'|n\rangle$ are evaluated by `method` (see [`OverlapMethod`]);
-    /// `dv` is $V - V'$ on the continuum grid and is used only by the Green's identity.
+    /// $$T = -\sum_n \frac{\langle E'|n\rangle\, \alpha'_n}{\langle n'|n\rangle\, \alpha'_E}$$
+    /// with the Coulomb amplitudes $\alpha$ of the bound and continuum states. The bound amplitude
+    /// is the daughter orbital's, because the $\beta$ electron is created in the daughter atom.
+    /// `method` selects how the overlaps $\langle E'|n\rangle$ are evaluated (see
+    /// [`OverlapMethod`]). `dv` is $V - V'$ on the continuum grid and is used only by the Green's
+    /// identity.
     fn eval_t(
         &self,
         cont: &ContinuumWavefunction,
-        use_p: bool,
         taper: Option<(f64, f64)>,
         method: OverlapMethod,
         dv: &[f64],
@@ -376,11 +376,6 @@ impl BoundChannel {
             }
         };
 
-        let wf_c_nuc = if use_p {
-            cont.p_at_r_nuc
-        } else {
-            cont.q_at_r_nuc
-        };
         let mut t_sum = 0.0;
         for (i, (_, occ_frac)) in self.parents.iter().enumerate() {
             let amp = self.s_inv.as_ref().map_or_else(
@@ -392,83 +387,117 @@ impl BoundChannel {
                         .sum()
                 },
             );
-            let d = &self.daughters[i].wf;
-            let wf_b_nuc = if use_p { d.p_at_r_nuc } else { d.q_at_r_nuc };
-            t_sum += -occ_frac * amp * wf_b_nuc / wf_c_nuc;
+            t_sum += -occ_frac * amp * self.daughters[i].wf.amplitude / cont.amplitude;
         }
         t_sum
     }
 }
 
-/// Tabulated relativistic Dirac atomic exchange model $1 + \eta_T(W)$ for $\beta^-$ decay.
+/// Exchange scheme and tabulation settings of a [`DiracExchangeModel`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ExchangeSettings {
+    /// Overlap formalism.
+    pub scheme: ExchangeScheme,
+    /// Number of kinetic-energy points in each table (at least 8 are used).
+    pub n_nodes: usize,
+    /// Highest electron partial wave $k$ that gets a table.
+    pub max_partial_wave: u32,
+}
+
+/// Tabulated relativistic Dirac atomic exchange model $1 + \eta_k(W)$ for $\beta^-$ decay.
 #[derive(Debug, Clone)]
 pub struct DiracExchangeModel {
     scheme: ExchangeScheme,
     s_min: f64,
     s_max: f64,
-    eta_spline: Option<CubicSpline>,
+    /// `eta_splines[k - 1]` stores $\eta_k$. It is `None` when no $|\kappa| = k$ orbital is occupied.
+    eta_splines: Vec<Option<CubicSpline>>,
 }
 
 impl DiracExchangeModel {
-    /// Precompute $1 + \eta_T(W)$ on `n_nodes` logarithmic kinetic-energy points over $(1, W_0]$.
+    /// Precompute $1 + \eta_k(W)$ on logarithmic kinetic-energy points over $(1, W_0]$.
     ///
-    /// For $\beta^+$ decay, atomic exchange is zero ($\eta_T = 0$) and no bound-state solves
-    /// are performed.
+    /// An electron with $|\kappa| = k$ exchanges only with atomic electrons of the same $\kappa$
+    /// (Mougeot 2023, *Appl. Radiat. Isot.* 201, 111018; Haselschwardt et al. 2020,
+    /// arXiv:2007.13686, Eqs. 13-16). For $\beta^+$ decay, atomic exchange is zero and no
+    /// bound-state solves are performed.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when $W_0 \le 1$.
     pub fn build(
         parent_pot: &dyn RadialPotential,
         daughter_pot: &dyn RadialPotential,
         z_parent: AtomicNumber,
         mode: DecayMode,
         w0: f64,
-        n_nodes: usize,
-        scheme: ExchangeScheme,
+        settings: ExchangeSettings,
     ) -> Result<Self, PhysicsError> {
-        if mode != DecayMode::BetaMinus {
-            return Ok(Self {
-                scheme,
-                s_min: 0.0,
-                s_max: 1.0,
-                eta_spline: None,
-            });
-        }
-
-        let s_chan = BoundChannel::build(parent_pot, daughter_pot, z_parent, -1, scheme);
-        let p_chan = BoundChannel::build(parent_pot, daughter_pot, z_parent, 1, scheme);
-
-        let s_nodes = log_energy_nodes(w0, n_nodes);
-        let s_min = s_nodes[0];
-        let s_max = *s_nodes.last().expect("n >= 8");
-
-        let mut eta_vals = Vec::with_capacity(s_nodes.len());
-        for &s in &s_nodes {
-            let w = 1.0 + s.exp();
-            let p_mom = (w * w - 1.0).sqrt();
-            let (ts, wf_s) = s_chan.amplitude_at(parent_pot, daughter_pot, w, p_mom, -1);
-            let (tp, wf_p) = p_chan.amplitude_at(parent_pot, daughter_pot, w, p_mom, 1);
-
-            let ps_sq = wf_s.p_at_r_nuc * wf_s.p_at_r_nuc;
-            let qp_sq = wf_p.q_at_r_nuc * wf_p.q_at_r_nuc;
-            let denom = ps_sq + qp_sq;
-            let f_s = ps_sq / denom;
-            let f_p = qp_sq / denom;
-
-            let eta = f_s * (2.0 * ts + ts * ts) + f_p * (2.0 * tp + tp * tp);
-            eta_vals.push(eta);
-        }
-
-        let eta_spline = CubicSpline::new(s_nodes, eta_vals).expect("s_nodes strictly increasing");
+        require_positive_energy((w0 - 1.0) * ELECTRON_MASS_KEV)?;
+        let s_nodes = log_energy_nodes(w0, settings.n_nodes);
+        let eta_splines = if mode == DecayMode::BetaMinus {
+            (1..=settings.max_partial_wave)
+                .map(|k| {
+                    tabulate_eta(
+                        (parent_pot, daughter_pot),
+                        z_parent,
+                        k,
+                        settings.scheme,
+                        &s_nodes,
+                    )
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
         Ok(Self {
-            scheme,
-            s_min,
-            s_max,
-            eta_spline: Some(eta_spline),
+            scheme: settings.scheme,
+            s_min: s_nodes[0],
+            s_max: s_nodes[s_nodes.len() - 1],
+            eta_splines,
         })
     }
 }
 
+/// Tabulate $\eta_k = \sum_{\kappa = \pm k} \alpha_\kappa^2 (2 T_\kappa + T_\kappa^2) /
+/// (\alpha_{-k}^2 + \alpha_{+k}^2)$, or return `None` when no $|\kappa| = k$ orbital is occupied.
+fn tabulate_eta(
+    (parent_pot, daughter_pot): (&dyn RadialPotential, &dyn RadialPotential),
+    z_parent: AtomicNumber,
+    k: u32,
+    scheme: ExchangeScheme,
+    s_nodes: &[f64],
+) -> Option<CubicSpline> {
+    let kappas = [-(k as i32), k as i32];
+    let channels =
+        kappas.map(|kappa| BoundChannel::build(parent_pot, daughter_pot, z_parent, kappa, scheme));
+    if channels.iter().all(|c| c.parents.is_empty()) {
+        return None;
+    }
+    let eta_vals = s_nodes
+        .iter()
+        .map(|&s| {
+            let w = 1.0 + s.exp();
+            let p_mom = (w * w - 1.0).sqrt();
+            let (mut weighted, mut total) = (0.0, 0.0);
+            for (channel, kappa) in channels.iter().zip(kappas) {
+                let (t, wf) = channel.amplitude_at(parent_pot, daughter_pot, w, p_mom, kappa);
+                let alpha_sq = wf.amplitude * wf.amplitude;
+                weighted += alpha_sq * (2.0 * t + t * t);
+                total += alpha_sq;
+            }
+            weighted / total
+        })
+        .collect();
+    Some(CubicSpline::new(s_nodes.to_vec(), eta_vals).expect("s_nodes strictly increasing"))
+}
+
 impl ExchangeModel for DiracExchangeModel {
-    fn evaluate(&self, w: f64) -> f64 {
-        let Some(spline) = &self.eta_spline else {
+    fn evaluate(&self, w: f64, k: u32) -> f64 {
+        let table = (k as usize)
+            .checked_sub(1)
+            .and_then(|i| self.eta_splines.get(i));
+        let Some(Some(spline)) = table else {
             return 1.0;
         };
         let s = (w - 1.0)
@@ -507,9 +536,21 @@ mod tests {
 
     use super::*;
 
+    const fn settings(
+        n_nodes: usize,
+        scheme: ExchangeScheme,
+        max_partial_wave: u32,
+    ) -> ExchangeSettings {
+        ExchangeSettings {
+            scheme,
+            n_nodes,
+            max_partial_wave,
+        }
+    }
+
     #[test]
     fn mougeot_and_lowdin_exchange_enhance_low_energy_beta_minus() {
-        assert!((NoExchange.evaluate(1.5) - 1.0).abs() < 1e-15);
+        assert!((NoExchange.evaluate(1.5, 1) - 1.0).abs() < 1e-15);
         assert_eq!(NoExchange.name(), "None");
 
         // 63Ni (Z=28) -> 63Cu (Z=29), E0 = 66.945 keV (classic strong atomic exchange case!)
@@ -526,10 +567,9 @@ mod tests {
             zp,
             DecayMode::BetaMinus,
             w0,
-            12,
-            ExchangeScheme::MougeotOrthogonal,
+            settings(12, ExchangeScheme::MougeotOrthogonal, 1),
         )
-        .expect("mougeot");
+        .expect("exchange");
         assert!(ex_m.name().contains("Mougeot"));
 
         let ex_l = DiracExchangeModel::build(
@@ -538,21 +578,20 @@ mod tests {
             zp,
             DecayMode::BetaMinus,
             w0,
-            12,
-            ExchangeScheme::LowdinNonOrthogonal,
+            settings(12, ExchangeScheme::LowdinNonOrthogonal, 1),
         )
-        .expect("lowdin");
+        .expect("exchange");
         assert!(ex_l.name().contains("Lowdin"));
 
         // At E = 2 keV, 63Ni exchange enhances the beta spectrum (1 + eta_T > 1.05)
         let w_low = kev_to_total_w(2.0);
         let w_high = kev_to_total_w(50.0);
-        let f_low_m = ex_m.evaluate(w_low);
-        let f_high_m = ex_m.evaluate(w_high);
+        let f_low_m = ex_m.evaluate(w_low, 1);
+        let f_high_m = ex_m.evaluate(w_high, 1);
         assert!(f_low_m > 1.05 && f_low_m < 1.5, "f_low_m={f_low_m}");
         assert!(f_high_m < f_low_m && f_high_m > 0.99, "f_high_m={f_high_m}");
 
-        let f_low_l = ex_l.evaluate(w_low);
+        let f_low_l = ex_l.evaluate(w_low, 1);
         assert!(f_low_l > 1.05 && f_low_l < 1.5, "f_low_l={f_low_l}");
 
         // Tritium (Z=1) has no occupied p1/2 orbitals (exercises empty p-channel)
@@ -566,11 +605,10 @@ mod tests {
             z1,
             DecayMode::BetaMinus,
             kev_to_total_w(18.59),
-            10,
-            ExchangeScheme::MougeotOrthogonal,
+            settings(10, ExchangeScheme::MougeotOrthogonal, 1),
         )
-        .expect("h3");
-        assert!(ex_h3.evaluate(kev_to_total_w(0.05)) > 1.0);
+        .expect("exchange");
+        assert!(ex_h3.evaluate(kev_to_total_w(0.05), 1) > 1.0);
 
         // BetaPlus returns 1.0 with no bound solves
         let ex_bp = DiracExchangeModel::build(
@@ -579,11 +617,15 @@ mod tests {
             zp,
             DecayMode::BetaPlus,
             2.0,
-            8,
-            ExchangeScheme::MougeotOrthogonal,
+            settings(8, ExchangeScheme::MougeotOrthogonal, 1),
         )
-        .expect("bp");
-        assert!((ex_bp.evaluate(1.5) - 1.0).abs() < 1e-15);
+        .expect("exchange");
+        assert!((ex_bp.evaluate(1.5, 1) - 1.0).abs() < 1e-15);
+
+        let no_endpoint = settings(8, ExchangeScheme::MougeotOrthogonal, 1);
+        let bad =
+            DiracExchangeModel::build(&p_pot, &d_pot, zp, DecayMode::BetaMinus, 1.0, no_endpoint);
+        assert!(matches!(bad, Err(PhysicsError::InvalidEndpoint(_))));
 
         // Atomic binding mismatch: B(Cu) - B(Ni) > 0 (~3.6 keV)
         let db = atomic_binding_mismatch_kev(zp, zd);
@@ -605,33 +647,69 @@ mod tests {
             zp,
             DecayMode::BetaMinus,
             w0,
-            48,
-            ExchangeScheme::MougeotOrthogonal,
+            settings(48, ExchangeScheme::MougeotOrthogonal, 1),
         )
-        .expect("fine");
+        .expect("exchange");
         let ex_24 = DiracExchangeModel::build(
             &p_pot,
             &d_pot,
             zp,
             DecayMode::BetaMinus,
             w0,
-            24,
-            ExchangeScheme::MougeotOrthogonal,
+            settings(24, ExchangeScheme::MougeotOrthogonal, 1),
         )
-        .expect("24");
+        .expect("exchange");
         let mut prev = f64::INFINITY;
         for i in 0..60 {
             let e_kev = 0.2 * (60.0_f64 / 0.2).powf(f64::from(i) / 59.0);
             let w = kev_to_total_w(e_kev);
-            let f = ex_fine.evaluate(w);
+            let f = ex_fine.evaluate(w, 1);
             assert!(
                 f < prev && f > 1.0,
                 "eta not decreasing at {e_kev} keV: {f}"
             );
             prev = f;
-            let diff = (ex_24.evaluate(w) - f).abs();
+            let diff = (ex_24.evaluate(w, 1) - f).abs();
             assert!(diff < 2.0e-4, "24-node table off by {diff} at {e_kev} keV");
         }
+    }
+
+    #[test]
+    fn unique_exchange_uses_the_orbitals_of_each_partial_wave() {
+        let build = |z: u8, r_fm: f64, n_nodes: usize| {
+            let zp = AtomicNumber::new(z).expect("zp");
+            let zd = AtomicNumber::new(z + 1).expect("zd");
+            let p = MoliereScreenedPotential::new(UniformSphereNucleus::new(zp, r_fm).expect("p"));
+            let d = MoliereScreenedPotential::new(UniformSphereNucleus::new(zd, r_fm).expect("d"));
+            let set = settings(n_nodes, ExchangeScheme::MougeotOrthogonal, 2);
+            DiracExchangeModel::build(&p, &d, zp, DecayMode::BetaMinus, kev_to_total_w(687.0), set)
+                .expect("exchange")
+        };
+        // 85Kr: 2p3/2, 3p3/2, 3d3/2 and 4p3/2 are occupied, so the k = 2 wave has its own correction
+        let kr = build(36, 5.4, 24);
+        let w = kev_to_total_w(2.0);
+        let (eta1, eta2) = (kr.evaluate(w, 1), kr.evaluate(w, 2));
+        assert!(
+            eta2 > 1.0 && eta2 < 1.5 && (eta2 - eta1).abs() > 1e-3,
+            "{eta1} {eta2}"
+        );
+        // Partial waves start at k = 1, and no table was built for k = 3
+        for k in [0, 3] {
+            assert!((kr.evaluate(w, k) - 1.0).abs() < 1e-15);
+        }
+        // Converged in the number of points
+        let fine = build(36, 5.4, 48);
+        for e_kev in [0.5, 2.0, 10.0, 100.0, 600.0] {
+            let w = kev_to_total_w(e_kev);
+            let diff = (kr.evaluate(w, 2) - fine.evaluate(w, 2)).abs();
+            assert!(
+                diff < 1.0e-3,
+                "24-node k = 2 table off by {diff} at {e_kev} keV"
+            );
+        }
+        // Carbon has no p3/2 or d3/2 electrons
+        assert!((build(6, 3.0, 8).evaluate(w, 2) - 1.0).abs() < 1e-15);
+        assert!((NoExchange.evaluate(w, 2) - 1.0).abs() < 1e-15);
     }
 
     #[test]
@@ -647,6 +725,8 @@ mod tests {
             for (kappa, scheme) in [
                 (-1, ExchangeScheme::MougeotOrthogonal),
                 (1, ExchangeScheme::LowdinNonOrthogonal),
+                (-2, ExchangeScheme::MougeotOrthogonal),
+                (2, ExchangeScheme::LowdinNonOrthogonal),
             ] {
                 let chan = BoundChannel::build(&p_pot, &d_pot, zp, kappa, scheme);
                 for e_kev in [0.3, 2.0, 10.0, e0, 1500.0] {
@@ -655,8 +735,7 @@ mod tests {
                     let (t_green, wf) = chan.amplitude_at(&p_pot, &d_pot, w, p_mom, kappa);
                     let dv = potential_difference_on(&wf, &p_pot, &d_pot);
                     let taper = chan.integration_range(p_mom).1;
-                    let t_direct =
-                        chan.eval_t(&wf, kappa < 0, taper, OverlapMethod::DirectProjected, &dv);
+                    let t_direct = chan.eval_t(&wf, taper, OverlapMethod::DirectProjected, &dv);
                     assert!(
                         (t_green - t_direct).abs() < 2.0e-4 * t_green.abs() + 1.0e-7,
                         "Z={z} kappa={kappa} E={e_kev} keV: {t_green} vs {t_direct}"

@@ -3,11 +3,14 @@
 pub mod config;
 pub mod engine;
 pub mod error;
+mod potentials;
+pub mod results;
 pub mod uncertainty;
 
 pub use config::{ExchangeKind, LeptonSolverKind, PhysicsConfig, RadiativeKind};
-pub use engine::{BranchResult, DecayResult, EcBranchOutput, SpectrumEngine};
+pub use engine::SpectrumEngine;
 pub use error::EngineError;
+pub use results::{BranchResult, DecayResult, EcBranchOutput};
 pub use uncertainty::{
     UncertaintyResult, propagate_uncertainty_linear, propagate_uncertainty_mc, random_seed,
 };

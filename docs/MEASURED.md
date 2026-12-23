@@ -25,9 +25,9 @@ This part compares two calculations.
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Published | 31.2 | 26.1 | 20.3 | 16.5 | 13.1 | 9.2 | 6.7 |
 | `bspc`: Molière, Mougeot exchange (`standard_dirac`) | 31.3 | 26.6 | 20.9 | 16.9 | 13.4 | 9.4 | 6.8 |
-| `bspc`: Molière, Löwdin exchange (`high_precision`) | 33.5 | 28.2 | 21.9 | 17.6 | 13.8 | 9.6 | 6.9 |
-| `bspc`: DHFS, Mougeot exchange | 31.2 | 26.2 | 20.4 | 16.5 | 13.2 | 9.2 | 6.7 |
-| `bspc`: DHFS, Löwdin exchange (`dhfs`) | 33.4 | 27.7 | 21.3 | 17.1 | 13.5 | 9.4 | 6.8 |
+| `bspc`: Molière, Löwdin exchange (`high_precision`) | 33.5 | 28.2 | 21.8 | 17.6 | 13.8 | 9.6 | 6.9 |
+| `bspc`: DHFS, Mougeot exchange | 31.2 | 26.2 | 20.3 | 16.5 | 13.2 | 9.2 | 6.7 |
+| `bspc`: DHFS, Löwdin exchange (`dhfs`) | 33.3 | 27.7 | 21.3 | 17.1 | 13.5 | 9.4 | 6.8 |
 
 ## Transitions with a measured shape factor
 
@@ -35,14 +35,14 @@ The built-in registry holds measured shape factors for non-unique forbidden tran
 
 | Nuclide | Endpoint | Published ⟨E⟩ | `analytical` | `standard_dirac` | Source |
 |---|---:|---:|---:|---:|---|
-| ³⁶Cl | 709.53 | 314.09 | 313.92 (-0.06%) | 313.57 (-0.16%) | Mougeot (2015), table V |
-| ⁸⁷Rb | 283.30 | 56.65 | 56.55 (-0.18%) | 55.60 (-1.85%) | Mougeot (2015), table V |
-| ⁹⁹Tc | 295.82 | 98.45 | 99.19 (+0.75%) | 98.27 (-0.18%) | Paulsen et al., arXiv:2309.14014: 98.45(20) keV, measured directly |
-| ¹²⁹I | 151.20 | 37.00 | 35.95 (-2.84%) | 35.30 (-4.60%) | DDEP: 37(1) keV |
-| ¹³⁷Cs | 1175.63 | 284.90 | 273.79 (-3.90%) | 272.37 (-4.40%) | DDEP |
-| ¹⁴⁴Pr | 2997.40 | 1219.55 | 1217.04 (-0.21%) | 1215.24 (-0.35%) | Mougeot (2015), table IV |
-| ¹⁹⁸Au | 961.00 | 308.77 | 308.78 (+0.00%) | 307.44 (-0.43%) | Mougeot (2015), table IV |
-| ²¹⁰Bi | 1161.20 | 317.29 | 317.13 (-0.05%) | 315.83 (-0.46%) | Mougeot (2015), table IV |
+| ³⁶Cl | 709.53 | 314.09 | 313.92 (-0.06%) | 313.61 (-0.15%) | Mougeot (2015), table V |
+| ⁸⁷Rb | 283.30 | 56.65 | 56.55 (-0.18%) | 55.61 (-1.84%) | Mougeot (2015), table V |
+| ⁹⁹Tc | 295.82 | 98.45 | 99.19 (+0.75%) | 98.29 (-0.16%) | Paulsen et al., arXiv:2309.14014: 98.45(20) keV, measured directly |
+| ¹²⁹I | 151.20 | 37.00 | 35.95 (-2.84%) | 35.30 (-4.59%) | DDEP: 37(1) keV |
+| ¹³⁷Cs | 1175.63 | 284.90 | 273.79 (-3.90%) | 272.66 (-4.30%) | DDEP |
+| ¹⁴⁴Pr | 2997.40 | 1219.55 | 1217.04 (-0.21%) | 1218.77 (-0.06%) | Mougeot (2015), table IV |
+| ¹⁹⁸Au | 961.00 | 308.77 | 308.78 (+0.00%) | 307.90 (-0.28%) | Mougeot (2015), table IV |
+| ²¹⁰Bi | 1161.20 | 317.29 | 317.13 (-0.05%) | 316.47 (-0.26%) | Mougeot (2015), table IV |
 
 The values of Mougeot (2015) are calculated from the measured shape factor, without the exchange correction, so compare them with `analytical`. The ⁹⁹Tc value is a direct measurement, 98.45 ± 0.20 keV, so compare it with `standard_dirac`.
 

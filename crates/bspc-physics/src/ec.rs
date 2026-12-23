@@ -3,20 +3,24 @@
 //! Computes $P_K, P_{L_1}, P_{L_2}, P_{L_3}, P_M, P_{N+}$ with Bahcall (1963) / Vatai (1970)
 //! atomic exchange and overlap factors $B_x$ from numerical bound radial Dirac wavefunctions.
 
+use std::collections::HashMap;
 use std::f64::consts::PI;
 
 use bspc_atomic::{
-    BoundWavefunction, RadialPotential, electronic_configuration, solve_bound_dirac,
+    BoundWavefunction, RadialPotential, SubshellOccupation, electronic_configuration,
+    solve_bound_dirac,
 };
-use bspc_types::constants::{ELECTRON_MASS_KEV, fm_to_natural, kev_to_total_w};
+use bspc_types::constants::{ELECTRON_MASS_KEV, kev_to_total_w};
 use bspc_types::{AtomicNumber, DecayMode, EnergyGrid, MassNumber, TransitionClass};
 
 use crate::binding_energies::experimental_binding_energy_kev;
-use crate::corrections::{NoRadiative, NoScreening};
-use crate::error::PhysicsError;
+use crate::corrections::{NoRadiative, NoScreening, RecoilChannel};
+use crate::error::{PhysicsError, require_positive_energy};
 use crate::exchange::{NoExchange, bound_overlap};
-use crate::numerical_dirac::{TabulatedDiracFermiModel, TabulatedDiracShapeModel};
-use crate::spectrum::{AnalyticalModels, BetaTransitionInput, compute_beta_branch};
+use crate::numerical_dirac::{TabulatedDiracModel, odd_double_factorial};
+use crate::shape::{StandardShapeModel, unique_coefficient};
+use crate::spectrum::{BetaTransitionInput, SpectrumModels, compute_beta_branch};
+use crate::traits::ShapeFactorModel;
 
 /// Capture observables for a single atomic subshell $x = (n, \kappa)$.
 #[derive(Debug, Clone, PartialEq)]
@@ -33,7 +37,7 @@ pub struct EcShellCapture {
     pub binding_energy_kev: f64,
     /// Emitted monoenergetic neutrino energy $E_{\nu,x} = Q_{EC}^* - B_x(Z_d)$ in keV.
     pub neutrino_energy_kev: f64,
-    /// Squared bound radial wavefunction amplitude $\beta_x^2$ at $R_{\text{nuc}}$.
+    /// Squared bound-state Coulomb amplitude $\beta_x^2$ (leading coefficient at the origin).
     pub beta_x_sq: f64,
     /// Bahcall (1963) / Vatai (1970) atomic exchange and overlap factor $B_x$.
     pub exchange_overlap_bx: f64,
@@ -106,42 +110,72 @@ fn shell_label(n: u8, kappa: i32) -> String {
         return "K".to_string();
     }
     let sub = match kappa {
-        -1 => "1",
-        1 => "2",
-        _ => "3",
+        k if k < 0 => 2 * k.abs() - 1,
+        k => 2 * k,
     };
     format!("{shell_letter}{sub}")
 }
 
-/// Solve parent and daughter orbitals for a given relativistic quantum number $\kappa$
-/// and compute the overlap matrix $O_{m,n} = \langle \psi'_{m\kappa} | \psi_{n\kappa} \rangle$.
-fn solve_channel_overlaps(
-    cfg: &[bspc_atomic::SubshellOccupation],
-    parent_pot: &dyn RadialPotential,
-    daughter_pot: &dyn RadialPotential,
-    kappa: i32,
-) -> (Vec<(BoundWavefunction, u8)>, Vec<Vec<f64>>) {
-    let mut parent_orbs: Vec<(BoundWavefunction, u8)> = Vec::new();
-    let mut daughter_orbs: Vec<BoundWavefunction> = Vec::new();
-    for sub in cfg {
-        if sub.kappa == kappa {
-            parent_orbs.push((
-                solve_bound_dirac(parent_pot, sub.n, kappa).expect("valid parent orbital"),
-                sub.electrons,
-            ));
-            daughter_orbs.push(
-                solve_bound_dirac(daughter_pot, sub.n, kappa).expect("valid daughter orbital"),
-            );
-        }
+/// Occupied parent orbitals of one relativistic quantum number $\kappa$ and their overlaps with
+/// the daughter orbitals of the same $\kappa$.
+struct CaptureChannel {
+    parents: Vec<BoundWavefunction>,
+    /// $O_{mn} = \langle \psi'_{m\kappa} | \psi_{n\kappa} \rangle$ (daughter $m$, parent $n$).
+    overlap: Vec<Vec<f64>>,
+}
+
+impl CaptureChannel {
+    fn build(
+        cfg: &[SubshellOccupation],
+        parent_pot: &dyn RadialPotential,
+        daughter_pot: &dyn RadialPotential,
+        kappa: i32,
+    ) -> Self {
+        let solve = |pot: &dyn RadialPotential| -> Vec<BoundWavefunction> {
+            cfg.iter()
+                .filter(|sub| sub.kappa == kappa)
+                .map(|sub| solve_bound_dirac(pot, sub.n, kappa).expect("occupied orbital is bound"))
+                .collect()
+        };
+        let parents = solve(parent_pot);
+        let overlap = solve(daughter_pot)
+            .iter()
+            .map(|d| parents.iter().map(|p| bound_overlap(d, p)).collect())
+            .collect();
+        Self { parents, overlap }
     }
-    let n_ch = parent_orbs.len();
-    let mut overlap = vec![vec![0.0; n_ch]; n_ch];
-    for i in 0..n_ch {
-        for j in 0..n_ch {
-            overlap[i][j] = bound_overlap(&daughter_orbs[i], &parent_orbs[j].0);
-        }
+
+    /// Parent orbital with principal quantum number `n` and its exchange-and-overlap factor $B_x$
+    /// (Vatai 1970; Bambynek et al. 1977), from final-state closure completeness.
+    fn orbital(&self, n: u8) -> (&BoundWavefunction, f64) {
+        let idx = self
+            .parents
+            .iter()
+            .position(|wf| wf.n == n)
+            .expect("channel holds every occupied orbital");
+        let captured = &self.parents[idx];
+        let exchange: f64 = self
+            .parents
+            .iter()
+            .enumerate()
+            .filter(|&(m, _)| m != idx)
+            .map(|(m, other)| {
+                (self.overlap[m][idx] / self.overlap[m][m]) * (other.amplitude / captured.amplitude)
+            })
+            .sum();
+        (captured, (1.0 - exchange).powi(2))
     }
-    (parent_orbs, overlap)
+}
+
+/// Weight of a bound $|\kappa| = k$ electron in the unique $L$-th forbidden capture rate:
+/// $$\frac{(2L + 1)!\,[(2k - 1)!!]^2}{(2k - 1)!\,(2(L + 1 - k) + 1)!}\, q_x^{2(L + 1 - k)}.$$
+///
+/// It is the bound-state form of the term $k$ in the unique $\beta^\pm$ shape factor, with
+/// $\beta_x^2$ in place of $\alpha_{\pm k}^2$. For $L = 1$ it gives $q_x^2$ for $k = 1$ and 9 for
+/// $k = 2$. For $L = 0$ (allowed, and $\xi$-approximation) it is 1.
+fn unique_capture_weight(order: u8, k: u32, q_x: f64) -> f64 {
+    let neutrino_power = 2 * (i32::from(order) + 1 - k as i32);
+    unique_coefficient(order, k) * odd_double_factorial(k).powi(2) * q_x.powi(neutrino_power)
 }
 
 /// Normalize per-subshell EC probabilities and aggregate into $K, L_1, L_2, L_3, M, N+$.
@@ -165,73 +199,6 @@ fn normalize_ec_shells(
     (p_k, p_l1, p_l2, p_l3, p_m, p_n_plus)
 }
 
-/// Compute the Vatai (1970) / Bambynek (1977) exchange-and-overlap factor $B_{n\kappa}$
-/// for an $s_{1/2}$ (`use_p = true`) or $p_{1/2}$ (`use_p = false`) subshell using
-/// final-state closure completeness without artificial clamping.
-fn vatai_channel_exchange(
-    parent_orbs: &[(BoundWavefunction, u8)],
-    overlap: &[Vec<f64>],
-    idx: usize,
-    use_p: bool,
-) -> f64 {
-    let wf_i = if use_p {
-        parent_orbs[idx].0.p_at_r_nuc
-    } else {
-        parent_orbs[idx].0.q_at_r_nuc
-    };
-    let mut ex_amp = 1.0;
-    for (m, (m_wf, _)) in parent_orbs.iter().enumerate() {
-        if m != idx {
-            let wf_m = if use_p {
-                m_wf.p_at_r_nuc
-            } else {
-                m_wf.q_at_r_nuc
-            };
-            ex_amp -= (overlap[m][idx] / overlap[m][m]) * (wf_m / wf_i);
-        }
-    }
-    ex_amp * ex_amp
-}
-
-/// Resolve the parent bound wavefunction and Vatai exchange-and-overlap factor $B_x$
-/// for a subshell `(n, kappa)`.
-fn resolve_shell_wf_and_bx(
-    n: u8,
-    kappa: i32,
-    s_parent: &[(BoundWavefunction, u8)],
-    s_overlap: &[Vec<f64>],
-    p_parent: &[(BoundWavefunction, u8)],
-    p_overlap: &[Vec<f64>],
-    parent_pot: &dyn RadialPotential,
-) -> (BoundWavefunction, f64) {
-    match kappa {
-        -1 => {
-            let idx = s_parent
-                .iter()
-                .position(|(w, _)| w.n == n)
-                .expect("s1/2 orbital solved");
-            (
-                s_parent[idx].0.clone(),
-                vatai_channel_exchange(s_parent, s_overlap, idx, true),
-            )
-        }
-        1 => {
-            let idx = p_parent
-                .iter()
-                .position(|(w, _)| w.n == n)
-                .expect("p1/2 orbital solved");
-            (
-                p_parent[idx].0.clone(),
-                vatai_channel_exchange(p_parent, p_overlap, idx, false),
-            )
-        }
-        _ => (
-            solve_bound_dirac(parent_pot, n, kappa).expect("valid p3/2 orbital"),
-            1.0,
-        ),
-    }
-}
-
 /// Compute Electron Capture shell probabilities $P_K, P_{L_{1..3}}, P_M, P_{N+}$ and optional
 /// $EC/\beta^+$ ratio using numerical bound Dirac wavefunctions in `parent_pot` and `daughter_pot`.
 pub fn compute_ec_branch(
@@ -239,28 +206,27 @@ pub fn compute_ec_branch(
     parent_pot: &dyn RadialPotential,
     daughter_pot: &dyn RadialPotential,
 ) -> Result<EcBranchResult, PhysicsError> {
-    if !input.q_ec_star_kev.is_finite() || input.q_ec_star_kev <= 0.0 {
-        return Err(PhysicsError::InvalidEndpoint(format!(
-            "{}",
-            input.q_ec_star_kev
-        )));
-    }
+    require_positive_energy(input.q_ec_star_kev)?;
 
-    let r_nat = fm_to_natural(input.nuclear_radius_fm);
-    let include_p32 = matches!(input.transition_class, TransitionClass::UniqueForbidden(1));
+    // A unique L-th forbidden transition captures electrons with |kappa| <= L + 1.
+    let order = input.transition_class.unique_order();
     let cfg = electronic_configuration(input.z_parent);
-    let (s_parent, s_overlap) = solve_channel_overlaps(&cfg, parent_pot, daughter_pot, -1);
-    let (p_parent, p_overlap) = solve_channel_overlaps(&cfg, parent_pot, daughter_pot, 1);
+    let channels: HashMap<i32, CaptureChannel> = (1..=i32::from(order) + 1)
+        .flat_map(|k| [-k, k])
+        .map(|kappa| {
+            (
+                kappa,
+                CaptureChannel::build(&cfg, parent_pot, daughter_pot, kappa),
+            )
+        })
+        .collect();
 
     let mut shells = Vec::new();
     for sub in &cfg {
-        let allowed_kappa = sub.kappa == -1 || sub.kappa == 1 || (include_p32 && sub.kappa == -2);
-        if !allowed_kappa {
+        let Some(channel) = channels.get(&sub.kappa) else {
             continue;
-        }
-        let (wf, bx) = resolve_shell_wf_and_bx(
-            sub.n, sub.kappa, &s_parent, &s_overlap, &p_parent, &p_overlap, parent_pot,
-        );
+        };
+        let (wf, bx) = channel.orbital(sub.n);
 
         let binding_kev = experimental_binding_energy_kev(input.z_daughter, sub.n, sub.kappa)
             .unwrap_or((1.0 - wf.energy_w) * ELECTRON_MASS_KEV);
@@ -269,20 +235,11 @@ pub fn compute_ec_branch(
             continue;
         }
         let q_x = e_nu_kev / ELECTRON_MASS_KEV;
-        let beta_x_sq = match sub.kappa {
-            -1 | -2 => (wf.p_at_r_nuc / r_nat).powi(2),
-            _ => (wf.q_at_r_nuc / r_nat).powi(2),
-        };
-        let shape_weight = if include_p32 {
-            if sub.kappa == -2 {
-                9.0 / (r_nat * r_nat)
-            } else {
-                q_x * q_x
-            }
-        } else {
-            1.0
-        };
-        let n_x = f64::from(sub.electrons) / 2.0;
+        let beta_x_sq = wf.amplitude.powi(2);
+        let k = sub.kappa.unsigned_abs();
+        let shape_weight = unique_capture_weight(order, k, q_x);
+        // Relative occupation: a full subshell has 2|kappa| electrons
+        let n_x = f64::from(sub.electrons) / f64::from(2 * k);
         let fx = (PI / 2.0) * n_x * q_x * q_x * beta_x_sq * bx * shape_weight;
 
         shells.push(EcShellCapture {
@@ -346,31 +303,22 @@ fn competing_ec_to_beta_plus(
         return None;
     }
     let bp_grid = EnergyGrid::linear_kev(0.0, e0_bp_kev, 16).expect("e0_bp_kev > 0");
-    let w0 = kev_to_total_w(e0_bp_kev);
-    let fermi = TabulatedDiracFermiModel::build(
+    let shape = StandardShapeModel;
+    let dirac = TabulatedDiracModel::build(
         daughter_pot,
         DecayMode::BetaPlus,
-        w0,
+        kev_to_total_w(e0_bp_kev),
+        shape.max_partial_wave(input.transition_class),
         16,
         "Dirac (EC/beta+ comparison)",
     )
     .expect("e0_bp_kev > 0 and mode == BetaPlus");
-    let screening = NoScreening;
-    let exchange = NoExchange;
-    let radiative = NoRadiative;
-    let shape = TabulatedDiracShapeModel::build(
-        daughter_pot,
-        DecayMode::BetaPlus,
-        input.transition_class,
-        w0,
-        12,
-    )
-    .expect("e0_bp_kev > 0 and mode == BetaPlus");
-    let models = AnalyticalModels {
-        fermi: &fermi,
-        screening: &screening,
-        exchange: &exchange,
-        radiative: &radiative,
+    let models = SpectrumModels {
+        fermi: &dirac,
+        coulomb_ratios: &dirac,
+        screening: &NoScreening,
+        exchange: &NoExchange,
+        radiative: &NoRadiative,
         shape: &shape,
     };
     let bp_in = BetaTransitionInput {
@@ -384,7 +332,7 @@ fn competing_ec_to_beta_plus(
         half_life_sec: None,
         intensity_percent: None,
         include_recoil: true,
-        allowed_channel: crate::corrections::RecoilChannel::GamowTeller,
+        allowed_channel: RecoilChannel::GamowTeller,
         include_weak_magnetism: false,
     };
     let bp_res =
@@ -405,7 +353,7 @@ mod tests {
     }
 
     #[test]
-    fn fe55_and_na22_and_unique_ec_match_ddep_benchmarks() {
+    fn fe55_and_na22_match_ddep_benchmarks() {
         // 55Fe (Z=26) -> 55Mn (Z=25), Q_EC = 231.12 keV, T1/2 = 2.75614 y
         // DDEP: P_K = 0.8804, P_L = 0.1024, P_M = 0.0161
         let p_fe = make_moliere(26, 4.8);
@@ -467,24 +415,18 @@ mod tests {
         assert!(na22.p_k > 0.88 && na22.p_k < 0.95, "22Na P_K={}", na22.p_k);
         assert!(na22.log_ft.is_none());
 
-        // Unique 1st-forbidden EC activates L3 (kappa = -2)
-        let u1_in = EcTransitionInput {
-            transition_class: TransitionClass::UniqueForbidden(1),
-            ..fe55_in
-        };
-        let u1 = compute_ec_branch(&u1_in, &p_fe, &d_mn).expect("u1");
-        assert!(u1.p_l3 > 0.0);
-
         // Cover shell_label across all principal shells
         assert_eq!(shell_label(4, -1), "N1");
         assert_eq!(shell_label(5, 1), "O2");
         assert_eq!(shell_label(6, -2), "P3");
+        assert_eq!(shell_label(3, 2), "M4");
+        assert_eq!(shell_label(3, -3), "M5");
         assert_eq!(shell_label(7, -1), "Q1");
 
         // Error handling: non-positive Q_EC* and Q_EC* below all binding energies
         let bad_q = EcTransitionInput {
             q_ec_star_kev: -1.0,
-            ..u1_in
+            ..fe55_in
         };
         assert!(compute_ec_branch(&bad_q, &p_fe, &d_mn).is_err());
 
@@ -493,5 +435,42 @@ mod tests {
             ..bad_q
         };
         assert!(compute_ec_branch(&tiny_q, &p_fe, &d_mn).is_err());
+    }
+
+    #[test]
+    fn unique_capture_weight_matches_known_first_forbidden_form() {
+        assert!((unique_capture_weight(0, 1, 0.3) - 1.0).abs() < 1e-14);
+        assert!((unique_capture_weight(1, 1, 0.3) - 0.09).abs() < 1e-14);
+        assert!((unique_capture_weight(1, 2, 0.3) - 9.0).abs() < 1e-12);
+        assert!((unique_capture_weight(2, 2, 0.3) - 9.0 * 10.0 / 3.0 * 0.09).abs() < 1e-12);
+    }
+
+    #[test]
+    fn unique_forbidden_capture_matches_evaluations() {
+        let unique_ec = |z: u8, a: u16, order: u8, q_ec_star_kev: f64, r_fm: f64| {
+            let input = EcTransitionInput {
+                z_parent: AtomicNumber::new(z).expect("zp"),
+                z_daughter: AtomicNumber::new(z - 1).expect("zd"),
+                mass_number: MassNumber::new(a).expect("a"),
+                transition_class: TransitionClass::UniqueForbidden(order),
+                q_ec_star_kev,
+                nuclear_radius_fm: r_fm,
+                half_life_sec: None,
+                intensity_percent: None,
+            };
+            let (parent, daughter) = (make_moliere(z, r_fm), make_moliere(z - 1, r_fm));
+            compute_ec_branch(&input, &parent, &daughter).expect("unique ec")
+        };
+
+        // 40K (1U) to the 1460.85 keV level. ENSDF: P_K = 0.7609, P_L = 0.2114, P_M+ = 0.0277
+        let k40 = unique_ec(19, 40, 1, 1504.4 - 1460.851, 4.45);
+        assert!((k40.p_k - 0.7609).abs() < 0.01, "40K P_K={}", k40.p_k);
+        assert!((k40.p_l - 0.2114).abs() < 0.01, "40K P_L={}", k40.p_l);
+        assert!(k40.p_l3 > k40.p_l2);
+
+        // 26Al (2U) to the 1808.7 keV level. ENSDF: EC/beta+ = 15.51 / 81.73 = 0.190
+        let al26 = unique_ec(13, 26, 2, 4004.4 - 1808.7, 3.9);
+        let ratio = al26.ec_to_beta_plus_ratio.expect("ec/beta+");
+        assert!((ratio - 0.190).abs() < 0.01, "26Al EC/beta+={ratio}");
     }
 }

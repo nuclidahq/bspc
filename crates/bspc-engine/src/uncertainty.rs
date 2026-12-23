@@ -12,8 +12,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use bspc_ensdf::DecayDataset;
 use bspc_types::{EnergyGrid, Uncertain};
 
-use crate::engine::{DecayResult, SpectrumEngine};
+use crate::engine::SpectrumEngine;
 use crate::error::EngineError;
+use crate::results::DecayResult;
 
 /// Generate a non-deterministic 64-bit random seed from OS entropy (`RandomState`)
 /// mixed with a monotonic counter so consecutive calls are distinct.

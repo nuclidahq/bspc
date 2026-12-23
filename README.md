@@ -7,7 +7,7 @@ Production-grade **ENSDF beta-decay and electron-capture spectrum library** in *
   - Behrens–Bühring (1982) formalism for allowed, exact unique $L$-th forbidden ($C_U^{(L)}$), and non-unique forbidden transitions.
   - Numerical radial Dirac solver (continuum & bound states) with point-Coulomb, uniform-sphere, and 2-parameter Fermi nuclear charge distributions.
   - Relativistic Molière screening and self-consistent relativistic Dirac–Hartree–Fock–Slater (`DHFS`) atomic potentials.
-  - Atomic exchange ($1 + \eta_T(W)$) via Harston–Pyper / Mougeot (2014) orthogonal and Nitescu (2023) Löwdin non-orthogonal overlap formalisms.
+  - Atomic exchange ($1 + \eta_T(W)$) via Harston–Pyper / Mougeot (2014) orthogonal and Nitescu (2023) Löwdin non-orthogonal overlap formalisms. Unique forbidden decays use a separate correction for each partial wave.
   - Relativistic Electron Capture ($P_K, P_{L_1}, P_{L_2}, P_{L_3}, P_M, P_{N+}$, Bahcall/Vatai $B_x$, unique 1st-forbidden $L_3$, competing $EC/\beta^+$ ratios, and atomic $K$/$L$ X-ray & Auger relaxation).
   - Sirlin (1967) $O(\alpha)$ + Sirlin–Zucchini / Wilkinson $O(Z\alpha^2, Z^2\alpha^3)$ radiative corrections, Knipp–Uhlenbeck–Bloch internal bremsstrahlung, and kinematic nuclear recoil.
   - Non-unique forbidden nuclear structure: radial Woods–Saxon + spin-orbit + Coulomb nucleon solver, Wigner 3j/9j single-particle form factors, $\Lambda_{\text{CVC}}$, curated experimental shape-factor registry, and pluggable `NuclearMatrixElementProvider` trait.
