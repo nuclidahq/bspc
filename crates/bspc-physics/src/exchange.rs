@@ -493,7 +493,10 @@ impl ExchangeModel for DiracExchangeModel {
     }
 
     fn evaluate_partial(&self, w: f64, k: u32) -> f64 {
-        let Some(Some(spline)) = self.eta_splines.get(k as usize - 1) else {
+        let table = (k as usize)
+            .checked_sub(1)
+            .and_then(|i| self.eta_splines.get(i));
+        let Some(Some(spline)) = table else {
             return 1.0;
         };
         let s = (w - 1.0)
@@ -685,8 +688,10 @@ mod tests {
             eta2 > 1.0 && eta2 < 1.5 && (eta2 - eta1).abs() > 1e-3,
             "{eta1} {eta2}"
         );
-        // No table was built for k = 3
-        assert!((kr.evaluate_partial(w, 3) - 1.0).abs() < 1e-15);
+        // Partial waves start at k = 1, and no table was built for k = 3
+        for k in [0, 3] {
+            assert!((kr.evaluate_partial(w, k) - 1.0).abs() < 1e-15);
+        }
         // Converged in the number of points
         let fine = build(36, 5.4, 48);
         for e_kev in [0.5, 2.0, 10.0, 100.0, 600.0] {
