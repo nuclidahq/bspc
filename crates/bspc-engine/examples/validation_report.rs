@@ -765,7 +765,7 @@ fn render_markdown(report: &ValidationReport) -> String {
     );
     let _ = writeln!(
         md,
-        "Mean energies are compared with evaluated values: the intensity-weighted `EAV=` continuation records of the input ENSDF/DDEP dataset (source `ENSDF/DDEP EAV`) or, where the dataset has none, the intensity-weighted IAEA LiveChart `decay_rads` mean energies (source `IAEA evaluated`). Evaluated means are themselves calculations (LOGFT or BetaShape), not measurements. The IAEA `bin_beta` spectra are used only for the shape metrics ($r$, TV distance); their histogram mean is listed for information. Percentages in brackets are signed.\n"
+        "Mean energies are compared with evaluated values: the intensity-weighted `EAV=` continuation records of the input ENSDF/DDEP dataset (source `ENSDF/DDEP EAV`) or, where the dataset has none, the intensity-weighted IAEA LiveChart `decay_rads` mean energies (source `IAEA evaluated`). Evaluated means are themselves calculations (LOGFT or BetaShape), not measurements. Many of them assume an allowed shape, so they differ from `bspc` where it uses a measured shape factor (for example 94Nb, 141Ce, 144Ce, and 147Nd). The IAEA `bin_beta` spectra are used only for the shape metrics ($r$, TV distance); their histogram mean is listed for information. Percentages in brackets are signed.\n"
     );
     let _ = writeln!(
         md,

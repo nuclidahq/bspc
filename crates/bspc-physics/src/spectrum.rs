@@ -209,11 +209,8 @@ pub fn compute_beta_branch(
         models.shape.describe(input.transition_class),
     );
     provenance.push_info("RADIATIVE_MODEL", models.radiative.name());
-    if models.shape.is_xi_approximation(input.transition_class) {
-        provenance.push_warning(
-            "SHAPE_XI_APPROXIMATION",
-            "Non-unique forbidden transition evaluated with analytical xi-approximation (C(W)=1)",
-        );
+    if let Some((code, message)) = models.shape.warning(&ctx) {
+        provenance.push_warning(code, message);
     }
 
     Ok(BranchSpectrum {

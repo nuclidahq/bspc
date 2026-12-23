@@ -3,9 +3,29 @@
     "tv_pct": 0.28,
     "mean_pct": 0.32
   },
+  "Ag-111 β⁻": {
+    "tv_pct": 0.32,
+    "mean_pct": 0.49
+  },
+  "As-74 β⁻": {
+    "tv_pct": 0.55,
+    "mean_pct": 0.45
+  },
+  "As-76 β⁻": {
+    "tv_pct": 0.91,
+    "mean_pct": 1.31
+  },
   "Au-198 β⁻": {
     "tv_pct": 0.34,
     "mean_pct": 0.33
+  },
+  "Au-199 β⁻": {
+    "tv_pct": 0.5,
+    "mean_pct": 0.67
+  },
+  "Ba-139 β⁻": {
+    "tv_pct": 0.11,
+    "mean_pct": 0.06
   },
   "Ba-140 β⁻": {
     "tv_pct": 0.14,
@@ -48,12 +68,12 @@
     "mean_pct": 0.08
   },
   "Ce-141 β⁻": {
-    "tv_pct": 3.56,
-    "mean_pct": 6.44
+    "tv_pct": 0.72,
+    "mean_pct": 0.91
   },
   "Ce-144 β⁻": {
-    "tv_pct": 2.08,
-    "mean_pct": 3.88
+    "tv_pct": 0.87,
+    "mean_pct": 1.4
   },
   "Cl-36 β⁻": {
     "tv_pct": 1.16,
@@ -61,7 +81,7 @@
   },
   "Co-58 β⁺": {
     "tv_pct": 0.56,
-    "mean_pct": 0.08
+    "mean_pct": 0.07
   },
   "Co-60 β⁻": {
     "tv_pct": 0.65,
@@ -70,6 +90,10 @@
   "Cs-134 β⁻": {
     "tv_pct": 0.4,
     "mean_pct": 0.61
+  },
+  "Cs-135 β⁻": {
+    "tv_pct": 1.13,
+    "mean_pct": 1.73
   },
   "Cs-137 β⁻": {
     "tv_pct": 0.27,
@@ -92,32 +116,36 @@
     "mean_pct": 0.34
   },
   "Eu-152 β⁻": {
-    "tv_pct": 0.93,
-    "mean_pct": 0.12
+    "tv_pct": 0.2,
+    "mean_pct": 0.16
   },
   "Eu-154 β⁻": {
-    "tv_pct": 1.98,
-    "mean_pct": 1.99
+    "tv_pct": 1.82,
+    "mean_pct": 1.76
   },
   "F-18 β⁺": {
     "tv_pct": 0.31,
     "mean_pct": 0.4
   },
   "Fe-59 β⁻": {
-    "tv_pct": 0.11,
-    "mean_pct": 0.1
+    "tv_pct": 0.1,
+    "mean_pct": 0.06
   },
   "Ga-68 β⁺": {
     "tv_pct": 0.59,
     "mean_pct": 0.76
+  },
+  "Ga-72 β⁻": {
+    "tv_pct": 1.73,
+    "mean_pct": 6.03
   },
   "H-3 β⁻": {
     "tv_pct": 0.18,
     "mean_pct": 0.14
   },
   "Ho-166 β⁻": {
-    "tv_pct": 3.63,
-    "mean_pct": 5.56
+    "tv_pct": 2.56,
+    "mean_pct": 3.79
   },
   "I-129 β⁻": {
     "tv_pct": 1.47,
@@ -131,6 +159,10 @@
     "tv_pct": 0.54,
     "mean_pct": 0.25
   },
+  "Ir-194 β⁻": {
+    "tv_pct": 0.13,
+    "mean_pct": 0.11
+  },
   "K-40 β⁺": {
     "tv_pct": 0.14,
     "mean_pct": 0.14
@@ -140,16 +172,16 @@
     "mean_pct": 0.18
   },
   "K-42 β⁻": {
-    "tv_pct": 1.14,
-    "mean_pct": 0.82
+    "tv_pct": 0.11,
+    "mean_pct": 0.07
   },
   "Kr-85 β⁻": {
     "tv_pct": 0.14,
     "mean_pct": 0.12
   },
   "La-140 β⁻": {
-    "tv_pct": 1.37,
-    "mean_pct": 2.75
+    "tv_pct": 1.27,
+    "mean_pct": 2.63
   },
   "Lu-177 β⁻": {
     "tv_pct": 0.23,
@@ -164,8 +196,8 @@
     "mean_pct": 1.47
   },
   "Mo-99 β⁻": {
-    "tv_pct": 0.31,
-    "mean_pct": 0.19
+    "tv_pct": 0.21,
+    "mean_pct": 0.22
   },
   "N-13 β⁺": {
     "tv_pct": 0.29,
@@ -179,9 +211,17 @@
     "tv_pct": 0.23,
     "mean_pct": 0.25
   },
+  "Nb-94 β⁻": {
+    "tv_pct": 0.88,
+    "mean_pct": 1.16
+  },
   "Nb-95 β⁻": {
     "tv_pct": 0.37,
     "mean_pct": 0.47
+  },
+  "Nd-147 β⁻": {
+    "tv_pct": 0.52,
+    "mean_pct": 0.55
   },
   "Ni-63 β⁻": {
     "tv_pct": 0.74,
@@ -199,6 +239,10 @@
     "tv_pct": 0.09,
     "mean_pct": 0.06
   },
+  "Pb-209 β⁻": {
+    "tv_pct": 0.44,
+    "mean_pct": 0.45
+  },
   "Pb-210 β⁻": {
     "tv_pct": 1.31,
     "mean_pct": 1.49
@@ -207,9 +251,21 @@
     "tv_pct": 0.52,
     "mean_pct": 0.65
   },
+  "Pm-146 β⁻": {
+    "tv_pct": 0.36,
+    "mean_pct": 0.34
+  },
   "Pm-147 β⁻": {
     "tv_pct": 0.3,
     "mean_pct": 0.17
+  },
+  "Pr-142 β⁻": {
+    "tv_pct": 1.43,
+    "mean_pct": 1.95
+  },
+  "Pr-143 β⁻": {
+    "tv_pct": 0.35,
+    "mean_pct": 0.34
   },
   "Pr-144 β⁻": {
     "tv_pct": 0.22,
@@ -220,20 +276,20 @@
     "mean_pct": 0.23
   },
   "Rb-86 β⁻": {
-    "tv_pct": 0.73,
-    "mean_pct": 0.8
+    "tv_pct": 0.65,
+    "mean_pct": 0.82
   },
   "Rb-87 β⁻": {
     "tv_pct": 1.2,
     "mean_pct": 1.75
   },
   "Re-186 β⁻": {
-    "tv_pct": 0.78,
-    "mean_pct": 1.25
+    "tv_pct": 0.32,
+    "mean_pct": 0.29
   },
   "Re-188 β⁻": {
-    "tv_pct": 1.79,
-    "mean_pct": 0.6
+    "tv_pct": 0.22,
+    "mean_pct": 0.08
   },
   "Ru-106 β⁻": {
     "tv_pct": 0.79,
@@ -242,6 +298,10 @@
   "S-35 β⁻": {
     "tv_pct": 0.14,
     "mean_pct": 0.1
+  },
+  "Sb-122 β⁻": {
+    "tv_pct": 0.33,
+    "mean_pct": 0.53
   },
   "Sb-124 β⁻": {
     "tv_pct": 3.57,
@@ -279,9 +339,29 @@
     "tv_pct": 0.71,
     "mean_pct": 0.66
   },
+  "Tl-206 β⁻": {
+    "tv_pct": 0.24,
+    "mean_pct": 0.06
+  },
+  "Tl-207 β⁻": {
+    "tv_pct": 0.87,
+    "mean_pct": 1.21
+  },
   "Tm-170 β⁻": {
-    "tv_pct": 1.78,
-    "mean_pct": 2.71
+    "tv_pct": 0.32,
+    "mean_pct": 0.31
+  },
+  "Tm-172 β⁻": {
+    "tv_pct": 8.69,
+    "mean_pct": 19.47
+  },
+  "W-185 β⁻": {
+    "tv_pct": 0.69,
+    "mean_pct": 0.92
+  },
+  "W-187 β⁻": {
+    "tv_pct": 0.71,
+    "mean_pct": 0.77
   },
   "Xe-133 β⁻": {
     "tv_pct": 0.47,

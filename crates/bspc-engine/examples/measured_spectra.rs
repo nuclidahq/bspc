@@ -24,6 +24,7 @@ use bspc_ensdf::{
     BranchContinuation, DecayBranch, DecayDataset, NormalizationRecord, ParentRecord,
     ReferenceTable,
 };
+use bspc_nuclear::ExperimentalShapeRegistry;
 use bspc_types::{
     AtomicNumber, DecayMode, EnergyGrid, MassNumber, Nuclide, TransitionClass, Uncertain,
 };
@@ -280,121 +281,109 @@ fn compare_pb210(points: &[Point], table: &Arc<ReferenceTable>) -> Vec<Pb210Row>
     .collect()
 }
 
+/// Transitions with a mean energy that was measured or evaluated without the registry formula:
+/// parent $Z$ and $A$, daughter level (keV), endpoint (keV), mean energy (keV), and source.
+const INDEPENDENT_MEANS: [(u8, u16, f64, f64, f64, &str); 3] = [
+    (
+        43,
+        99,
+        0.0,
+        295.82,
+        98.45,
+        "Paulsen et al., arXiv:2309.14014: 98.45(20) keV, measured directly",
+    ),
+    (53, 129, 39.6, 151.2, 37.0, "DDEP: 37(1) keV"),
+    (55, 137, 0.0, 1175.63, 284.9, "DDEP"),
+];
+
 /// A transition with a measured shape factor and a published mean energy.
 struct MeasuredMean {
-    label: &'static str,
     z: u8,
     a: u16,
     level_kev: f64,
     endpoint_kev: f64,
-    order: u8,
     mean_kev: f64,
-    source: &'static str,
+    source: String,
+    /// Mean energy (keV) with the `analytical` preset.
+    analytical: f64,
+    /// Mean energy (keV) with the `standard_dirac` preset.
+    dirac: f64,
 }
 
-const MEASURED_MEANS: [MeasuredMean; 8] = [
-    MeasuredMean {
-        label: "³⁶Cl",
-        z: 17,
-        a: 36,
-        level_kev: 0.0,
-        endpoint_kev: 709.53,
-        order: 2,
-        mean_kev: 314.09,
-        source: "Mougeot (2015), table V",
-    },
-    MeasuredMean {
-        label: "⁸⁷Rb",
-        z: 37,
-        a: 87,
-        level_kev: 0.0,
-        endpoint_kev: 283.3,
-        order: 3,
-        mean_kev: 56.65,
-        source: "Mougeot (2015), table V",
-    },
-    MeasuredMean {
-        label: "⁹⁹Tc",
-        z: 43,
-        a: 99,
-        level_kev: 0.0,
-        endpoint_kev: 295.82,
-        order: 2,
-        mean_kev: 98.45,
-        source: "Paulsen et al., arXiv:2309.14014: 98.45(20) keV, measured directly",
-    },
-    MeasuredMean {
-        label: "¹²⁹I",
-        z: 53,
-        a: 129,
-        level_kev: 39.6,
-        endpoint_kev: 151.2,
-        order: 2,
-        mean_kev: 37.0,
-        source: "DDEP: 37(1) keV",
-    },
-    MeasuredMean {
-        label: "¹³⁷Cs",
-        z: 55,
-        a: 137,
-        level_kev: 0.0,
-        endpoint_kev: 1175.63,
-        order: 2,
-        mean_kev: 284.9,
-        source: "DDEP",
-    },
-    MeasuredMean {
-        label: "¹⁴⁴Pr",
-        z: 59,
-        a: 144,
-        level_kev: 0.0,
-        endpoint_kev: 2997.4,
-        order: 1,
-        mean_kev: 1219.55,
-        source: "Mougeot (2015), table IV",
-    },
-    MeasuredMean {
-        label: "¹⁹⁸Au",
-        z: 79,
-        a: 198,
-        level_kev: 411.8,
-        endpoint_kev: 961.0,
-        order: 1,
-        mean_kev: 308.77,
-        source: "Mougeot (2015), table IV",
-    },
-    MeasuredMean {
-        label: "²¹⁰Bi",
-        z: 83,
-        a: 210,
-        level_kev: 0.0,
-        endpoint_kev: 1161.2,
-        order: 1,
-        mean_kev: 317.29,
-        source: "Mougeot (2015), table IV",
-    },
-];
-
-/// Mean energies (keV) with the `analytical` and `standard_dirac` presets.
-fn compare_means(table: &Arc<ReferenceTable>) -> Vec<(f64, f64)> {
-    let mean = |config: PhysicsConfig, m: &MeasuredMean| {
-        let engine = SpectrumEngine::new(config).with_reference_table(Arc::clone(table));
-        let ds = single_branch(m.z, m.a, m.level_kev, m.endpoint_kev, m.order);
-        let grid = EnergyGrid::linear_kev(0.0, m.endpoint_kev, 3).expect("grid");
-        let result = engine
-            .compute_dataset(&ds, &grid)
-            .expect("compute spectrum");
-        result.mean_energy_kev
+/// Compare the mean energies of the independent values and of the registry entries.
+fn compare_means(table: &Arc<ReferenceTable>) -> (Vec<MeasuredMean>, Vec<MeasuredMean>) {
+    let calculate = |z: u8, a: u16, level_kev: f64, endpoint_kev: f64, mean_kev: f64, source| {
+        let mean = |config: PhysicsConfig| {
+            let engine = SpectrumEngine::new(config).with_reference_table(Arc::clone(table));
+            let mut ds = single_branch(z, a, level_kev, endpoint_kev, 1);
+            // 58Co is the only positron emitter in the registry.
+            if z == 27 {
+                ds.daughter = nuclide(z - 1, a);
+                ds.branches[0].mode = DecayMode::BetaPlus;
+            }
+            let grid = EnergyGrid::linear_kev(0.0, endpoint_kev, 3).expect("grid");
+            let result = engine.compute_dataset(&ds, &grid);
+            result.expect("compute spectrum").mean_energy_kev
+        };
+        MeasuredMean {
+            z,
+            a,
+            level_kev,
+            endpoint_kev,
+            mean_kev,
+            source,
+            analytical: mean(PhysicsConfig::analytical()),
+            dirac: mean(PhysicsConfig::standard_dirac()),
+        }
     };
-    MEASURED_MEANS
+    let independent = INDEPENDENT_MEANS
         .par_iter()
-        .map(|m| {
-            (
-                mean(PhysicsConfig::analytical(), m),
-                mean(PhysicsConfig::standard_dirac(), m),
-            )
+        .map(|&(z, a, level, endpoint, mean, source)| {
+            calculate(z, a, level, endpoint, mean, source.to_string())
         })
-        .collect()
+        .collect();
+    let registry = ExperimentalShapeRegistry::builtin()
+        .entries()
+        .par_iter()
+        .filter_map(|e| {
+            let published = e.published_mean?;
+            Some(calculate(
+                e.parent_z,
+                e.parent_a,
+                e.daughter_level_kev,
+                published.endpoint_kev,
+                published.mean_energy_kev,
+                e.reference.clone(),
+            ))
+        })
+        .collect();
+    (independent, registry)
+}
+
+/// Table of calculated and published mean energies.
+fn means_table(means: &[MeasuredMean]) -> String {
+    let mut md = String::from(
+        "| Nuclide | Level | Endpoint | Published ⟨E⟩ | `analytical` | `standard_dirac` | Source |\n\
+         |---|---:|---:|---:|---:|---:|---|\n",
+    );
+    for m in means {
+        let percent = |x: f64| 100.0 * (x / m.mean_kev - 1.0);
+        let symbol = AtomicNumber::new(m.z).expect("z").symbol();
+        let _ = writeln!(
+            md,
+            "| {symbol}-{} | {:.1} | {:.2} | {:.2} | {:.2} ({:+.2}%) | {:.2} ({:+.2}%) | {} |",
+            m.a,
+            m.level_kev,
+            m.endpoint_kev,
+            m.mean_kev,
+            m.analytical,
+            percent(m.analytical),
+            m.dirac,
+            percent(m.dirac),
+            m.source
+        );
+    }
+    md
 }
 
 /// Published exchange correction (percent) at [`EXCHANGE_AT`].
@@ -425,7 +414,7 @@ fn render(
     published_fit: Fit,
     pb210: &[Pb210Row],
     exchange: &[f64],
-    means: &[(f64, f64)],
+    means: &(Vec<MeasuredMean>, Vec<MeasuredMean>),
 ) -> String {
     let mut md = format!(
         "# Comparison with measured beta spectra\n\n\
@@ -471,41 +460,42 @@ fn render(
     for r in pb210.iter().filter(|r| r.exchange[0] > 0.0) {
         line(&format!("`bspc`: {}", r.name), &r.exchange);
     }
+    let (independent, registry) = means;
     md.push_str(
         "\n\n## Transitions with a measured shape factor\n\n\
-         The built-in registry holds measured shape factors for non-unique forbidden transitions. \
-         This table compares the resulting mean energies (keV) with published ones at the same \
-         endpoint.\n\n\
-         | Nuclide | Endpoint | Published ⟨E⟩ | `analytical` | `standard_dirac` | Source |\n\
-         |---|---:|---:|---:|---:|---|\n",
+         The built-in registry (`crates/bspc-nuclear/data/shape_factors.json`) holds measured shape \
+         factors for non-unique forbidden transitions. All energies are in keV.\n\n\
+         ### Mean energies from independent sources\n\n",
     );
-    for (m, (analytical, dirac)) in MEASURED_MEANS.iter().zip(means) {
-        let percent = |x: f64| 100.0 * (x / m.mean_kev - 1.0);
-        let _ = writeln!(
-            md,
-            "| {} | {:.2} | {:.2} | {analytical:.2} ({:+.2}%) | {dirac:.2} ({:+.2}%) | {} |",
-            m.label,
-            m.endpoint_kev,
-            m.mean_kev,
-            percent(*analytical),
-            percent(*dirac),
-            m.source
-        );
-    }
+    md.push_str(&means_table(independent));
     md.push_str(
-        "\nThe values of Mougeot (2015) are calculated from the measured shape factor, without the \
-         exchange correction, so compare them with `analytical`. The ⁹⁹Tc value is a direct \
-         measurement, 98.45 ± 0.20 keV, so compare it with `standard_dirac`.\n\n\
-         - ¹³⁷Cs: the registry entry approximates the measured shape. Above 520 keV, where the \
-         measurement was made, the shape agrees with BetaShape 2.2 to 0.6% (total variation). The \
-         difference in mean energy comes from lower energies.\n\
-         - ¹²⁴Sb: not in the table. Mougeot (2015) prints q² + λ₂p² + 7.3 with a mean of 757.57 keV, \
-         but that formula gives 909 keV. Without the λ₂p² term it gives 757 keV. The ⁷²Ga, ¹⁴⁰La, and \
-         ¹⁷²Tm rows with λ₂ show the same pattern. `bspc` uses the formula as printed. The \
-         BetaShape 2.2 spectrum of ¹²⁴Sb also agrees with the formula without that term.\n\
+        "\nThe ⁹⁹Tc value is a direct measurement, 98.45 ± 0.20 keV, so compare it with \
+         `standard_dirac`. For ¹³⁷Cs, the registry entry approximates the measured shape. Above \
+         520 keV, where the measurement was made, the shape agrees with BetaShape 2.2 to 0.6% \
+         (total variation). The difference in mean energy comes from lower energies.\n\n\
+         ### Mean energies calculated from the shape factors\n\n\
+         Mougeot (2015) calculated the published values from the same formulas, without the \
+         exchange correction. Compare them with `analytical`. This table checks that the formulas \
+         were copied correctly, and that the spectrum calculation agrees. It is not a check \
+         against a measurement.\n\n",
+    );
+    md.push_str(&means_table(registry));
+    md.push_str(
+        "\n### Special cases\n\n\
+         - ⁷²Ga (834 keV level), ¹²⁴Sb, ¹⁴⁰La, ¹⁷²Tm, ¹⁸⁷W: not in the table. Mougeot (2015) prints \
+         q² + λ₂p² + c, but the printed mean energies follow only without the λ₂p² term. For ¹²⁴Sb \
+         the formula gives 909 keV, and 757 keV is printed. `bspc` uses the formulas as printed. \
+         The BetaShape 2.2 spectra also agree with the formulas without that term.\n\
          - ¹²⁹I: Mougeot (2015) prints 3.16q² + p², which gives 46 keV. The registry uses \
          3.16²q² + p², which agrees with the DDEP mean energy and with BetaShape 2.2.\n\
-         - ¹⁵¹Sm: the registry has a constant, because the measured shape is allowed.\n\n\
+         - ¹⁵¹Sm: the registry has a constant, because the measured shape is allowed.\n\
+         - ¹⁶⁶Ho: the printed formula is negative at all energies. The registry changes the sign, \
+         which does not change the shape.\n\
+         - ²⁴¹Pu: not in the registry. The measured shape contains the atomic exchange effect, which \
+         `bspc` calculates.\n\
+         - ¹⁷⁵Yb and ¹¹⁵ᵐCd: not in the registry, because the formulas change too much outside the \
+         measured range. The documentation of `ExperimentalShapeRegistry::builtin` gives the \
+         rules.\n\n\
          ## Sources\n\n\
          - S. Zhang et al., *Pb210 beta spectrum publication data*, Zenodo (2026), \
          <https://doi.org/10.5281/zenodo.24352767>, licensed under \
@@ -513,7 +503,7 @@ fn render(
          the background components subtracted. Article: arXiv:2509.26390.\n\
          - Shape factors: compiled by X. Mougeot, Phys. Rev. C 91, 055504 (2015), \
          <https://doi.org/10.1103/PhysRevC.91.055504>, from the measurements that \
-         `crates/bspc-nuclear/src/registry.rs` names.\n\
+         `crates/bspc-nuclear/data/shape_factors.json` names.\n\
          - ⁹⁹Tc: M. Paulsen et al., arXiv:2309.14014. ¹³⁷Cs: DDEP evaluation, LNE-LNHB.\n\
          - Terms: [DATA_NOTICE.md](../benchmarks/golden/DATA_NOTICE.md).\n\n\
          `bspc` is an independent project. The authors of these measurements do not endorse it.\n",

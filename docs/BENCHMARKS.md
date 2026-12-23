@@ -6,20 +6,20 @@
 
 | Metric | Value |
 |---|---|
-| Beta ($\beta^-$ / $\beta^+$) golden spectra validated | **66** |
+| Beta ($\beta^-$ / $\beta^+$) golden spectra validated | **78** |
 | Electron Capture (EC / mixed $\beta^+$) nuclides validated | **18** |
-| Median $|\Delta \langle E_\beta \rangle|$ — `FastAnalytical` | **0.26%** |
-| Median $|\Delta \langle E_\beta \rangle|$ — `StandardDirac` | **0.54%** |
-| Median $|\Delta \langle E_\beta \rangle|$ — `HighPrecision` (Löwdin) | **0.57%** |
-| Median signed $\Delta \langle E_\beta \rangle$ (bias) — `StandardDirac` | **-0.52%** |
-| Max $|\Delta \langle E_\beta \rangle|$ — `StandardDirac` | **12.32%** |
-| Median spectrum shape correlation ($r$ vs. IAEA `bin_beta`) | **0.99962** |
-| Median Total Variation distance ($\frac{1}{2}\int|p_{\text{bspc}} - p_{\text{IAEA}}|dE$) | **0.0039** |
+| Median $|\Delta \langle E_\beta \rangle|$ — `FastAnalytical` | **0.33%** |
+| Median $|\Delta \langle E_\beta \rangle|$ — `StandardDirac` | **0.61%** |
+| Median $|\Delta \langle E_\beta \rangle|$ — `HighPrecision` (Löwdin) | **0.63%** |
+| Median signed $\Delta \langle E_\beta \rangle$ (bias) — `StandardDirac` | **-0.55%** |
+| Max $|\Delta \langle E_\beta \rangle|$ — `StandardDirac` | **43.48%** |
+| Median spectrum shape correlation ($r$ vs. IAEA `bin_beta`) | **0.99957** |
+| Median Total Variation distance ($\frac{1}{2}\int|p_{\text{bspc}} - p_{\text{IAEA}}|dE$) | **0.0031** |
 | Max energy-conservation residual $|\langle E_\beta \rangle + \langle E_\nu \rangle - E_0|$ | **2.27e-13 keV** |
 
-## 1. Beta-Minus & Beta-Plus Validation (All 66 Golden Spectra)
+## 1. Beta-Minus & Beta-Plus Validation (All 78 Golden Spectra)
 
-Mean energies are compared with evaluated values: the intensity-weighted `EAV=` continuation records of the input ENSDF/DDEP dataset (source `ENSDF/DDEP EAV`) or, where the dataset has none, the intensity-weighted IAEA LiveChart `decay_rads` mean energies (source `IAEA evaluated`). Evaluated means are themselves calculations (LOGFT or BetaShape), not measurements. The IAEA `bin_beta` spectra are used only for the shape metrics ($r$, TV distance); their histogram mean is listed for information. Percentages in brackets are signed.
+Mean energies are compared with evaluated values: the intensity-weighted `EAV=` continuation records of the input ENSDF/DDEP dataset (source `ENSDF/DDEP EAV`) or, where the dataset has none, the intensity-weighted IAEA LiveChart `decay_rads` mean energies (source `IAEA evaluated`). Evaluated means are themselves calculations (LOGFT or BetaShape), not measurements. Many of them assume an allowed shape, so they differ from `bspc` where it uses a measured shape factor (for example 94Nb, 141Ce, 144Ce, and 147Nd). The IAEA `bin_beta` spectra are used only for the shape metrics ($r$, TV distance); their histogram mean is listed for information. Percentages in brackets are signed.
 
 | Nuclide | Mode | Regime | Ref $\langle E \rangle$ (keV) | Ref source | IAEA eval. / hist. (keV) | Analytical (keV / %) | StandardDirac (keV / %) | HighPrecision (keV / %) | IAEA $r$ | TV Dist |
 |---|---|---|---:|---|---:|---:|---:|---:|---:|---:|
@@ -49,7 +49,7 @@ Mean energies are compared with evaluated values: the intensity-weighted `EAV=` 
 | **Cl-36** | beta- | `non_unique_2nd` | 316.000 | ENSDF/DDEP EAV | 251.33 / 309.88 | 313.915 (-0.66%) | 313.614 (-0.75%) | 313.610 (-0.76%) | 0.99877 | 0.0100 |
 | **Ca-45** | beta- | `allowed` | 76.800 | ENSDF/DDEP EAV | 76.86 / 76.26 | 77.541 (+0.96%) | 76.899 (+0.13%) | 76.886 (+0.11%) | 0.99992 | 0.0052 |
 | **Co-58** | beta+ | `beta_plus_ec` | 201.300 | ENSDF/DDEP EAV | 201.11 / 200.85 | 201.080 (-0.11%) | 201.274 (-0.01%) | 201.273 (-0.01%) | 0.99984 | 0.0062 |
-| **Fe-59** | beta- | `allowed_multi` | 117.597 | ENSDF/DDEP EAV | 117.52 / 116.60 | 117.539 (-0.05%) | 116.783 (-0.69%) | 116.769 (-0.70%) | 0.99988 | 0.0010 |
+| **Fe-59** | beta- | `allowed_multi` | 117.597 | ENSDF/DDEP EAV | 117.52 / 116.60 | 117.483 (-0.10%) | 116.727 (-0.74%) | 116.713 (-0.75%) | 0.99988 | 0.0010 |
 | **Sr-89** | beta- | `unique_1st` | 584.562 | ENSDF/DDEP EAV | 587.06 / 583.40 | 581.600 (-0.51%) | 582.190 (-0.41%) | 582.075 (-0.43%) | 0.99925 | 0.0023 |
 | **Y-91** | beta- | `unique_1st` | 598.900 | ENSDF/DDEP EAV | 603.00 / 598.91 | 599.821 (+0.15%) | 600.590 (+0.28%) | 600.469 (+0.26%) | 0.99926 | 0.0030 |
 | **Zr-95** | beta- | `allowed_multi` | 117.317 | ENSDF/DDEP EAV | 117.02 / 115.95 | 117.284 (-0.03%) | 116.339 (-0.83%) | 116.321 (-0.85%) | 0.99999 | 0.0023 |
@@ -57,38 +57,50 @@ Mean energies are compared with evaluated values: the intensity-weighted `EAV=` 
 | **I-131** | beta- | `allowed_multi` | 181.757 | ENSDF/DDEP EAV | 181.86 / 182.07 | 181.478 (-0.15%) | 180.420 (-0.74%) | 180.403 (-0.74%) | 0.99923 | 0.0054 |
 | **Cs-134** | beta- | `allowed_multi` | 157.316 | ENSDF/DDEP EAV | 157.25 / 156.86 | 157.018 (-0.19%) | 156.132 (-0.75%) | 156.115 (-0.76%) | 0.99991 | 0.0030 |
 | **Ba-140** | beta- | `non_unique_1st` | 281.192 | ENSDF/DDEP EAV | 279.39 / 277.54 | 279.639 (-0.55%) | 279.084 (-0.75%) | 279.035 (-0.77%) | 0.99990 | 0.0037 |
-| **La-140** | beta- | `non_unique_1st` | 524.364 | ENSDF/DDEP EAV | 528.61 / 514.53 | 523.318 (-0.20%) | 522.939 (-0.27%) | 522.939 (-0.27%) | 0.99988 | 0.0080 |
-| **Ce-141** | beta- | `non_unique_1st` | 145.045 | ENSDF/DDEP EAV | 146.12 / 136.86 | 144.809 (-0.16%) | 143.699 (-0.93%) | 143.679 (-0.94%) | 0.99822 | 0.0282 |
-| **Ce-144** | beta- | `non_unique_1st` | 82.449 | ENSDF/DDEP EAV | 82.11 / 78.36 | 82.249 (-0.24%) | 81.323 (-1.36%) | 81.303 (-1.39%) | 0.99935 | 0.0201 |
+| **La-140** | beta- | `non_unique_1st` | 524.364 | ENSDF/DDEP EAV | 528.61 / 514.53 | 522.686 (-0.32%) | 522.504 (-0.35%) | 522.492 (-0.36%) | 0.99991 | 0.0072 |
+| **Ce-141** | beta- | `non_unique_1st` | 145.045 | ENSDF/DDEP EAV | 146.12 / 136.86 | 135.866 (-6.33%) | 134.732 (-7.11%) | 134.711 (-7.12%) | 0.99935 | 0.0082 |
+| **Ce-144** | beta- | `non_unique_1st` | 82.449 | ENSDF/DDEP EAV | 82.11 / 78.36 | 78.508 (-4.78%) | 77.580 (-5.90%) | 77.559 (-5.93%) | 0.99930 | 0.0062 |
 | **Pr-144** | beta- | `non_unique_1st` | 1208.498 | ENSDF/DDEP EAV | 1207.81 / 1205.93 | 1203.477 (-0.42%) | 1205.235 (-0.27%) | 1205.293 (-0.27%) | 0.99986 | 0.0014 |
 | **Pm-147** | beta- | `non_unique_1st` | 61.798 | ENSDF/DDEP EAV | 61.78 / 61.02 | 61.597 (-0.33%) | 60.824 (-1.58%) | 60.803 (-1.61%) | 0.99920 | 0.0022 |
-| **Eu-152** | beta- | `non_unique_1st` | 296.810 | ENSDF/DDEP EAV | 580.41 / 296.17 | 296.174 (-0.21%) | 295.327 (-0.50%) | 295.315 (-0.50%) | 0.99975 | 0.0070 |
-| **Eu-154** | beta- | `non_unique_1st` | 221.087 | ENSDF/DDEP EAV | 220.38 / 218.52 | 220.608 (-0.22%) | 219.729 (-0.61%) | 219.714 (-0.62%) | 0.99984 | 0.0038 |
-| **Tm-170** | beta- | `non_unique_1st` | 317.128 | ENSDF/DDEP EAV | 317.26 / 323.59 | 316.516 (-0.19%) | 315.515 (-0.51%) | 315.502 (-0.51%) | 0.99918 | 0.0159 |
+| **Eu-152** | beta- | `non_unique_1st` | 296.810 | ENSDF/DDEP EAV | 580.41 / 296.17 | 295.727 (-0.37%) | 294.856 (-0.66%) | 294.844 (-0.66%) | 0.99977 | 0.0018 |
+| **Eu-154** | beta- | `non_unique_1st` | 221.087 | ENSDF/DDEP EAV | 220.38 / 218.52 | 220.138 (-0.43%) | 219.254 (-0.83%) | 219.238 (-0.84%) | 0.99984 | 0.0027 |
+| **Tm-170** | beta- | `non_unique_1st` | 317.128 | ENSDF/DDEP EAV | 317.26 / 323.59 | 323.576 (+2.03%) | 322.570 (+1.72%) | 322.557 (+1.71%) | 0.99962 | 0.0025 |
 | **Tl-204** | beta- | `unique_1st` | 243.900 | ENSDF/DDEP EAV | 244.05 / 236.78 | 236.023 (-3.23%) | 238.006 (-2.42%) | 237.841 (-2.48%) | 0.99961 | 0.0061 |
 | **C-11** | beta+ | `beta_plus_allowed` | 385.700 | ENSDF/DDEP EAV | 385.70 / 385.29 | 385.054 (-0.17%) | 385.104 (-0.15%) | 385.103 (-0.15%) | 1.00000 | 0.0003 |
 | **N-13** | beta+ | `beta_plus_allowed` | 492.210 | ENSDF/DDEP EAV | 492.21 / 492.21 | 490.843 (-0.28%) | 490.873 (-0.27%) | 490.871 (-0.27%) | 0.99997 | 0.0021 |
 | **O-15** | beta+ | `beta_plus_allowed` | 733.470 | ENSDF/DDEP EAV | 735.28 / 733.39 | 733.602 (+0.02%) | 733.587 (+0.02%) | 733.583 (+0.02%) | 1.00000 | 0.0002 |
 | **Na-24** | beta- | `allowed` | 554.782 | ENSDF/DDEP EAV | 555.88 / 552.52 | 553.540 (-0.22%) | 553.494 (-0.23%) | 553.496 (-0.23%) | 0.99991 | 0.0016 |
 | **P-33** | beta- | `allowed` | 75.910 | ENSDF/DDEP EAV | 75.91 / 75.91 | 76.362 (+0.59%) | 75.856 (-0.07%) | 75.845 (-0.09%) | 0.99999 | 0.0004 |
-| **Sc-46** | beta- | `allowed` | 111.794 | ENSDF/DDEP EAV | 111.82 / 111.07 | 111.729 (-0.06%) | 111.067 (-0.65%) | 111.054 (-0.66%) | 0.99999 | 0.0006 |
+| **Sc-46** | beta- | `allowed` | 111.794 | ENSDF/DDEP EAV | 111.82 / 111.07 | 111.745 (-0.04%) | 111.082 (-0.64%) | 111.070 (-0.65%) | 0.99999 | 0.0006 |
 | **Mn-56** | beta- | `allowed_multi` | 833.069 | ENSDF/DDEP EAV | 833.12 / 820.32 | 830.822 (-0.27%) | 830.742 (-0.28%) | 830.756 (-0.28%) | 0.99989 | 0.0076 |
 | **Cu-67** | beta- | `allowed_multi` | 139.040 | ENSDF/DDEP EAV | 141.07 / 134.94 | 139.834 (+0.57%) | 139.024 (-0.01%) | 139.010 (-0.02%) | 0.99980 | 0.0146 |
-| **Mo-99** | beta- | `allowed_multi` | 388.915 | ENSDF/DDEP EAV | 389.28 / 387.73 | 388.374 (-0.14%) | 387.726 (-0.31%) | 387.720 (-0.31%) | 0.99928 | 0.0020 |
+| **Mo-99** | beta- | `allowed_multi` | 388.915 | ENSDF/DDEP EAV | 389.28 / 387.73 | 387.350 (-0.40%) | 386.699 (-0.57%) | 386.693 (-0.57%) | 0.99927 | 0.0016 |
 | **Sb-124** | beta- | `non_unique_1st` | 386.488 | ENSDF/DDEP EAV | 393.45 / 347.44 | 383.974 (-0.65%) | 384.067 (-0.63%) | 384.022 (-0.64%) | 0.99914 | 0.0310 |
 | **Sb-125** | beta- | `allowed_multi` | 86.496 | ENSDF/DDEP EAV | 86.74 / 85.86 | 86.107 (-0.45%) | 85.376 (-1.29%) | 85.350 (-1.32%) | 0.99936 | 0.0028 |
 | **I-129** | beta- | `non_unique_2nd` | 40.030 | IAEA evaluated | 40.03 / 35.71 | 36.128 (-9.75%) | 35.490 (-11.34%) | 35.469 (-11.39%) | 0.99873 | 0.0106 |
 | **Xe-133** | beta- | `allowed_multi` | 100.371 | ENSDF/DDEP EAV | 100.26 / 99.50 | 100.197 (-0.17%) | 99.199 (-1.17%) | 99.179 (-1.19%) | 0.99963 | 0.0031 |
 | **Sm-153** | beta- | `non_unique_1st` | 224.742 | ENSDF/DDEP EAV | 224.63 / 223.36 | 224.277 (-0.21%) | 223.162 (-0.70%) | 223.145 (-0.71%) | 0.99936 | 0.0012 |
-| **Ho-166** | beta- | `non_unique_1st` | 627.950 | ENSDF/DDEP EAV | 354.58 / 628.57 | 656.462 (+4.54%) | 659.637 (+5.05%) | 659.511 (+5.03%) | 0.98624 | 0.0322 |
+| **Ho-166** | beta- | `non_unique_1st` | 627.950 | ENSDF/DDEP EAV | 354.58 / 628.57 | 646.544 (+2.96%) | 649.639 (+3.45%) | 649.512 (+3.43%) | 0.99432 | 0.0225 |
 | **Lu-177** | beta- | `non_unique_1st` | 132.703 | ENSDF/DDEP EAV | 92.98 / 132.63 | 133.353 (+0.49%) | 132.343 (-0.27%) | 132.321 (-0.29%) | 0.99980 | 0.0013 |
-| **Re-186** | beta- | `non_unique_1st` | 347.113 | ENSDF/DDEP EAV | 347.99 / 350.16 | 345.899 (-0.35%) | 345.039 (-0.60%) | 345.026 (-0.60%) | 0.99894 | 0.0086 |
-| **Re-188** | beta- | `non_unique_1st` | 764.461 | ENSDF/DDEP EAV | 762.77 / 765.80 | 762.426 (-0.27%) | 763.696 (-0.10%) | 763.723 (-0.10%) | 0.99618 | 0.0164 |
+| **Re-186** | beta- | `non_unique_1st` | 347.113 | ENSDF/DDEP EAV | 347.99 / 350.16 | 348.959 (+0.53%) | 348.098 (+0.28%) | 348.085 (+0.28%) | 0.99878 | 0.0032 |
+| **Re-188** | beta- | `non_unique_1st` | 764.461 | ENSDF/DDEP EAV | 762.77 / 765.80 | 766.353 (+0.25%) | 767.660 (+0.42%) | 767.688 (+0.42%) | 0.99900 | 0.0025 |
 | **Ir-192** | beta- | `non_unique_1st` | 180.713 | ENSDF/DDEP EAV | 178.94 / 178.06 | 180.217 (-0.27%) | 179.174 (-0.85%) | 179.152 (-0.86%) | 0.99760 | 0.0053 |
 | **Pb-210** | beta- | `non_unique_1st_low_e` | 6.676 | ENSDF/DDEP EAV | 6.08 / 6.14 | 6.620 (-0.84%) | 6.480 (-2.94%) | 6.470 (-3.08%) | 0.99834 | 0.0244 |
 | **Pb-212** | beta- | `non_unique_1st` | 101.344 | ENSDF/DDEP EAV | 101.34 / 100.79 | 101.522 (+0.18%) | 100.746 (-0.59%) | 100.721 (-0.62%) | 0.99955 | 0.0049 |
 | **Bi-212** | beta- | `non_unique_1st` | 770.476 | ENSDF/DDEP EAV | 626.01 / 771.33 | 767.853 (-0.34%) | 770.422 (-0.01%) | 770.457 (-0.00%) | 0.99967 | 0.0012 |
 | **Ac-228** | beta- | `non_unique_1st` | 361.621 | ENSDF/DDEP EAV | 368.81 / 368.34 | 359.590 (-0.56%) | 360.112 (-0.42%) | 360.094 (-0.42%) | 0.99745 | 0.0096 |
+| **As-76** | beta- | `non_unique_1st` | 1068.494 | ENSDF/DDEP EAV | 1068.49 / 1068.48 | 1078.696 (+0.95%) | 1080.599 (+1.13%) | 1080.517 (+1.13%) | 0.99936 | 0.0078 |
+| **Nb-94** | beta- | `non_unique_2nd` | 164.900 | ENSDF/DDEP EAV | 147.27 / 94.38 | 94.258 (-42.84%) | 93.206 (-43.48%) | 93.186 (-43.49%) | 0.99924 | 0.0077 |
+| **Ag-111** | beta- | `non_unique_1st` | 351.148 | ENSDF/DDEP EAV | 348.75 / 351.16 | 351.175 (+0.01%) | 350.385 (-0.22%) | 350.375 (-0.22%) | 0.99871 | 0.0021 |
+| **Ba-139** | beta- | `non_unique_1st` | 861.416 | ENSDF/DDEP EAV | 891.59 / 864.06 | 860.867 (-0.06%) | 861.387 (-0.00%) | 861.414 (-0.00%) | 0.99978 | 0.0020 |
+| **Pr-142** | beta- | `non_unique_1st` | 809.609 | ENSDF/DDEP EAV | 809.92 / 787.77 | 796.965 (-1.56%) | 802.820 (-0.84%) | 802.552 (-0.87%) | 0.99668 | 0.0134 |
+| **Nd-147** | beta- | `non_unique_1st` | 233.628 | ENSDF/DDEP EAV | 233.29 / 221.56 | 221.914 (-5.01%) | 220.802 (-5.49%) | 220.784 (-5.50%) | 0.99852 | 0.0036 |
+| **W-185** | beta- | `non_unique_1st` | 126.138 | ENSDF/DDEP EAV | 126.88 / 126.57 | 125.975 (-0.13%) | 124.988 (-0.91%) | 124.965 (-0.93%) | 0.99929 | 0.0069 |
+| **Ir-194** | beta- | `non_unique_1st` | 806.256 | ENSDF/DDEP EAV | 798.24 / 797.71 | 803.667 (-0.32%) | 805.445 (-0.10%) | 805.478 (-0.10%) | 0.99913 | 0.0063 |
+| **Au-199** | beta- | `non_unique_1st` | 81.315 | ENSDF/DDEP EAV | 82.33 / 81.22 | 81.526 (+0.26%) | 80.782 (-0.65%) | 80.758 (-0.68%) | 0.99975 | 0.0038 |
+| **Tl-206** | beta- | `non_unique_1st` | 538.367 | ENSDF/DDEP EAV | 532.80 / 532.80 | 532.431 (-1.10%) | 532.790 (-1.04%) | 532.794 (-1.04%) | 0.99946 | 0.0017 |
+| **Tl-207** | beta- | `non_unique_1st` | 491.585 | ENSDF/DDEP EAV | 491.59 / 494.73 | 494.423 (+0.58%) | 494.528 (+0.60%) | 494.528 (+0.60%) | 0.99950 | 0.0017 |
+| **Pb-209** | beta- | `non_unique_1st` | 197.350 | ENSDF/DDEP EAV | 197.50 / 197.17 | 197.109 (-0.12%) | 196.077 (-0.64%) | 196.054 (-0.66%) | 0.99959 | 0.0037 |
 
 ## 2. Electron Capture & $EC/\beta^+$ Validation
 
@@ -119,15 +131,15 @@ Evaluated against LNHB DDEP `CK`/`CL`/`CM` capture fractions and $EC/\beta^+$ br
 
 | Benchmark | Latency (ms/iter) | Throughput |
 |---|---:|---:|
-| FastAnalytical 32P (500 pts) | 0.624 | 1604 spectra/s |
-| FastAnalytical 60Co multi-branch (500 pts) | 2.349 | 426 spectra/s |
-| StandardDirac 63Ni + Mougeot exchange (500 pts) | 77.191 | 13.0 spectra/s |
-| HighPrecision 63Ni + Lowdin exchange (500 pts) | 79.736 | 12.5 spectra/s |
-| StandardDirac 55Fe Electron Capture | 35.966 | 27.8 decays/s |
-| Rayon batch: all 91 DDEP datasets (FastAnalytical) | 1113.784 | 82 datasets/s |
-| Rayon batch: all 91 DDEP datasets (StandardDirac) | 17025.438 | 5.3 datasets/s |
-| ENSDF streaming EnsdfReader (3640 datasets, 21.25 MiB) | 56.245 | 377.7 MiB/s (64716 ds/s) |
-| ENSDF 80-col writer (91 datasets) | 0.999 | 91134 datasets/s |
+| FastAnalytical 32P (500 pts) | 0.621 | 1611 spectra/s |
+| FastAnalytical 60Co multi-branch (500 pts) | 2.346 | 426 spectra/s |
+| StandardDirac 63Ni + Mougeot exchange (500 pts) | 79.311 | 12.6 spectra/s |
+| HighPrecision 63Ni + Lowdin exchange (500 pts) | 83.126 | 12.0 spectra/s |
+| StandardDirac 55Fe Electron Capture | 35.726 | 28.0 decays/s |
+| Rayon batch: all 104 DDEP datasets (FastAnalytical) | 901.410 | 115 datasets/s |
+| Rayon batch: all 104 DDEP datasets (StandardDirac) | 20564.944 | 5.1 datasets/s |
+| ENSDF streaming EnsdfReader (4160 datasets, 24.65 MiB) | 63.766 | 386.6 MiB/s (65239 ds/s) |
+| ENSDF 80-col writer (104 datasets) | 1.170 | 88889 datasets/s |
 
 ## Reproducing This Report
 

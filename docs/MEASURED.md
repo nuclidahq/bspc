@@ -31,30 +31,83 @@ This part compares two calculations.
 
 ## Transitions with a measured shape factor
 
-The built-in registry holds measured shape factors for non-unique forbidden transitions. This table compares the resulting mean energies (keV) with published ones at the same endpoint.
+The built-in registry (`crates/bspc-nuclear/data/shape_factors.json`) holds measured shape factors for non-unique forbidden transitions. All energies are in keV.
 
-| Nuclide | Endpoint | Published ⟨E⟩ | `analytical` | `standard_dirac` | Source |
-|---|---:|---:|---:|---:|---|
-| ³⁶Cl | 709.53 | 314.09 | 313.92 (-0.06%) | 313.61 (-0.15%) | Mougeot (2015), table V |
-| ⁸⁷Rb | 283.30 | 56.65 | 56.55 (-0.18%) | 55.61 (-1.84%) | Mougeot (2015), table V |
-| ⁹⁹Tc | 295.82 | 98.45 | 99.19 (+0.75%) | 98.29 (-0.16%) | Paulsen et al., arXiv:2309.14014: 98.45(20) keV, measured directly |
-| ¹²⁹I | 151.20 | 37.00 | 35.95 (-2.84%) | 35.30 (-4.59%) | DDEP: 37(1) keV |
-| ¹³⁷Cs | 1175.63 | 284.90 | 273.79 (-3.90%) | 272.66 (-4.30%) | DDEP |
-| ¹⁴⁴Pr | 2997.40 | 1219.55 | 1217.04 (-0.21%) | 1218.77 (-0.06%) | Mougeot (2015), table IV |
-| ¹⁹⁸Au | 961.00 | 308.77 | 308.78 (+0.00%) | 307.90 (-0.28%) | Mougeot (2015), table IV |
-| ²¹⁰Bi | 1161.20 | 317.29 | 317.13 (-0.05%) | 316.47 (-0.26%) | Mougeot (2015), table IV |
+### Mean energies from independent sources
 
-The values of Mougeot (2015) are calculated from the measured shape factor, without the exchange correction, so compare them with `analytical`. The ⁹⁹Tc value is a direct measurement, 98.45 ± 0.20 keV, so compare it with `standard_dirac`.
+| Nuclide | Level | Endpoint | Published ⟨E⟩ | `analytical` | `standard_dirac` | Source |
+|---|---:|---:|---:|---:|---:|---|
+| Tc-99 | 0.0 | 295.82 | 98.45 | 99.19 (+0.75%) | 98.29 (-0.16%) | Paulsen et al., arXiv:2309.14014: 98.45(20) keV, measured directly |
+| I-129 | 39.6 | 151.20 | 37.00 | 35.95 (-2.84%) | 35.30 (-4.59%) | DDEP: 37(1) keV |
+| Cs-137 | 0.0 | 1175.63 | 284.90 | 273.79 (-3.90%) | 272.66 (-4.30%) | DDEP |
 
-- ¹³⁷Cs: the registry entry approximates the measured shape. Above 520 keV, where the measurement was made, the shape agrees with BetaShape 2.2 to 0.6% (total variation). The difference in mean energy comes from lower energies.
-- ¹²⁴Sb: not in the table. Mougeot (2015) prints q² + λ₂p² + 7.3 with a mean of 757.57 keV, but that formula gives 909 keV. Without the λ₂p² term it gives 757 keV. The ⁷²Ga, ¹⁴⁰La, and ¹⁷²Tm rows with λ₂ show the same pattern. `bspc` uses the formula as printed. The BetaShape 2.2 spectrum of ¹²⁴Sb also agrees with the formula without that term.
+The ⁹⁹Tc value is a direct measurement, 98.45 ± 0.20 keV, so compare it with `standard_dirac`. For ¹³⁷Cs, the registry entry approximates the measured shape. Above 520 keV, where the measurement was made, the shape agrees with BetaShape 2.2 to 0.6% (total variation). The difference in mean energy comes from lower energies.
+
+### Mean energies calculated from the shape factors
+
+Mougeot (2015) calculated the published values from the same formulas, without the exchange correction. Compare them with `analytical`. This table checks that the formulas were copied correctly, and that the spectrum calculation agrees. It is not a check against a measurement.
+
+| Nuclide | Level | Endpoint | Published ⟨E⟩ | `analytical` | `standard_dirac` | Source |
+|---|---:|---:|---:|---:|---:|---|
+| Cl-36 | 0.0 | 709.53 | 314.09 | 313.92 (-0.06%) | 313.61 (-0.15%) | Rotzinger et al. (2008) J. Low Temp. Phys. 151, 1087 |
+| K-42 | 1524.6 | 2000.80 | 769.42 | 767.86 (-0.20%) | 767.78 (-0.21%) | Mallikarjuna Rao et al. (1976) Curr. Sci. 45, 319 |
+| Sc-46 | 889.3 | 1477.20 | 657.73 | 656.73 (-0.15%) | 656.55 (-0.18%) | Wolfson (1956) Can. J. Phys. 34, 256 |
+| Co-58 | 0.0 | 1285.90 | 708.71 | 707.08 (-0.23%) | 707.00 (-0.24%) | Daniel (1958) Z. Phys. 150, 144 |
+| Fe-59 | 0.0 | 1565.00 | 582.92 | 582.11 (-0.14%) | 581.71 (-0.21%) | Raman et al. (1974) Phys. Rev. C 9, 2463 |
+| Ga-72 | 1464.3 | 2533.20 | 1066.96 | 1064.32 (-0.25%) | 1064.46 (-0.23%) | Langer & Smith (1960) Phys. Rev. 119, 1308 |
+| As-74 | 634.8 | 718.00 | 243.00 | 242.98 (-0.01%) | 242.19 (-0.33%) | Booij et al. (1971) Nucl. Phys. A 160, 337 |
+| As-76 | 559.1 | 2402.90 | 988.95 | 987.00 (-0.20%) | 987.13 (-0.18%) | Nagarajan et al. (1969) Nucl. Phys. A 137, 467 |
+| Rb-86 | 1076.8 | 699.20 | 234.61 | 234.60 (-0.00%) | 233.83 (-0.33%) | Daniel et al. (1968) Nucl. Phys. A 118, 689 |
+| Rb-87 | 0.0 | 283.30 | 56.65 | 56.55 (-0.18%) | 55.61 (-1.84%) | Grau Carles & Kossert (2007) Nucl. Instrum. Methods A 572, 760 |
+| Y-91 | 1204.8 | 339.50 | 100.27 | 100.21 (-0.06%) | 99.28 (-0.99%) | Johnson & Smith (1960) Phys. Rev. 118, 1315 |
+| Nb-94 | 1573.7 | 471.50 | 94.38 | 94.33 (-0.06%) | 93.28 (-1.17%) | Hocquenghem et al. (1968) J. Phys. (Paris) 29, 138 |
+| Mo-99 | 142.7 | 1214.50 | 440.80 | 440.67 (-0.03%) | 440.09 (-0.16%) | Nagarajan et al. (1971) Phys. Rev. C 3, 247 |
+| Mo-99 | 509.1 | 848.10 | 298.48 | 298.47 (-0.00%) | 297.66 (-0.28%) | Nagarajan et al. (1971) Phys. Rev. C 3, 247 |
+| Ag-111 | 0.0 | 1036.80 | 361.72 | 361.73 (+0.00%) | 360.95 (-0.21%) | Nagarajan et al. (1971) Phys. Rev. C 3, 254 |
+| Ag-111 | 342.1 | 694.70 | 226.07 | 226.08 (+0.00%) | 225.09 (-0.43%) | Nagarajan et al. (1971) Phys. Rev. C 3, 254 |
+| Sb-122 | 564.3 | 1419.60 | 522.73 | 522.60 (-0.03%) | 522.15 (-0.11%) | Hsue et al. (1968) Nucl. Phys. A 117, 686 |
+| Cs-135 | 0.0 | 268.70 | 61.57 | 61.42 (-0.24%) | 60.51 (-1.73%) | Lidofsky et al. (1953) Phys. Rev. 90, 387A |
+| Ba-139 | 165.9 | 2151.00 | 752.68 | 752.12 (-0.07%) | 752.32 (-0.05%) | Flothmann et al. (1975) Z. Phys. 272, 219 |
+| Ce-141 | 0.0 | 580.40 | 167.10 | 167.08 (-0.01%) | 165.90 (-0.72%) | Beekhuis & van Duinen (1968) Nucl. Phys. A 108, 382 |
+| Ce-141 | 145.4 | 435.00 | 122.55 | 122.47 (-0.07%) | 121.35 (-0.98%) | Beekhuis & van Duinen (1968) Nucl. Phys. A 108, 382 |
+| Pr-142 | 1575.6 | 586.60 | 182.48 | 182.48 (-0.00%) | 181.33 (-0.63%) | Hess et al. (1964) Nucl. Phys. 54, 673 |
+| Pr-143 | 0.0 | 934.10 | 313.01 | 313.10 (+0.03%) | 312.14 (-0.28%) | Persson & Reynolds (1965) Nucl. Phys. 66, 439 |
+| Ce-144 | 0.0 | 318.60 | 86.33 | 86.22 (-0.13%) | 85.23 (-1.27%) | Daniel & Kaschl (1966) Nucl. Phys. 76, 97 |
+| Pr-144 | 0.0 | 2997.40 | 1219.55 | 1217.04 (-0.21%) | 1218.77 (-0.06%) | Daniel & Kaschl (1966) Nucl. Phys. 76, 97 |
+| Pm-146 | 747.2 | 795.00 | 235.52 | 235.61 (+0.04%) | 234.44 (-0.46%) | Schupferling & Hoffmann (1974) Z. Phys. 266, 129 |
+| Nd-147 | 91.1 | 804.60 | 250.07 | 250.16 (+0.04%) | 249.02 (-0.42%) | Nagarajan et al. (1971) Nuovo Cimento A 3, 689 |
+| Nd-147 | 531.0 | 364.70 | 102.95 | 102.83 (-0.12%) | 101.80 (-1.12%) | Beekhuis et al. (1966) Nucl. Phys. 79, 220 |
+| Eu-152 | 344.3 | 1474.50 | 532.81 | 532.74 (-0.01%) | 532.33 (-0.09%) | Langer & Smith (1960) Phys. Rev. 119, 1308 |
+| Eu-154 | 123.1 | 1845.30 | 689.89 | 689.40 (-0.07%) | 689.62 (-0.04%) | Hansen et al. (1966) Nucl. Phys. 89, 571 |
+| Ho-166 | 0.0 | 1854.50 | 672.36 | 671.78 (-0.09%) | 672.01 (-0.05%) | Daniel & Kaschl (1966) Nucl. Phys. 76, 97 |
+| Tm-170 | 0.0 | 968.00 | 329.39 | 329.50 (+0.03%) | 328.50 (-0.27%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
+| Tm-170 | 84.3 | 883.70 | 297.13 | 297.17 (+0.01%) | 296.15 (-0.33%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
+| W-185 | 0.0 | 432.50 | 126.59 | 126.43 (-0.13%) | 125.44 (-0.91%) | Spejewski (1966) Nucl. Phys. 82, 481 |
+| Re-186 | 0.0 | 1069.50 | 361.45 | 361.54 (+0.02%) | 360.70 (-0.21%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
+| Re-186 | 137.2 | 932.30 | 308.22 | 308.26 (+0.01%) | 307.32 (-0.29%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
+| Re-188 | 0.0 | 2120.40 | 798.70 | 797.42 (-0.16%) | 798.91 (+0.03%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
+| Re-188 | 155.0 | 1965.30 | 731.69 | 730.78 (-0.12%) | 731.83 (+0.02%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
+| Ir-194 | 328.5 | 1918.50 | 701.04 | 700.21 (-0.12%) | 701.23 (+0.03%) | Deutsch et al. (1965) Kolloquium ueber Beta-Zerfall, Heidelberg, p. 257 |
+| Au-198 | 411.8 | 961.00 | 308.77 | 308.78 (+0.00%) | 307.90 (-0.28%) | Paul (1965) Nucl. Phys. 72, 326 |
+| Au-199 | 0.0 | 452.00 | 126.38 | 126.19 (-0.15%) | 125.24 (-0.91%) | Beekhuis & van Duinen (1968) Nucl. Phys. A 108, 382 |
+| Tl-206 | 0.0 | 1532.40 | 533.37 | 532.92 (-0.08%) | 533.28 (-0.02%) | Wiesner et al. (1972) Nucl. Phys. A 191, 166; Flothmann et al. (1970) Phys. Rev. Lett. 25, 1719 |
+| Tl-207 | 0.0 | 1418.00 | 495.65 | 495.35 (-0.06%) | 495.45 (-0.04%) | Trischuk & Kankeleit (1967) Nucl. Phys. A 90, 33 |
+| Pb-209 | 0.0 | 644.00 | 197.17 | 197.11 (-0.03%) | 196.08 (-0.55%) | Behrens et al. (1972) Z. Phys. 252, 349 |
+| Bi-210 | 0.0 | 1161.20 | 317.29 | 317.13 (-0.05%) | 316.47 (-0.26%) | Grau Carles (2005) Nucl. Instrum. Methods A 551, 312 |
+
+### Special cases
+
+- ⁷²Ga (834 keV level), ¹²⁴Sb, ¹⁴⁰La, ¹⁷²Tm, ¹⁸⁷W: not in the table. Mougeot (2015) prints q² + λ₂p² + c, but the printed mean energies follow only without the λ₂p² term. For ¹²⁴Sb the formula gives 909 keV, and 757 keV is printed. `bspc` uses the formulas as printed. The BetaShape 2.2 spectra also agree with the formulas without that term.
 - ¹²⁹I: Mougeot (2015) prints 3.16q² + p², which gives 46 keV. The registry uses 3.16²q² + p², which agrees with the DDEP mean energy and with BetaShape 2.2.
 - ¹⁵¹Sm: the registry has a constant, because the measured shape is allowed.
+- ¹⁶⁶Ho: the printed formula is negative at all energies. The registry changes the sign, which does not change the shape.
+- ²⁴¹Pu: not in the registry. The measured shape contains the atomic exchange effect, which `bspc` calculates.
+- ¹⁷⁵Yb and ¹¹⁵ᵐCd: not in the registry, because the formulas change too much outside the measured range. The documentation of `ExperimentalShapeRegistry::builtin` gives the rules.
 
 ## Sources
 
 - S. Zhang et al., *Pb210 beta spectrum publication data*, Zenodo (2026), <https://doi.org/10.5281/zenodo.24352767>, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: converted to JSON, and the background components subtracted. Article: arXiv:2509.26390.
-- Shape factors: compiled by X. Mougeot, Phys. Rev. C 91, 055504 (2015), <https://doi.org/10.1103/PhysRevC.91.055504>, from the measurements that `crates/bspc-nuclear/src/registry.rs` names.
+- Shape factors: compiled by X. Mougeot, Phys. Rev. C 91, 055504 (2015), <https://doi.org/10.1103/PhysRevC.91.055504>, from the measurements that `crates/bspc-nuclear/data/shape_factors.json` names.
 - ⁹⁹Tc: M. Paulsen et al., arXiv:2309.14014. ¹³⁷Cs: DDEP evaluation, LNE-LNHB.
 - Terms: [DATA_NOTICE.md](../benchmarks/golden/DATA_NOTICE.md).
 
