@@ -1,0 +1,490 @@
+{
+  "entries": [
+    {
+      "parent_z": 17,
+      "parent_a": 36,
+      "daughter_level_kev": 0.0,
+      "reference": "Rotzinger et al. (2008) J. Low Temp. Phys. 151, 1087",
+      "param": {"Polynomial": {"a": -0.282715, "b": -0.045988, "c": -0.491739, "d": 0.438731}},
+      "measured_range_kev": [6.0, 710.0],
+      "published_mean": {"endpoint_kev": 709.53, "mean_energy_kev": 314.09}
+    },
+    {
+      "parent_z": 19,
+      "parent_a": 42,
+      "daughter_level_kev": 1524.6,
+      "reference": "Mallikarjuna Rao et al. (1976) Curr. Sci. 45, 319",
+      "param": {"Polynomial": {"a": -0.11, "b": 0.7, "c": 0.012}},
+      "measured_range_kev": [200.0, 1850.0],
+      "published_mean": {"endpoint_kev": 2000.8, "mean_energy_kev": 769.42}
+    },
+    {
+      "parent_z": 21,
+      "parent_a": 46,
+      "daughter_level_kev": 889.3,
+      "reference": "Wolfson (1956) Can. J. Phys. 34, 256",
+      "param": {"Momentum": {"q2": 1.0, "p2": 1.67, "q4": 0.0, "q2p2": 0.0, "p4": 0.0}},
+      "measured_range_kev": [1170.0, 1400.0],
+      "published_mean": {"endpoint_kev": 1477.2, "mean_energy_kev": 657.73}
+    },
+    {
+      "parent_z": 27,
+      "parent_a": 58,
+      "daughter_level_kev": 0.0,
+      "reference": "Daniel (1958) Z. Phys. 150, 144",
+      "param": {"Momentum": {"q2": 0.0, "p2": 1.0, "q4": 0.0, "q2p2": 0.0, "p4": 0.0}},
+      "measured_range_kev": [750.0, 1150.0],
+      "published_mean": {"endpoint_kev": 1285.9, "mean_energy_kev": 708.71}
+    },
+    {
+      "parent_z": 26,
+      "parent_a": 59,
+      "daughter_level_kev": 0.0,
+      "reference": "Raman et al. (1974) Phys. Rev. C 9, 2463",
+      "param": {"Momentum": {"q2": 1.0, "p2": 0.59, "q4": 0.0, "q2p2": 0.0, "p4": 0.0}},
+      "measured_range_kev": [470.0, 1550.0],
+      "published_mean": {"endpoint_kev": 1565, "mean_energy_kev": 582.92}
+    },
+    {
+      "parent_z": 31,
+      "parent_a": 72,
+      "daughter_level_kev": 834.4,
+      "reference": "Connor et al. (1972) Proc. R. Soc. Edinburgh A 70, 67",
+      "param": {"SecondNonUnique": {"c0": 1.0, "c1": 1.0, "constant": 2.4}},
+      "measured_range_kev": [2540.0, 3030.0],
+      "note": "The printed mean energy does not follow from the printed formula, which is used here. It follows when the lambda_2 p^2 term is left out."
+    },
+    {
+      "parent_z": 31,
+      "parent_a": 72,
+      "daughter_level_kev": 1464.3,
+      "reference": "Langer & Smith (1960) Phys. Rev. 119, 1308",
+      "param": {"Momentum": {"q2": 1.0, "p2": 0.95, "q4": 0.0, "q2p2": 0.0, "p4": 0.0}},
+      "measured_range_kev": [1970.0, 2320.0],
+      "published_mean": {"endpoint_kev": 2533.2, "mean_energy_kev": 1066.96}
+    },
+    {
+      "parent_z": 33,
+      "parent_a": 74,
+      "daughter_level_kev": 634.8,
+      "reference": "Booij et al. (1971) Nucl. Phys. A 160, 337",
+      "param": {"Polynomial": {"a": 0.013, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [100.0, 600.0],
+      "published_mean": {"endpoint_kev": 718, "mean_energy_kev": 243.0}
+    },
+    {
+      "parent_z": 33,
+      "parent_a": 76,
+      "daughter_level_kev": 559.1,
+      "reference": "Nagarajan et al. (1969) Nucl. Phys. A 137, 467",
+      "param": {"Polynomial": {"a": -0.007, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [1730.0, 2270.0],
+      "published_mean": {"endpoint_kev": 2402.9, "mean_energy_kev": 988.95}
+    },
+    {
+      "parent_z": 37,
+      "parent_a": 86,
+      "daughter_level_kev": 1076.8,
+      "reference": "Daniel et al. (1968) Nucl. Phys. A 118, 689",
+      "param": {"Polynomial": {"a": -0.64, "b": -0.46, "c": 0.14}},
+      "measured_range_kev": [140.0, 615.0],
+      "published_mean": {"endpoint_kev": 699.2, "mean_energy_kev": 234.61}
+    },
+    {
+      "parent_z": 37,
+      "parent_a": 87,
+      "daughter_level_kev": 0.0,
+      "reference": "Grau Carles & Kossert (2007) Nucl. Instrum. Methods A 572, 760",
+      "param": {"Momentum": {"q2": 0.0, "p2": 0.0, "q4": 1.0, "q2p2": 0.305, "p4": 0.011}},
+      "measured_range_kev": [65.0, 180.0],
+      "published_mean": {"endpoint_kev": 283.3, "mean_energy_kev": 56.65}
+    },
+    {
+      "parent_z": 39,
+      "parent_a": 91,
+      "daughter_level_kev": 1204.8,
+      "reference": "Johnson & Smith (1960) Phys. Rev. 118, 1315",
+      "param": {"Polynomial": {"a": 0.0, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [90.0, 290.0],
+      "published_mean": {"endpoint_kev": 339.5, "mean_energy_kev": 100.27}
+    },
+    {
+      "parent_z": 41,
+      "parent_a": 94,
+      "daughter_level_kev": 1573.7,
+      "reference": "Hocquenghem et al. (1968) J. Phys. (Paris) 29, 138",
+      "param": {"Momentum": {"q2": 1.0, "p2": 0.0, "q4": 0.0, "q2p2": 0.0, "p4": 0.0}},
+      "measured_range_kev": [160.0, 450.0],
+      "published_mean": {"endpoint_kev": 471.5, "mean_energy_kev": 94.38}
+    },
+    {
+      "parent_z": 42,
+      "parent_a": 99,
+      "daughter_level_kev": 142.7,
+      "reference": "Nagarajan et al. (1971) Phys. Rev. C 3, 247",
+      "param": {"Polynomial": {"a": -0.01, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [450.0, 1150.0],
+      "published_mean": {"endpoint_kev": 1214.5, "mean_energy_kev": 440.8}
+    },
+    {
+      "parent_z": 42,
+      "parent_a": 99,
+      "daughter_level_kev": 509.1,
+      "reference": "Nagarajan et al. (1971) Phys. Rev. C 3, 247",
+      "param": {"Polynomial": {"a": 0.049, "b": -0.0047, "c": 0.034}},
+      "measured_range_kev": [470.0, 780.0],
+      "published_mean": {"endpoint_kev": 848.1, "mean_energy_kev": 298.48}
+    },
+    {
+      "parent_z": 43,
+      "parent_a": 99,
+      "daughter_level_kev": 0.0,
+      "reference": "Paulsen et al., arXiv:2309.14014",
+      "param": {"Momentum": {"q2": 1.0, "p2": 0.644, "q4": 0.0, "q2p2": 0.0, "p4": 0.0}},
+      "measured_range_kev": [70.0, 290.0],
+      "note": "Mean of the four published fits. It gives the directly measured mean energy, 98.45(20) keV; q^2 + 0.54 p^2 (1974) gives 95 keV."
+    },
+    {
+      "parent_z": 47,
+      "parent_a": 111,
+      "daughter_level_kev": 0.0,
+      "reference": "Nagarajan et al. (1971) Phys. Rev. C 3, 254",
+      "param": {"Polynomial": {"a": -0.016, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [700.0, 990.0],
+      "published_mean": {"endpoint_kev": 1036.8, "mean_energy_kev": 361.72}
+    },
+    {
+      "parent_z": 47,
+      "parent_a": 111,
+      "daughter_level_kev": 342.1,
+      "reference": "Nagarajan et al. (1971) Phys. Rev. C 3, 254",
+      "param": {"Polynomial": {"a": -0.01, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [420.0, 640.0],
+      "published_mean": {"endpoint_kev": 694.7, "mean_energy_kev": 226.07}
+    },
+    {
+      "parent_z": 51,
+      "parent_a": 122,
+      "daughter_level_kev": 564.3,
+      "reference": "Hsue et al. (1968) Nucl. Phys. A 117, 686",
+      "param": {"Polynomial": {"a": -0.012, "b": 0.0, "c": 0.003}},
+      "measured_range_kev": [360.0, 1380.0],
+      "published_mean": {"endpoint_kev": 1419.6, "mean_energy_kev": 522.73}
+    },
+    {
+      "parent_z": 51,
+      "parent_a": 124,
+      "daughter_level_kev": 602.7,
+      "reference": "Nagarajan et al. (1969) Nucl. Phys. A 134, 433",
+      "param": {"SecondNonUnique": {"c0": 1.0, "c1": 1.0, "constant": 7.3}},
+      "measured_range_kev": [1680.0, 2250.0],
+      "note": "The printed mean energy does not follow from the printed formula, which is used here. It follows when the lambda_2 p^2 term is left out."
+    },
+    {
+      "parent_z": 53,
+      "parent_a": 129,
+      "daughter_level_kev": 39.6,
+      "reference": "der Mateosian & Wu (1954) Phys. Rev. 95, 458",
+      "param": {"Momentum": {"q2": 1.0, "p2": 0.1, "q4": 0.0, "q2p2": 0.0, "p4": 0.0}},
+      "measured_range_kev": [55.0, 145.0],
+      "note": "Mougeot (2015) prints 3.16 q^2 + p^2, which gives a mean energy of 46 keV. The evaluated value is 37(1) keV. With 3.16^2 the mean is 36 keV, and the shape is the one that BetaShape 2.2 uses."
+    },
+    {
+      "parent_z": 55,
+      "parent_a": 135,
+      "daughter_level_kev": 0.0,
+      "reference": "Lidofsky et al. (1953) Phys. Rev. 90, 387A",
+      "param": {"Momentum": {"q2": 1.0, "p2": 0.1, "q4": 0.0, "q2p2": 0.0, "p4": 0.0}},
+      "measured_range_kev": [50.0, 195.0],
+      "published_mean": {"endpoint_kev": 268.7, "mean_energy_kev": 61.57}
+    },
+    {
+      "parent_z": 55,
+      "parent_a": 137,
+      "daughter_level_kev": 0.0,
+      "reference": "Approximation of Behrens & Christmas (1983) Nucl. Phys. A 399, 131",
+      "param": {"SecondNonUnique": {"c0": 1.0, "c1": 0.0085}},
+      "measured_range_kev": [710.0, 1125.0],
+      "note": "The measured shape has more terms. Above 520 keV this one is within 0.6% (total variation) of the BetaShape 2.2 spectrum, which uses the measured shape."
+    },
+    {
+      "parent_z": 56,
+      "parent_a": 139,
+      "daughter_level_kev": 165.9,
+      "reference": "Flothmann et al. (1975) Z. Phys. 272, 219",
+      "param": {"Polynomial": {"a": -0.219, "b": 0.147, "c": 0.02}},
+      "measured_range_kev": [300.0, 2060.0],
+      "published_mean": {"endpoint_kev": 2151, "mean_energy_kev": 752.68}
+    },
+    {
+      "parent_z": 57,
+      "parent_a": 140,
+      "daughter_level_kev": 1596.2,
+      "reference": "Nagarajan et al. (1972) Nuovo Cimento A 8, 305",
+      "param": {"SecondNonUnique": {"c0": 1.0, "c1": 1.0, "constant": 2.3}},
+      "measured_range_kev": [1680.0, 2100.0],
+      "note": "The printed mean energy does not follow from the printed formula, which is used here. It follows when the lambda_2 p^2 term is left out."
+    },
+    {
+      "parent_z": 58,
+      "parent_a": 141,
+      "daughter_level_kev": 0.0,
+      "reference": "Beekhuis & van Duinen (1968) Nucl. Phys. A 108, 382",
+      "param": {"Polynomial": {"a": -0.28, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [170.0, 550.0],
+      "published_mean": {"endpoint_kev": 580.4, "mean_energy_kev": 167.1}
+    },
+    {
+      "parent_z": 58,
+      "parent_a": 141,
+      "daughter_level_kev": 145.4,
+      "reference": "Beekhuis & van Duinen (1968) Nucl. Phys. A 108, 382",
+      "param": {"Polynomial": {"a": -0.28, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [170.0, 420.0],
+      "published_mean": {"endpoint_kev": 435, "mean_energy_kev": 122.55}
+    },
+    {
+      "parent_z": 59,
+      "parent_a": 142,
+      "daughter_level_kev": 1575.6,
+      "reference": "Hess et al. (1964) Nucl. Phys. 54, 673",
+      "param": {"Polynomial": {"a": 0.0, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [120.0, 510.0],
+      "published_mean": {"endpoint_kev": 586.6, "mean_energy_kev": 182.48}
+    },
+    {
+      "parent_z": 59,
+      "parent_a": 143,
+      "daughter_level_kev": 0.0,
+      "reference": "Persson & Reynolds (1965) Nucl. Phys. 66, 439",
+      "param": {"Polynomial": {"a": -0.018, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [125.0, 890.0],
+      "published_mean": {"endpoint_kev": 934.1, "mean_energy_kev": 313.01}
+    },
+    {
+      "parent_z": 58,
+      "parent_a": 144,
+      "daughter_level_kev": 0.0,
+      "reference": "Daniel & Kaschl (1966) Nucl. Phys. 76, 97",
+      "param": {"Polynomial": {"a": -0.342, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [174.0, 300.0],
+      "published_mean": {"endpoint_kev": 318.6, "mean_energy_kev": 86.33}
+    },
+    {
+      "parent_z": 59,
+      "parent_a": 144,
+      "daughter_level_kev": 0.0,
+      "reference": "Daniel & Kaschl (1966) Nucl. Phys. 76, 97",
+      "param": {"Polynomial": {"a": 0.0376, "b": -0.118, "c": -0.0077}},
+      "measured_range_kev": [350.0, 2860.0],
+      "published_mean": {"endpoint_kev": 2997.4, "mean_energy_kev": 1219.55}
+    },
+    {
+      "parent_z": 61,
+      "parent_a": 146,
+      "daughter_level_kev": 747.2,
+      "reference": "Schupferling & Hoffmann (1974) Z. Phys. 266, 129",
+      "param": {"Polynomial": {"a": -0.394, "b": -0.275, "c": 0.044}},
+      "measured_range_kev": [200.0, 780.0],
+      "published_mean": {"endpoint_kev": 795, "mean_energy_kev": 235.52}
+    },
+    {
+      "parent_z": 60,
+      "parent_a": 147,
+      "daughter_level_kev": 91.1,
+      "reference": "Nagarajan et al. (1971) Nuovo Cimento A 3, 689",
+      "param": {"Polynomial": {"a": -0.17, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [375.0, 775.0],
+      "published_mean": {"endpoint_kev": 804.6, "mean_energy_kev": 250.07}
+    },
+    {
+      "parent_z": 60,
+      "parent_a": 147,
+      "daughter_level_kev": 531.0,
+      "reference": "Beekhuis et al. (1966) Nucl. Phys. 79, 220",
+      "param": {"Polynomial": {"a": -0.2, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [150.0, 350.0],
+      "published_mean": {"endpoint_kev": 364.7, "mean_energy_kev": 102.95}
+    },
+    {
+      "parent_z": 62,
+      "parent_a": 151,
+      "daughter_level_kev": 0.0,
+      "reference": "Bisch (2014) CEA-R-6393, cited in Mougeot (2015) Phys. Rev. C 91, 055504",
+      "param": {"Polynomial": {"a": 0.0, "b": 0.0, "c": 0.0}},
+      "note": "Measured to have an allowed shape."
+    },
+    {
+      "parent_z": 63,
+      "parent_a": 152,
+      "daughter_level_kev": 344.3,
+      "reference": "Langer & Smith (1960) Phys. Rev. 119, 1308",
+      "param": {"Momentum": {"q2": 1.0, "p2": 0.79, "q4": 0.0, "q2p2": 0.0, "p4": 0.0, "constant": 5.0}},
+      "measured_range_kev": [1100.0, 1450.0],
+      "published_mean": {"endpoint_kev": 1474.5, "mean_energy_kev": 532.81}
+    },
+    {
+      "parent_z": 63,
+      "parent_a": 154,
+      "daughter_level_kev": 123.1,
+      "reference": "Hansen et al. (1966) Nucl. Phys. 89, 571",
+      "param": {"Momentum": {"q2": 1.0, "p2": 0.807, "q4": 0.0, "q2p2": 0.0, "p4": 0.0, "constant": 12.0}},
+      "measured_range_kev": [1000.0, 1770.0],
+      "published_mean": {"endpoint_kev": 1845.3, "mean_energy_kev": 689.89}
+    },
+    {
+      "parent_z": 67,
+      "parent_a": 166,
+      "daughter_level_kev": 0.0,
+      "reference": "Daniel & Kaschl (1966) Nucl. Phys. 76, 97",
+      "param": {"Polynomial": {"constant": -1.0, "a": 0.87, "b": 1.0, "c": -0.22, "d": 0.02}},
+      "measured_range_kev": [410.0, 1790.0],
+      "published_mean": {"endpoint_kev": 1854.5, "mean_energy_kev": 672.36},
+      "note": "The printed formula is negative at all energies. Only the shape matters, so the sign is changed."
+    },
+    {
+      "parent_z": 69,
+      "parent_a": 170,
+      "daughter_level_kev": 0.0,
+      "reference": "van der Werf et al. (1969) Nucl. Phys. A 134, 215",
+      "param": {"Momentum": {"q2": 0.103, "p2": 0.103, "q4": 0.0, "q2p2": 0.0, "p4": 0.0, "constant": 1.0}},
+      "measured_range_kev": [290.0, 930.0],
+      "published_mean": {"endpoint_kev": 968, "mean_energy_kev": 329.39}
+    },
+    {
+      "parent_z": 69,
+      "parent_a": 170,
+      "daughter_level_kev": 84.3,
+      "reference": "van der Werf et al. (1969) Nucl. Phys. A 134, 215",
+      "param": {"Momentum": {"q2": 0.125, "p2": 0.125, "q4": 0.0, "q2p2": 0.0, "p4": 0.0, "constant": 1.0}},
+      "measured_range_kev": [290.0, 844.0],
+      "published_mean": {"endpoint_kev": 883.7, "mean_energy_kev": 297.13}
+    },
+    {
+      "parent_z": 69,
+      "parent_a": 172,
+      "daughter_level_kev": 78.8,
+      "reference": "Hansen et al. (1966) Nucl. Phys. 76, 257",
+      "param": {"SecondNonUnique": {"c0": 1.0, "c1": 1.0}},
+      "measured_range_kev": [638.0, 1740.0],
+      "note": "The printed mean energy does not follow from the printed formula, which is used here. It follows when the lambda_2 p^2 term is left out."
+    },
+    {
+      "parent_z": 74,
+      "parent_a": 185,
+      "daughter_level_kev": 0.0,
+      "reference": "Spejewski (1966) Nucl. Phys. 82, 481",
+      "param": {"Polynomial": {"a": 0.0, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [90.0, 370.0],
+      "published_mean": {"endpoint_kev": 432.5, "mean_energy_kev": 126.59}
+    },
+    {
+      "parent_z": 75,
+      "parent_a": 186,
+      "daughter_level_kev": 0.0,
+      "reference": "van der Werf et al. (1969) Nucl. Phys. A 134, 215",
+      "param": {"Momentum": {"q2": 0.034, "p2": 0.034, "q4": 0.0, "q2p2": 0.0, "p4": 0.0, "constant": 1.0}},
+      "measured_range_kev": [200.0, 970.0],
+      "published_mean": {"endpoint_kev": 1069.5, "mean_energy_kev": 361.45}
+    },
+    {
+      "parent_z": 75,
+      "parent_a": 186,
+      "daughter_level_kev": 137.2,
+      "reference": "van der Werf et al. (1969) Nucl. Phys. A 134, 215",
+      "param": {"Momentum": {"q2": 0.038, "p2": 0.038, "q4": 0.0, "q2p2": 0.0, "p4": 0.0, "constant": 1.0}},
+      "measured_range_kev": [200.0, 860.0],
+      "published_mean": {"endpoint_kev": 932.3, "mean_energy_kev": 308.22}
+    },
+    {
+      "parent_z": 74,
+      "parent_a": 187,
+      "daughter_level_kev": 0.0,
+      "reference": "Nagarajan et al. (1969) Phys. Rev. 178, 1968",
+      "param": {"SecondNonUnique": {"c0": 1.0, "c1": 1.0, "constant": 23.0}},
+      "measured_range_kev": [720.0, 1260.0],
+      "note": "The printed mean energy does not follow from the printed formula, which is used here. It follows when the lambda_2 p^2 term is left out."
+    },
+    {
+      "parent_z": 75,
+      "parent_a": 188,
+      "daughter_level_kev": 0.0,
+      "reference": "van der Werf et al. (1969) Nucl. Phys. A 134, 215",
+      "param": {"Momentum": {"q2": 0.039, "p2": 0.039, "q4": 0.0, "q2p2": 0.0, "p4": 0.0, "constant": 1.0}},
+      "measured_range_kev": [210.0, 1970.0],
+      "published_mean": {"endpoint_kev": 2120.4, "mean_energy_kev": 798.7}
+    },
+    {
+      "parent_z": 75,
+      "parent_a": 188,
+      "daughter_level_kev": 155.0,
+      "reference": "van der Werf et al. (1969) Nucl. Phys. A 134, 215",
+      "param": {"Momentum": {"q2": 0.031, "p2": 0.031, "q4": 0.0, "q2p2": 0.0, "p4": 0.0, "constant": 1.0}},
+      "measured_range_kev": [210.0, 1840.0],
+      "published_mean": {"endpoint_kev": 1965.3, "mean_energy_kev": 731.69}
+    },
+    {
+      "parent_z": 77,
+      "parent_a": 194,
+      "daughter_level_kev": 328.5,
+      "reference": "Deutsch et al. (1965) Kolloquium ueber Beta-Zerfall, Heidelberg, p. 257",
+      "param": {"Polynomial": {"a": -0.01, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [1300.0, 1800.0],
+      "published_mean": {"endpoint_kev": 1918.5, "mean_energy_kev": 701.04}
+    },
+    {
+      "parent_z": 79,
+      "parent_a": 198,
+      "daughter_level_kev": 411.8,
+      "reference": "Paul (1965) Nucl. Phys. 72, 326",
+      "param": {"Polynomial": {"a": -0.057, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [100.0, 956.0],
+      "published_mean": {"endpoint_kev": 961, "mean_energy_kev": 308.77}
+    },
+    {
+      "parent_z": 79,
+      "parent_a": 199,
+      "daughter_level_kev": 0.0,
+      "reference": "Beekhuis & van Duinen (1968) Nucl. Phys. A 108, 382",
+      "param": {"Polynomial": {"a": -0.24, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [300.0, 430.0],
+      "published_mean": {"endpoint_kev": 452, "mean_energy_kev": 126.38}
+    },
+    {
+      "parent_z": 81,
+      "parent_a": 206,
+      "daughter_level_kev": 0.0,
+      "reference": "Wiesner et al. (1972) Nucl. Phys. A 191, 166; Flothmann et al. (1970) Phys. Rev. Lett. 25, 1719",
+      "param": {"Polynomial": {"a": -0.02, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [195.0, 1470.0],
+      "published_mean": {"endpoint_kev": 1532.4, "mean_energy_kev": 533.37}
+    },
+    {
+      "parent_z": 81,
+      "parent_a": 207,
+      "daughter_level_kev": 0.0,
+      "reference": "Trischuk & Kankeleit (1967) Nucl. Phys. A 90, 33",
+      "param": {"Polynomial": {"a": 0.024, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [130.0, 1290.0],
+      "published_mean": {"endpoint_kev": 1418, "mean_energy_kev": 495.65}
+    },
+    {
+      "parent_z": 82,
+      "parent_a": 209,
+      "daughter_level_kev": 0.0,
+      "reference": "Behrens et al. (1972) Z. Phys. 252, 349",
+      "param": {"Polynomial": {"a": 0.008, "b": 0.0, "c": 0.0}},
+      "measured_range_kev": [200.0, 613.0],
+      "published_mean": {"endpoint_kev": 644, "mean_energy_kev": 197.17}
+    },
+    {
+      "parent_z": 83,
+      "parent_a": 210,
+      "daughter_level_kev": 0.0,
+      "reference": "Grau Carles (2005) Nucl. Instrum. Methods A 551, 312",
+      "param": {"Polynomial": {"a": -0.47, "b": 0.0, "c": 0.065}},
+      "measured_range_kev": [60.0, 600.0],
+      "published_mean": {"endpoint_kev": 1161.2, "mean_energy_kev": 317.29}
+    }
+  ]
+}

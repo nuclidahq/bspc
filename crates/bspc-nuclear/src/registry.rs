@@ -10,8 +10,11 @@ use crate::form_factors::{FormFactorSet, evaluate_form_factor_shape};
 /// Parameterized or microscopic nuclear shape factor $C(W)$ for a non-unique transition.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ShapeFactorParam {
-    /// Empirical polynomial shape factor $C(W) = 1 + a W + b / W + c W^2 + d W^3$.
+    /// Empirical polynomial shape factor $C(W) = c_0 + a W + b / W + c W^2 + d W^3$.
     Polynomial {
+        /// Constant term $c_0$, 1 unless given.
+        #[serde(default = "one")]
+        constant: f64,
         /// Linear energy coefficient $a$.
         a: f64,
         /// Inverse-energy coefficient $b$.
@@ -23,7 +26,7 @@ pub enum ShapeFactorParam {
         d: f64,
     },
     /// Momentum expansion without Coulomb ratios, as some measurements report it:
-    /// $C(W) = a_1 q^2 + a_2 p^2 + b_1 q^4 + b_2 q^2 p^2 + b_3 p^4$.
+    /// $C(W) = a_1 q^2 + a_2 p^2 + b_1 q^4 + b_2 q^2 p^2 + b_3 p^4 + c$.
     Momentum {
         /// $q^2$ coefficient $a_1$.
         q2: f64,
@@ -35,6 +38,9 @@ pub enum ShapeFactorParam {
         q2p2: f64,
         /// $p^4$ coefficient $b_3$.
         p4: f64,
+        /// Constant term $c$.
+        #[serde(default)]
+        constant: f64,
     },
     /// Momentum expansion with a Coulomb ratio, $C(W) = c_0 q^2 + c_1 \lambda_2 p^2 + c_2$.
     SecondNonUnique {
@@ -84,16 +90,26 @@ impl ShapeFactorParam {
         let p_sq = (w * w - 1.0).max(0.0);
         let q_sq = (w0 - w).max(0.0).powi(2);
         match *self {
-            Self::Polynomial { a, b, c, d } => {
-                (1.0 + a * w + b / w + c * w * w + d * w.powi(3)).max(1.0e-6)
-            }
+            Self::Polynomial {
+                constant,
+                a,
+                b,
+                c,
+                d,
+            } => (constant + a * w + b / w + c * w * w + d * w.powi(3)).max(1.0e-6),
             Self::Momentum {
                 q2,
                 p2,
                 q4,
                 q2p2,
                 p4,
-            } => (q2 * q_sq + p2 * p_sq + q4 * q_sq * q_sq + q2p2 * q_sq * p_sq + p4 * p_sq * p_sq)
+                constant,
+            } => (q2 * q_sq
+                + p2 * p_sq
+                + q4 * q_sq * q_sq
+                + q2p2 * q_sq * p_sq
+                + p4 * p_sq * p_sq
+                + constant)
                 .max(1.0e-12),
             Self::SecondNonUnique { c0, c1, constant } => {
                 (c0 * q_sq + c1 * lambda(2) * p_sq + constant).max(1.0e-12)
@@ -109,6 +125,20 @@ impl ShapeFactorParam {
     }
 }
 
+/// Default constant term of [`ShapeFactorParam::Polynomial`].
+const fn one() -> f64 {
+    1.0
+}
+
+/// Published mean energy that belongs to a shape factor. It checks the transcription.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct PublishedMean {
+    /// Endpoint of the published calculation in keV.
+    pub endpoint_kev: f64,
+    /// Mean electron or positron energy at that endpoint in keV.
+    pub mean_energy_kev: f64,
+}
+
 /// Curated experimental or external shape-factor entry keyed by parent nuclide and daughter level.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ShapeFactorEntry {
@@ -122,6 +152,23 @@ pub struct ShapeFactorEntry {
     pub reference: String,
     /// Shape-factor parameterization or microscopic form-factor set.
     pub param: ShapeFactorParam,
+    /// Kinetic-energy range of the measurement in keV. Outside it, $C(W)$ is an extrapolation.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub measured_range_kev: Option<(f64, f64)>,
+    /// Published mean energy for this shape factor, when it follows from the formula.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub published_mean: Option<PublishedMean>,
+    /// Remark about the choice or the form of the coefficients.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+impl ShapeFactorEntry {
+    /// Fraction of the energy range $0..E_0$ that the measurement covers, if it is known.
+    pub fn measured_fraction(&self, endpoint_kev: f64) -> Option<f64> {
+        self.measured_range_kev
+            .map(|(low, high)| (high.min(endpoint_kev) - low).max(0.0) / endpoint_kev)
+    }
 }
 
 /// Pluggable trait for supplying nuclear shape factors or many-body NMEs (Dependency Inversion).
@@ -137,162 +184,23 @@ pub struct ExperimentalShapeRegistry {
 }
 
 impl ExperimentalShapeRegistry {
-    /// Construct the built-in registry of 10 measured non-unique forbidden shape factors.
+    /// Construct the built-in registry of measured non-unique forbidden shape factors.
     ///
-    /// The coefficients are those tabulated by X. Mougeot, Phys. Rev. C 91, 055504 (2015),
-    /// tables IV and V, from the measurement that each entry names. `99Tc`, `129I`, `137Cs`, and
-    /// `151Sm` are exceptions: see their entries. Outside the measured energy range (given with each
-    /// entry) a shape factor is an extrapolation.
-    #[allow(clippy::too_many_lines)]
+    /// The data file is `data/shape_factors.json`. Its coefficients are those tabulated by
+    /// X. Mougeot, Phys. Rev. C 91, 055504 (2015), tables IV and V, from the measurement that each
+    /// entry names. Entries with a `note` say where they differ from that table.
+    ///
+    /// A tabulated shape factor is left out when one of these statements is true:
+    ///
+    /// - it does not give its published mean energy to 0.5% (`74As`, `84Rb`, and `124I` positrons);
+    /// - it is first forbidden, and outside the measured range it changes more than two times as
+    ///   much as inside it (`175Yb` and `115mCd`);
+    /// - it contains the atomic exchange effect, which the engine calculates (`241Pu`);
+    /// - the parent is an isomer, which the lookup key cannot express (`150mEu` and `176mLu`);
+    /// - it is fourth forbidden (`113Cd`), which [`ShapeFactorParam`] does not cover.
     pub fn builtin() -> Self {
-        let entry =
-            |parent_z, parent_a, daughter_level_kev, reference: &str, param| ShapeFactorEntry {
-                parent_z,
-                parent_a,
-                daughter_level_kev,
-                reference: reference.to_string(),
-                param,
-            };
-        Self {
-            entries: vec![
-                // 36Cl (2+ -> 0+, 2NU), 6-709 keV
-                entry(
-                    17,
-                    36,
-                    0.0,
-                    "Rotzinger et al. (2008) J. Low Temp. Phys. 151, 1087",
-                    ShapeFactorParam::Polynomial {
-                        a: -0.282_715,
-                        b: -0.045_988,
-                        c: -0.491_739,
-                        d: 0.438_731,
-                    },
-                ),
-                // 87Rb (3/2- -> 9/2+, 3NU), 65-180 keV
-                entry(
-                    37,
-                    87,
-                    0.0,
-                    "Grau Carles & Kossert (2007) Nucl. Instrum. Methods A 572, 760",
-                    ShapeFactorParam::Momentum {
-                        q2: 0.0,
-                        p2: 0.0,
-                        q4: 1.0,
-                        q2p2: 0.305,
-                        p4: 0.011,
-                    },
-                ),
-                // 99Tc (9/2+ -> 5/2+, 2NU), 70-290 keV. Mean of the four published fits. It gives the
-                // directly measured mean energy, 98.45(20) keV; q^2 + 0.54 p^2 (1974) gives 95 keV.
-                entry(
-                    43,
-                    99,
-                    0.0,
-                    "Paulsen et al., arXiv:2309.14014",
-                    ShapeFactorParam::Momentum {
-                        q2: 1.0,
-                        p2: 0.644,
-                        q4: 0.0,
-                        q2p2: 0.0,
-                        p4: 0.0,
-                    },
-                ),
-                // 124Sb (3- -> 2+, 1NU to 602.7 keV), 1680-2250 keV
-                entry(
-                    51,
-                    124,
-                    602.7,
-                    "Nagarajan et al. (1969) Nucl. Phys. A 134, 433",
-                    ShapeFactorParam::SecondNonUnique {
-                        c0: 1.0,
-                        c1: 1.0,
-                        constant: 7.3,
-                    },
-                ),
-                // 129I (7/2+ -> 3/2+, 2NU to 39.6 keV), 55-145 keV. The table prints 3.16 q^2 + p^2,
-                // which gives a mean energy of 46 keV. The evaluated value is 37(1) keV. With
-                // 3.16^2 the mean is 36 keV, and the shape is the one that BetaShape 2.2 uses.
-                entry(
-                    53,
-                    129,
-                    39.6,
-                    "der Mateosian & Wu (1954) Phys. Rev. 95, 458",
-                    ShapeFactorParam::Momentum {
-                        q2: 1.0,
-                        p2: 0.1,
-                        q4: 0.0,
-                        q2p2: 0.0,
-                        p4: 0.0,
-                    },
-                ),
-                // 137Cs (7/2+ -> 3/2+, 2NU), 710-1125 keV. Approximation of the measured shape, whose
-                // formula has more terms. Above 520 keV it is within 0.6% (total variation) of the
-                // BetaShape 2.2 spectrum, which uses the measured shape.
-                entry(
-                    55,
-                    137,
-                    0.0,
-                    "Approximation of Behrens & Christmas (1983) Nucl. Phys. A 399, 131",
-                    ShapeFactorParam::SecondNonUnique {
-                        c0: 1.0,
-                        c1: 0.0085,
-                        constant: 0.0,
-                    },
-                ),
-                // 144Pr (0- -> 0+, 1NU), 350-2860 keV
-                entry(
-                    59,
-                    144,
-                    0.0,
-                    "Daniel & Kaschl (1966) Nucl. Phys. 76, 97",
-                    ShapeFactorParam::Polynomial {
-                        a: 0.0376,
-                        b: -0.118,
-                        c: -0.0077,
-                        d: 0.0,
-                    },
-                ),
-                // 151Sm (5/2- -> 5/2+, 1NU): measured to have an allowed shape
-                entry(
-                    62,
-                    151,
-                    0.0,
-                    "Bisch (2014) CEA-R-6393, cited in Mougeot (2015) Phys. Rev. C 91, 055504",
-                    ShapeFactorParam::Polynomial {
-                        a: 0.0,
-                        b: 0.0,
-                        c: 0.0,
-                        d: 0.0,
-                    },
-                ),
-                // 198Au (2- -> 2+, 1NU to 411.8 keV), 100-956 keV
-                entry(
-                    79,
-                    198,
-                    411.8,
-                    "Paul (1965) Nucl. Phys. 72, 326",
-                    ShapeFactorParam::Polynomial {
-                        a: -0.057,
-                        b: 0.0,
-                        c: 0.0,
-                        d: 0.0,
-                    },
-                ),
-                // 210Bi (RaE, 1- -> 0+, 1NU), 60-600 keV
-                entry(
-                    83,
-                    210,
-                    0.0,
-                    "Grau Carles (2005) Nucl. Instrum. Methods A 551, 312",
-                    ShapeFactorParam::Polynomial {
-                        a: -0.47,
-                        b: 0.0,
-                        c: 0.065,
-                        d: 0.0,
-                    },
-                ),
-            ],
-        }
+        Self::from_json(include_str!("../data/shape_factors.json"))
+            .expect("the built-in shape-factor file is valid")
     }
 
     /// Deserialize a custom registry from a JSON string.
@@ -303,6 +211,11 @@ impl ExperimentalShapeRegistry {
     /// Serialize this registry to a JSON string.
     pub fn to_json(&self) -> String {
         serde_json::to_string_pretty(self).expect("registry entries are finite and serializable")
+    }
+
+    /// All entries.
+    pub fn entries(&self) -> &[ShapeFactorEntry] {
+        &self.entries
     }
 
     /// Return the number of curated entries in this registry.
@@ -461,6 +374,9 @@ pub fn woods_saxon_first_non_unique_entry(
             jf
         ),
         param: ShapeFactorParam::BehrensBuhring(ff),
+        measured_range_kev: None,
+        published_mean: None,
+        note: None,
     })
 }
 
@@ -478,7 +394,6 @@ mod tests {
     #[test]
     fn builtin_registry_looks_up_and_evaluates_all_shape_variants() {
         let reg = ExperimentalShapeRegistry::builtin();
-        assert_eq!(reg.len(), 10);
         assert!(!reg.is_empty());
 
         // Mislabeled 59Fe (allowed) and 4NU 113Cd must not appear in the audited registry
@@ -592,6 +507,67 @@ mod tests {
         Nuclide::new(AtomicNumber::new(z).expect("z"), mass).expect("nuclide")
     }
 
+    /// Largest value of $C(W)$ divided by its smallest value between two kinetic energies.
+    fn spread(entry: &ShapeFactorEntry, low_kev: f64, high_kev: f64, endpoint_kev: f64) -> f64 {
+        let w = bspc_types::constants::kev_to_total_w;
+        let values = (0..=200).map(|i| {
+            let e = low_kev + (high_kev - low_kev) * f64::from(i) / 200.0;
+            let c = entry
+                .param
+                .evaluate(40.0, 0.014, w(e), w(endpoint_kev), &|_| 1.0);
+            // The lower limit of `evaluate` hides negative values.
+            assert!(c > 1.0e-3, "{entry:?} at {e} keV: {c}");
+            c
+        });
+        let (min, max) = values.fold((f64::INFINITY, 0.0_f64), |(lo, hi), c| {
+            (lo.min(c), hi.max(c))
+        });
+        max / min
+    }
+
+    #[test]
+    fn builtin_entries_are_unique_positive_and_safe_to_extrapolate() {
+        let reg = ExperimentalShapeRegistry::builtin();
+        assert_eq!(reg.len(), 54);
+        for entry in reg.entries() {
+            let nuclide = nuclide(entry.parent_z, entry.parent_a);
+            let found = reg.lookup(nuclide, entry.daughter_level_kev);
+            assert_eq!(
+                found.as_ref(),
+                Some(entry),
+                "two entries for one transition"
+            );
+
+            let Some((low, high)) = entry.measured_range_kev else {
+                continue;
+            };
+            assert!(0.0 < low && low < high, "{entry:?}");
+            let Some(published) = entry.published_mean else {
+                continue;
+            };
+            let endpoint = published.endpoint_kev;
+            // The shapes of 94Nb (q^2) and 58Co (p^2) are zero at one end of the spectrum.
+            let zero_at_one_end = [(41, 94), (27, 58)].contains(&(entry.parent_z, entry.parent_a));
+            if !zero_at_one_end {
+                let growth = spread(entry, 0.0, endpoint, endpoint)
+                    / spread(entry, low, high.min(endpoint), endpoint);
+                // At most 2 for first forbidden entries. 46Sc (2.3) and 87Rb (2.2) are higher order.
+                assert!(growth < 2.5, "{entry:?}: {growth}");
+            }
+        }
+    }
+
+    #[test]
+    fn measured_fraction_is_the_covered_part_of_the_spectrum() {
+        let reg = ExperimentalShapeRegistry::builtin();
+        let bi = reg.lookup(nuclide(83, 210), 0.0).expect("210Bi");
+        // Measured from 60 to 600 keV
+        assert!((bi.measured_fraction(1200.0).expect("range") - 0.45).abs() < 1e-12);
+        assert!((bi.measured_fraction(300.0).expect("range") - 0.8).abs() < 1e-12);
+        let sm = reg.lookup(nuclide(62, 151), 0.0).expect("151Sm");
+        assert!(sm.measured_fraction(76.0).is_none());
+    }
+
     #[test]
     fn shape_variants_match_hand_calculated_values() {
         let reg = ExperimentalShapeRegistry::builtin();
@@ -619,6 +595,7 @@ mod tests {
         let close = |a: f64, b: f64| (a - b).abs() < 1e-12;
         assert!(close(
             value(ShapeFactorParam::Polynomial {
+                constant: 1.0,
                 a: 0.1,
                 b: 0.2,
                 c: 0.3,
@@ -632,7 +609,8 @@ mod tests {
                 p2: 0.2,
                 q4: 0.3,
                 q2p2: 0.4,
-                p4: 0.5
+                p4: 0.5,
+                constant: 0.0,
             }),
             0.1 + 0.6 + 0.3 + 1.2 + 4.5
         ));

@@ -516,6 +516,49 @@ mod tests {
         ));
     }
 
+    /// Dataset with one non-unique forbidden branch, for a registry entry.
+    fn entry_dataset(entry: &ShapeFactorEntry, mode: DecayMode, endpoint_kev: f64) -> DecayDataset {
+        let mut ds = parse_first_decay(CO60_ENSDF).expect("parse co60");
+        let mass = MassNumber::new(entry.parent_a).expect("a");
+        let nuclide =
+            |z: u8| Nuclide::new(AtomicNumber::new(z).expect("z"), mass).expect("nuclide");
+        let positron = mode == DecayMode::BetaPlus;
+        ds.parent.nuclide = nuclide(entry.parent_z);
+        ds.daughter = nuclide(entry.parent_z + 1 - 2 * u8::from(positron));
+        ds.branches.truncate(1);
+        let branch = &mut ds.branches[0];
+        branch.mode = mode;
+        branch.transition_class = TransitionClass::NonUniqueForbidden(1);
+        branch.daughter_level_kev = bspc_types::Uncertain::exact(entry.daughter_level_kev);
+        branch.endpoint_kev = Some(bspc_types::Uncertain::exact(endpoint_kev));
+        ds
+    }
+
+    #[test]
+    fn builtin_shapes_give_their_published_mean_energies() {
+        let registry = ExperimentalShapeRegistry::builtin();
+        let engine = SpectrumEngine::new(PhysicsConfig::analytical());
+        let mut checked = 0;
+        for entry in registry.entries() {
+            let Some(published) = entry.published_mean else {
+                continue;
+            };
+            // 58Co is the only positron emitter in the registry.
+            let mode = if entry.parent_z == 27 {
+                DecayMode::BetaPlus
+            } else {
+                DecayMode::BetaMinus
+            };
+            let ds = entry_dataset(entry, mode, published.endpoint_kev);
+            let grid = EnergyGrid::linear_kev(0.0, published.endpoint_kev, 3).expect("grid");
+            let result = engine.compute_dataset(&ds, &grid).expect("spectrum");
+            let ratio = result.mean_energy_kev / published.mean_energy_kev;
+            assert!((ratio - 1.0).abs() < 5.0e-3, "{entry:?}: {ratio}");
+            checked += 1;
+        }
+        assert_eq!(checked, 45);
+    }
+
     #[test]
     fn measured_shapes_give_no_approximation_warning() {
         let nuclide = |z: u8, a: u16| {
@@ -699,7 +742,7 @@ mod tests {
 
         // Unmeasured 141Ce -> 141Pr (1f7/2 -> 1d5/2) uses the single-particle estimate
         let ce = engine
-            .lookup_custom_shape(nuc(58, 141), nuc(59, 141), nu1, 145.4, 1.9, 6.2)
+            .lookup_custom_shape(nuc(58, 141), nuc(59, 141), nu1, 1000.0, 1.9, 6.2)
             .expect("141Ce estimate");
         assert!(ce.reference.contains("Woods-Saxon"));
 
@@ -720,7 +763,7 @@ mod tests {
         let no_ws = SpectrumEngine::new(PhysicsConfig::analytical());
         assert!(
             no_ws
-                .lookup_custom_shape(nuc(58, 141), nuc(59, 141), nu1, 145.4, 1.9, 6.2)
+                .lookup_custom_shape(nuc(58, 141), nuc(59, 141), nu1, 1000.0, 1.9, 6.2)
                 .is_none()
         );
     }

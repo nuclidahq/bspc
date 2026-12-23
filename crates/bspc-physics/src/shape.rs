@@ -4,6 +4,7 @@
 use bspc_math::ln_factorial;
 use bspc_nuclear::ShapeFactorEntry;
 use bspc_types::TransitionClass;
+use bspc_types::constants::total_w_to_kev;
 
 use crate::fermi::signed_z;
 use crate::traits::{ShapeFactorModel, TransitionContext};
@@ -53,8 +54,15 @@ impl ShapeFactorModel for StandardShapeModel {
         unique_forbidden_shape(w, ctx.w0, order, electron_term)
     }
 
-    fn is_xi_approximation(&self, transition_class: TransitionClass) -> bool {
-        matches!(transition_class, TransitionClass::NonUniqueForbidden(_))
+    fn warning(&self, ctx: &TransitionContext) -> Option<(&'static str, String)> {
+        matches!(ctx.transition_class, TransitionClass::NonUniqueForbidden(_)).then(|| {
+            (
+                "SHAPE_XI_APPROXIMATION",
+                "Non-unique forbidden transition evaluated with analytical xi-approximation \
+                 (C(W)=1)"
+                    .to_string(),
+            )
+        })
     }
 
     fn describe(&self, transition_class: TransitionClass) -> String {
@@ -69,6 +77,9 @@ impl ShapeFactorModel for StandardShapeModel {
         }
     }
 }
+
+/// A measured shape factor that covers less of the energy range than this gives a warning.
+const MIN_MEASURED_FRACTION: f64 = 0.5;
 
 /// Nuclear shape-factor model backed by an experimental or microscopic `ShapeFactorEntry`.
 #[derive(Debug, Clone)]
@@ -101,8 +112,19 @@ impl ShapeFactorModel for CustomNuclearShapeModel {
                 .evaluate(zs, ctx.nuclear_radius_nat, w, ctx.w0, &lambda)
     }
 
-    fn is_xi_approximation(&self, _transition_class: TransitionClass) -> bool {
-        false
+    fn warning(&self, ctx: &TransitionContext) -> Option<(&'static str, String)> {
+        self.entry
+            .measured_fraction(total_w_to_kev(ctx.w0))
+            .filter(|&fraction| fraction < MIN_MEASURED_FRACTION)
+            .map(|fraction| {
+                (
+                    "SHAPE_EXTRAPOLATED",
+                    format!(
+                        "The measured shape factor covers only {:.0}% of the energy range",
+                        100.0 * fraction
+                    ),
+                )
+            })
     }
 
     fn describe(&self, _transition_class: TransitionClass) -> String {
@@ -153,7 +175,7 @@ mod tests {
         assert!((model.evaluate(&context(allowed), w, &term) - 0.9).abs() < 1e-15);
         assert_eq!(model.max_partial_wave(allowed), 1);
         assert!(model.describe(allowed).contains("Allowed"));
-        assert!(!model.is_xi_approximation(allowed));
+        assert!(model.warning(&context(allowed)).is_none());
 
         let unique = TransitionClass::UniqueForbidden(1);
         let ctx = context(unique);
@@ -161,19 +183,20 @@ mod tests {
         assert!((model.evaluate(&ctx, w, &term) - expected).abs() < 1e-12);
         assert_eq!(model.max_partial_wave(unique), 2);
         assert!(model.describe(unique).contains("unique 1"));
-        assert!(!model.is_xi_approximation(unique));
+        assert!(model.warning(&ctx).is_none());
 
         let non_unique = TransitionClass::NonUniqueForbidden(1);
         assert!((model.evaluate(&context(non_unique), w, &term) - 0.9).abs() < 1e-15);
         assert_eq!(model.max_partial_wave(non_unique), 1);
         assert!(model.describe(non_unique).contains("Xi-approximation"));
-        assert!(model.is_xi_approximation(non_unique));
+        let (code, _) = model.warning(&context(non_unique)).expect("warning");
+        assert_eq!(code, "SHAPE_XI_APPROXIMATION");
     }
 
     #[test]
     fn measured_shape_applies_each_partial_wave_term() {
         let class = TransitionClass::NonUniqueForbidden(2);
-        let model = CustomNuclearShapeModel::new(ShapeFactorEntry {
+        let entry = ShapeFactorEntry {
             parent_z: 55,
             parent_a: 137,
             daughter_level_kev: 0.0,
@@ -183,9 +206,12 @@ mod tests {
                 c1: 3.0,
                 constant: 0.0,
             },
-        });
+            measured_range_kev: None,
+            published_mean: None,
+            note: None,
+        };
+        let model = CustomNuclearShapeModel::new(entry.clone());
         assert_eq!(model.max_partial_wave(class), 2);
-        assert!(!model.is_xi_approximation(class));
         assert_eq!(model.describe(class), "Measured");
 
         // C = 2 q^2 (1 + eta_1) + 3 p^2 lambda_2 (1 + eta_2)
@@ -193,5 +219,19 @@ mod tests {
         let c = model.evaluate(&ctx, 1.5, &|k| if k == 1 { 1.1 } else { 1.7 });
         let expected = 2.0 * (ctx.w0 - 1.5).powi(2) * 1.1 + 3.0 * 1.7;
         assert!((c - expected).abs() < 1e-12);
+
+        // The endpoint is 547 keV: a range of 200 keV is less than half of it, 400 keV is not.
+        let warning = |measured_range_kev| {
+            CustomNuclearShapeModel::new(ShapeFactorEntry {
+                measured_range_kev,
+                ..entry.clone()
+            })
+            .warning(&ctx)
+        };
+        assert!(warning(None).is_none());
+        assert!(warning(Some((100.0, 500.0))).is_none());
+        let (code, message) = warning(Some((100.0, 300.0))).expect("warning");
+        assert_eq!(code, "SHAPE_EXTRAPOLATED");
+        assert!(message.contains("37%"), "{message}");
     }
 }

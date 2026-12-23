@@ -162,6 +162,27 @@ GOLDEN_MATRIX: tuple[GoldenNuclide, ...] = (
     GoldenNuclide(212, "Pb", "non_unique_1st", ("bm",)),
     GoldenNuclide(212, "Bi", "non_unique_1st", ("bm",)),
     GoldenNuclide(228, "Ac", "non_unique_1st", ("bm",)),
+    # Transitions with a measured shape factor in the built-in registry
+    GoldenNuclide(72, "Ga", "non_unique_1st", ("bm",)),
+    GoldenNuclide(74, "As", "non_unique_1st", ("bm",)),
+    GoldenNuclide(76, "As", "non_unique_1st", ("bm",)),
+    GoldenNuclide(94, "Nb", "non_unique_2nd", ("bm",)),
+    GoldenNuclide(111, "Ag", "non_unique_1st", ("bm",)),
+    GoldenNuclide(122, "Sb", "non_unique_1st", ("bm",)),
+    GoldenNuclide(135, "Cs", "non_unique_2nd", ("bm",)),
+    GoldenNuclide(139, "Ba", "non_unique_1st", ("bm",)),
+    GoldenNuclide(142, "Pr", "non_unique_1st", ("bm",)),
+    GoldenNuclide(143, "Pr", "non_unique_1st", ("bm",)),
+    GoldenNuclide(146, "Pm", "non_unique_1st", ("bm",)),
+    GoldenNuclide(147, "Nd", "non_unique_1st", ("bm",)),
+    GoldenNuclide(172, "Tm", "non_unique_1st", ("bm",)),
+    GoldenNuclide(185, "W", "non_unique_1st", ("bm",)),
+    GoldenNuclide(187, "W", "non_unique_1st", ("bm",)),
+    GoldenNuclide(194, "Ir", "non_unique_1st", ("bm",)),
+    GoldenNuclide(199, "Au", "non_unique_1st", ("bm",)),
+    GoldenNuclide(206, "Tl", "non_unique_1st", ("bm",)),
+    GoldenNuclide(207, "Tl", "non_unique_1st", ("bm",)),
+    GoldenNuclide(209, "Pb", "non_unique_1st", ("bm",)),
 )
 
 

@@ -78,8 +78,8 @@ pub trait ShapeFactorModel: Send + Sync {
     /// $1 \le k \le$ [`Self::max_partial_wave`]. Thus the result includes atomic exchange.
     fn evaluate(&self, ctx: &TransitionContext, w: f64, electron_term: &dyn Fn(u32) -> f64) -> f64;
 
-    /// Whether the model uses the $\xi$-approximation $C(W) = 1$ for a non-unique transition.
-    fn is_xi_approximation(&self, transition_class: TransitionClass) -> bool;
+    /// Warning about the validity of $C(W)$ for this transition, as a code and a message.
+    fn warning(&self, ctx: &TransitionContext) -> Option<(&'static str, String)>;
 
     /// Human-readable description of the shape factor used.
     fn describe(&self, transition_class: TransitionClass) -> String;

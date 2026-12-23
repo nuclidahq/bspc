@@ -174,7 +174,39 @@
     "ensdf/Bi-212.ens": "ad1dc1a9628637a72acb980525ad43bafa3d2d85fab928fadb4d6e02d0492560",
     "livechart/212bi.json": "f729db1b3332fe13ce5e2dddae7539e8126737ccb6a6063dd0a2c1efff986f7b",
     "ensdf/Ac-228.ens": "1502412d77205b077c671336733260ab37b5b787be81cf17ae72c572a1043589",
-    "livechart/228ac.json": "91e9a11aa961de85338b0c0d90495e8a7f5a56fb5d040342f29163a88fccb32e"
+    "livechart/228ac.json": "91e9a11aa961de85338b0c0d90495e8a7f5a56fb5d040342f29163a88fccb32e",
+    "livechart/72ga.json": "935c70051c11274a0423b6613d9bfff294c007821cfe448cfd42e4f72644e568",
+    "livechart/74as.json": "0eb7e944225f49c7c388250060fdc0a51ba4810cca3e05e85a6091748353ba49",
+    "ensdf/As-76.ens": "f41492b1c5ce6cedef45b876f0059fd621f4420bb57803e26dcb484f856d408e",
+    "livechart/76as.json": "93c18315d6271c45e92409c524420f036e31b01fb20834e0a550e7dd521e71c0",
+    "ensdf/Nb-94.ens": "0bda888580dcfe68ba8c07217a49c9cf8fa545a52dcc7a32959dea6499589dde",
+    "livechart/94nb.json": "f5e28cb37c94b5c2b7e7d0753c325ac3fd4dc8292cb7ec5f7718c2e90d66650c",
+    "ensdf/Ag-111.ens": "504a4b875312c792616b56835ffaae74150f499c1d62b1b31d2d3caf8cb40cf8",
+    "livechart/111ag.json": "46176e3a93116564dac5cb9a5dc524a02fb01019edb2ae9036db3552bc93c4d1",
+    "livechart/122sb.json": "f074cdbca6107a69cbf086e153ad76cab67df84b713f907ee5f39bc55f78b79e",
+    "livechart/135cs.json": "ee68d1c988b844831246c479721e37805bb8277742cb8a73a2de02e11709d899",
+    "ensdf/Ba-139.ens": "96f1258a4c15c48e88680d9119bde0a4d0aa314bb65dfaf116774b060e42f5ff",
+    "livechart/139ba.json": "209ab1272b44e064b004dd4e78da3850abbce4460b232bfb59a0e884c49e1f74",
+    "ensdf/Pr-142.ens": "af45912f97f703631a166b24e5fc7bb04e66eaa7e39a2403fc422a240d5d0e53",
+    "livechart/142pr.json": "dd8787996209dea58a14876b7c9989dbe5380f3088794691df83b28426a7b2bc",
+    "livechart/143pr.json": "a7174ca27fde79952a0e4e003237e3c4df17297674e090ff5f7aba6aeb7924bc",
+    "livechart/146pm.json": "6b1bae81a7823025a7712a257189517c5d85ee44c83aed41f7b9cbd34904dacb",
+    "ensdf/Nd-147.ens": "8e8832075fb6ee688954e69cb215efad48e8c607d3aea0f2b0699dcc154dd94c",
+    "livechart/147nd.json": "4c9d4952ea3672c0a95b2e1724ac9a94edc59a7e98b23542e434916de8cca84c",
+    "livechart/172tm.json": "50af99a85f67249d67ae5d3712928b0ee5b0a4d4082a13d8bb9172908dffd23a",
+    "ensdf/W-185.ens": "828e856f46adb18ad8e3f8cc6ca49cffa27ed0a685ab31113fb586115a64924e",
+    "livechart/185w.json": "e2e263e5898fb3bb129f4f3ff2cea1caf23ec6c3206ece7ffb19a8b9ebbaab4c",
+    "livechart/187w.json": "e24ae37b0b7c2f798a5d3c8ffc86f7e4c040572c28bd9cb61a986c7bbf91d7c3",
+    "ensdf/Ir-194.ens": "83fae25c6b2c810b1fed8de1dcdf8b2d358e128f33f59dfa351e82a0f653217b",
+    "livechart/194ir.json": "dfc013aa17b5ea78fea8295ebe01d500184bce9d7229b95fa5a6dbd95528ee0b",
+    "ensdf/Au-199.ens": "73d02bd652568357c969771812b63ed5720c37894e9ff1f0bea7bbc45619e73d",
+    "livechart/199au.json": "4b5535cbc2ab1f6e9176b86820d2f5b268a146142ea07546d3a2c6cb0f71d185",
+    "ensdf/Tl-206.ens": "5646a0d53d767e18a9371b832694aa8a26c8669dd799914907d6af93b402038c",
+    "livechart/206tl.json": "c90835daa13fbc8fdfe29bd47dfbbeae2518a4b066e3314c9c392f8edc5dedee",
+    "ensdf/Tl-207.ens": "ed052a0f65b89f62282f45d6f38798de7dd01c2d297bf417b7bb0c6a57147b6c",
+    "livechart/207tl.json": "e1d3d382bffbac3d70669fe1ff825f5236f3e0b6fef7601706ec844698bd69d1",
+    "ensdf/Pb-209.ens": "d572c286f3408f797182165c270f5737e0db588c6c628d8c2d48f5162a50ff88",
+    "livechart/209pb.json": "9d9e6d2b6697ff82591afd7cafb0b85334e814343b8c9aaedafb0c4b34a2ea02"
   },
   "nuclides": [
     {
@@ -606,6 +638,106 @@
       "nuclide": "Ac-228",
       "iaea_id": "228ac",
       "ensdf_file": "ensdf/Ac-228.ens"
+    },
+    {
+      "nuclide": "Ga-72",
+      "iaea_id": "72ga",
+      "ensdf_file": null
+    },
+    {
+      "nuclide": "As-74",
+      "iaea_id": "74as",
+      "ensdf_file": null
+    },
+    {
+      "nuclide": "As-76",
+      "iaea_id": "76as",
+      "ensdf_file": "ensdf/As-76.ens"
+    },
+    {
+      "nuclide": "Nb-94",
+      "iaea_id": "94nb",
+      "ensdf_file": "ensdf/Nb-94.ens"
+    },
+    {
+      "nuclide": "Ag-111",
+      "iaea_id": "111ag",
+      "ensdf_file": "ensdf/Ag-111.ens"
+    },
+    {
+      "nuclide": "Sb-122",
+      "iaea_id": "122sb",
+      "ensdf_file": null
+    },
+    {
+      "nuclide": "Cs-135",
+      "iaea_id": "135cs",
+      "ensdf_file": null
+    },
+    {
+      "nuclide": "Ba-139",
+      "iaea_id": "139ba",
+      "ensdf_file": "ensdf/Ba-139.ens"
+    },
+    {
+      "nuclide": "Pr-142",
+      "iaea_id": "142pr",
+      "ensdf_file": "ensdf/Pr-142.ens"
+    },
+    {
+      "nuclide": "Pr-143",
+      "iaea_id": "143pr",
+      "ensdf_file": null
+    },
+    {
+      "nuclide": "Pm-146",
+      "iaea_id": "146pm",
+      "ensdf_file": null
+    },
+    {
+      "nuclide": "Nd-147",
+      "iaea_id": "147nd",
+      "ensdf_file": "ensdf/Nd-147.ens"
+    },
+    {
+      "nuclide": "Tm-172",
+      "iaea_id": "172tm",
+      "ensdf_file": null
+    },
+    {
+      "nuclide": "W-185",
+      "iaea_id": "185w",
+      "ensdf_file": "ensdf/W-185.ens"
+    },
+    {
+      "nuclide": "W-187",
+      "iaea_id": "187w",
+      "ensdf_file": null
+    },
+    {
+      "nuclide": "Ir-194",
+      "iaea_id": "194ir",
+      "ensdf_file": "ensdf/Ir-194.ens"
+    },
+    {
+      "nuclide": "Au-199",
+      "iaea_id": "199au",
+      "ensdf_file": "ensdf/Au-199.ens"
+    },
+    {
+      "nuclide": "Tl-206",
+      "iaea_id": "206tl",
+      "ensdf_file": "ensdf/Tl-206.ens"
+    },
+    {
+      "nuclide": "Tl-207",
+      "iaea_id": "207tl",
+      "ensdf_file": "ensdf/Tl-207.ens"
+    },
+    {
+      "nuclide": "Pb-209",
+      "iaea_id": "209pb",
+      "ensdf_file": "ensdf/Pb-209.ens"
     }
   ]
 }
