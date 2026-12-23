@@ -8,7 +8,7 @@ use std::f64::consts::PI;
 use bspc_atomic::{
     BoundWavefunction, RadialPotential, electronic_configuration, solve_bound_dirac,
 };
-use bspc_types::constants::{ELECTRON_MASS_KEV, fm_to_natural, kev_to_total_w};
+use bspc_types::constants::{ELECTRON_MASS_KEV, kev_to_total_w};
 use bspc_types::{AtomicNumber, DecayMode, EnergyGrid, MassNumber, TransitionClass};
 
 use crate::binding_energies::experimental_binding_energy_kev;
@@ -33,7 +33,7 @@ pub struct EcShellCapture {
     pub binding_energy_kev: f64,
     /// Emitted monoenergetic neutrino energy $E_{\nu,x} = Q_{EC}^* - B_x(Z_d)$ in keV.
     pub neutrino_energy_kev: f64,
-    /// Squared bound radial wavefunction amplitude $\beta_x^2$ at $R_{\text{nuc}}$.
+    /// Squared bound-state Coulomb amplitude $\beta_x^2$ (leading coefficient at the origin).
     pub beta_x_sq: f64,
     /// Bahcall (1963) / Vatai (1970) atomic exchange and overlap factor $B_x$.
     pub exchange_overlap_bx: f64,
@@ -166,28 +166,18 @@ fn normalize_ec_shells(
 }
 
 /// Compute the Vatai (1970) / Bambynek (1977) exchange-and-overlap factor $B_{n\kappa}$
-/// for an $s_{1/2}$ (`use_p = true`) or $p_{1/2}$ (`use_p = false`) subshell using
+/// for an $s_{1/2}$ or $p_{1/2}$ subshell using
 /// final-state closure completeness without artificial clamping.
 fn vatai_channel_exchange(
     parent_orbs: &[(BoundWavefunction, u8)],
     overlap: &[Vec<f64>],
     idx: usize,
-    use_p: bool,
 ) -> f64 {
-    let wf_i = if use_p {
-        parent_orbs[idx].0.p_at_r_nuc
-    } else {
-        parent_orbs[idx].0.q_at_r_nuc
-    };
     let mut ex_amp = 1.0;
     for (m, (m_wf, _)) in parent_orbs.iter().enumerate() {
         if m != idx {
-            let wf_m = if use_p {
-                m_wf.p_at_r_nuc
-            } else {
-                m_wf.q_at_r_nuc
-            };
-            ex_amp -= (overlap[m][idx] / overlap[m][m]) * (wf_m / wf_i);
+            ex_amp -=
+                (overlap[m][idx] / overlap[m][m]) * (m_wf.amplitude / parent_orbs[idx].0.amplitude);
         }
     }
     ex_amp * ex_amp
@@ -212,7 +202,7 @@ fn resolve_shell_wf_and_bx(
                 .expect("s1/2 orbital solved");
             (
                 s_parent[idx].0.clone(),
-                vatai_channel_exchange(s_parent, s_overlap, idx, true),
+                vatai_channel_exchange(s_parent, s_overlap, idx),
             )
         }
         1 => {
@@ -222,7 +212,7 @@ fn resolve_shell_wf_and_bx(
                 .expect("p1/2 orbital solved");
             (
                 p_parent[idx].0.clone(),
-                vatai_channel_exchange(p_parent, p_overlap, idx, false),
+                vatai_channel_exchange(p_parent, p_overlap, idx),
             )
         }
         _ => (
@@ -246,7 +236,6 @@ pub fn compute_ec_branch(
         )));
     }
 
-    let r_nat = fm_to_natural(input.nuclear_radius_fm);
     let include_p32 = matches!(input.transition_class, TransitionClass::UniqueForbidden(1));
     let cfg = electronic_configuration(input.z_parent);
     let (s_parent, s_overlap) = solve_channel_overlaps(&cfg, parent_pot, daughter_pot, -1);
@@ -269,16 +258,9 @@ pub fn compute_ec_branch(
             continue;
         }
         let q_x = e_nu_kev / ELECTRON_MASS_KEV;
-        let beta_x_sq = match sub.kappa {
-            -1 | -2 => (wf.p_at_r_nuc / r_nat).powi(2),
-            _ => (wf.q_at_r_nuc / r_nat).powi(2),
-        };
+        let beta_x_sq = wf.amplitude.powi(2);
         let shape_weight = if include_p32 {
-            if sub.kappa == -2 {
-                9.0 / (r_nat * r_nat)
-            } else {
-                q_x * q_x
-            }
+            if sub.kappa == -2 { 9.0 } else { q_x * q_x }
         } else {
             1.0
         };

@@ -105,7 +105,7 @@ $$\frac{dP_\kappa}{dr} = -\frac{\kappa}{r} P_\kappa + \bigl(W + 1 - V(r)\bigr) Q
 - **Boundary & normalization**: Frobenius series at $r \to 0$ inside the finite nucleus; asymptotic matching at $r_{\text{match}}$ to exact Dirac–Coulomb $(F_\kappa, G_\kappa)$ for phase shift $\delta_\kappa$ and energy-scale normalization. Bound states via outward/inward shooting, node-counting bisection, and relativistic perturbative energy refinement ($|\Delta E / E| < 10^{-12}$).
 
 ### 3.5 Behrens–Bühring Formalism, Shape Factors & Non-Unique NMEs
-- Exact inner Coulomb functions $F_0 L_0$, $\lambda_k$, $M_k(k_e, k_\nu)$, $m_k(k_e, k_\nu)$ extracted directly from normalized Dirac wavefunctions at $r = R$.
+- Exact inner Coulomb functions $F_0 L_0$, $\lambda_k$, $M_k(k_e, k_\nu)$, $m_k(k_e, k_\nu)$ extracted from the Coulomb amplitudes $\alpha_\kappa$ (leading coefficients at the origin) of normalized Dirac wavefunctions, as Behrens and Bühring define them.
 - **Allowed** ($C(W) = 1$ + finite-size/recoil/weak-magnetism) and **Unique $L$-th forbidden**:
   $$C_U^{(L)}(W) = (2L - 1)!! \sum_{k=1}^{L+1} \lambda_k(Z, W) \, \frac{p^{2(k-1)} q^{2(L + 1 - k)}}{(2k - 1)!\,(2L + 1 - 2k)!}$$
 - **Non-unique forbidden hierarchy** (configurable & recorded in `PhysicsProvenance`):
@@ -115,8 +115,8 @@ $$\frac{dP_\kappa}{dr} = -\frac{\kappa}{r} P_\kappa + \bigl(W + 1 - V(r)\bigr) Q
   4. **$\xi$-Approximation fallback** (explicitly flagged in `PhysicsProvenance`).
 
 ### 3.6 Atomic Exchange, Electron Capture & Uncertainty Propagation
-- **Atomic Exchange ($\beta^-$)**: Both Harston–Pyper / Mougeot orthogonalized exchange (`standard_dirac`) and full Löwdin non-orthogonal determinant exchange (`high_precision`, Nitescu et al. 2023).
-- **Electron Capture (EC)**: Subshell probabilities $P_K, P_{L1}, P_{L2}, P_{L3}, P_M, P_{N+}$ from bound Dirac amplitudes $\beta_x(R)$, neutrino phase space $q_x = Q_{\text{EC}} - E_{\text{level}} - B_x^{\text{bind}}$, Bahcall/Vatai/Mougeot overlap & exchange $B_x$, and $EC/\beta^+$ ratio.
+- **Atomic Exchange ($\beta^-$)**: Both Harston–Pyper / Mougeot orthogonalized exchange (`standard_dirac`) and full Löwdin non-orthogonal determinant exchange (`high_precision`, Nitescu et al. 2023). For unique forbidden decays, each partial wave $k$ has its own correction $1 + \eta_k$ from the $\kappa = \pm k$ orbitals (Mougeot 2023; arXiv:2007.13686).
+- **Electron Capture (EC)**: Subshell probabilities $P_K, P_{L1}, P_{L2}, P_{L3}, P_M, P_{N+}$ from bound Dirac Coulomb amplitudes $\beta_x$, neutrino phase space $q_x = Q_{\text{EC}} - E_{\text{level}} - B_x^{\text{bind}}$, Bahcall/Vatai/Mougeot overlap & exchange $B_x$, and $EC/\beta^+$ ratio.
 - **Uncertainty Propagation**: Analytic linear Jacobian propagation (default) and seeded Monte Carlo propagation of ENSDF uncertainties $(Q, E_{\text{level}}, I_\beta, T_{1/2})$ to $\langle E_\beta \rangle$, $\log ft$, and per-bin spectrum uncertainties.
 
 ---

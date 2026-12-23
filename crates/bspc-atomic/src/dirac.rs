@@ -46,6 +46,9 @@ pub struct ContinuumWavefunction {
     pub p_at_r_nuc: f64,
     /// Normalized lower component $Q_\kappa(R)$ at the nuclear radius $R$.
     pub q_at_r_nuc: f64,
+    /// Coulomb amplitude: $\lim_{r \to 0} P_\kappa / r^{|\kappa|}$ for $\kappa < 0$ and
+    /// $\lim_{r \to 0} Q_\kappa / r^{|\kappa|}$ for $\kappa > 0$ (see `coulomb_amplitude`).
+    pub amplitude: f64,
     /// Radial grid points (natural units) from origin to matching radius.
     pub r_grid: Vec<f64>,
     /// Energy-normalized upper component $P_\kappa(r)$ on `r_grid`.
@@ -67,6 +70,8 @@ pub struct BoundWavefunction {
     pub p_at_r_nuc: f64,
     /// Normalized lower component $Q_{n\kappa}(R)$ at the nuclear radius $R$.
     pub q_at_r_nuc: f64,
+    /// Coulomb amplitude, defined as for [`ContinuumWavefunction::amplitude`].
+    pub amplitude: f64,
     /// Radial grid points (natural units).
     pub r_grid: Vec<f64>,
     /// Normalized upper component $P_{n\kappa}(r)$ on `r_grid`.
@@ -126,6 +131,28 @@ impl DiracOde<'_> {
             q + (dr / 6.0) * (k1q + 2.0 * k2q + 2.0 * k3q + k4q),
         )
     }
+}
+
+/// Coulomb amplitude of the regular solution $\kappa$ sampled on a grid that starts at $r_0 \ll R$.
+///
+/// Behrens and Bühring define $F_0 L_0$, $\lambda_k$, and $\beta_x$ from the leading coefficient of
+/// the dominant component at the origin. A finite nucleus has such a coefficient. For a point
+/// nucleus the wavefunction is singular at the origin, so the conventional $F_{k-1}$ uses
+/// $\sqrt{P^2 + Q^2}$ at the nuclear radius (`idx_nuc`).
+fn coulomb_amplitude(
+    is_point_nucleus: bool,
+    kappa: i32,
+    (r, p, q): (&[f64], &[f64], &[f64]),
+    idx_nuc: usize,
+) -> f64 {
+    let i = if is_point_nucleus { idx_nuc } else { 0 };
+    let dominant = if kappa < 0 { p[i] } else { q[i] };
+    let value = if is_point_nucleus {
+        p[i].hypot(q[i]).copysign(dominant)
+    } else {
+        dominant
+    };
+    value / r[i].powi(kappa.abs())
 }
 
 /// Frobenius origin boundary condition $(P(r_0), Q(r_0))$ at tiny radius $r_0 \ll R$.
@@ -311,6 +338,12 @@ fn solve_continuum_dirac_impl(
         inner_phase_shift: delta,
         p_at_r_nuc: p_grid[idx_nuc],
         q_at_r_nuc: q_grid[idx_nuc],
+        amplitude: coulomb_amplitude(
+            pot.is_point_nucleus(),
+            kappa,
+            (&r_grid, &p_grid, &q_grid),
+            idx_nuc,
+        ),
         r_grid,
         p_grid,
         q_grid,
@@ -533,6 +566,12 @@ pub fn solve_bound_dirac(
         energy_w: w_star,
         p_at_r_nuc: shot.p_grid[shot.idx_nuc],
         q_at_r_nuc: shot.q_grid[shot.idx_nuc],
+        amplitude: coulomb_amplitude(
+            pot.is_point_nucleus(),
+            kappa,
+            (&shot.r_grid, &shot.p_grid, &shot.q_grid),
+            shot.idx_nuc,
+        ),
         r_grid: shot.r_grid,
         p_grid: shot.p_grid,
         q_grid: shot.q_grid,
@@ -631,6 +670,14 @@ mod tests {
                 + wf_m1.q_at_r_nuc.powi(2)
                 + wf_p1.p_at_r_nuc.powi(2)
                 + wf_p1.q_at_r_nuc.powi(2));
+        // Finite nucleus: P/r is largest at the origin, so the amplitude exceeds the surface value
+        assert!(wf_m1.amplitude.abs() > (wf_m1.p_at_r_nuc / r).abs());
+        assert!((wf_m1.amplitude * r / wf_m1.p_at_r_nuc - 1.0).abs() < 0.05);
+        // Point nucleus: the amplitude uses both components at the surface
+        let wf_pt = solve_continuum_dirac(&pt_pot, 2.0, 1, DecayMode::BetaMinus).expect("pt");
+        let surface = wf_pt.p_at_r_nuc.hypot(wf_pt.q_at_r_nuc) / r;
+        assert!((wf_pt.amplitude.abs() / surface - 1.0).abs() < 1e-12);
+        assert!(wf_pt.amplitude * wf_pt.q_at_r_nuc > 0.0);
         // For Z=29, W=2.0, F0*L0 ~ 2.42
         assert!(f0_l0_num > 2.0 && f0_l0_num < 3.0, "F0*L0={f0_l0_num}");
 

@@ -27,7 +27,7 @@ pub use corrections::{
 pub use ec::{EcBranchResult, EcShellCapture, EcTransitionInput, compute_ec_branch};
 pub use error::PhysicsError;
 pub use exchange::{
-    DiracExchangeModel, ExchangeScheme, NoExchange, atomic_binding_mismatch_kev,
+    DiracExchangeModel, ExchangeScheme, ExchangeSettings, NoExchange, atomic_binding_mismatch_kev,
     total_atomic_binding_kev,
 };
 pub use fermi::{

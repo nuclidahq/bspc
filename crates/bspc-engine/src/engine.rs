@@ -19,11 +19,12 @@ use bspc_nuclear::{
 use bspc_physics::{
     AnalyticalFermiModel, AnalyticalModels, AnalyticalShapeModel, AtomicRelaxationResult,
     BetaTransitionInput, BranchSpectrum, CustomNuclearShapeModel, DiracExchangeModel,
-    EcBranchResult, EcTransitionInput, ExchangeModel, ExchangeScheme, InternalBremsstrahlungResult,
-    NoExchange, NoRadiative, NoScreening, PhysicsError, RadiativeModel, RecoilChannel,
-    RoseScreeningModel, ScreeningModel, ShapeFactorModel, SirlinHigherOrderRadiativeModel,
-    SirlinRadiativeModel, TabulatedDiracFermiModel, TabulatedDiracShapeModel, compute_beta_branch,
-    compute_ec_branch, compute_ec_relaxation, compute_internal_bremsstrahlung,
+    EcBranchResult, EcTransitionInput, ExchangeModel, ExchangeScheme, ExchangeSettings,
+    InternalBremsstrahlungResult, NoExchange, NoRadiative, NoScreening, PhysicsError,
+    RadiativeModel, RecoilChannel, RoseScreeningModel, ScreeningModel, ShapeFactorModel,
+    SirlinHigherOrderRadiativeModel, SirlinRadiativeModel, TabulatedDiracFermiModel,
+    TabulatedDiracShapeModel, compute_beta_branch, compute_ec_branch, compute_ec_relaxation,
+    compute_internal_bremsstrahlung,
 };
 use bspc_types::constants::kev_to_total_w;
 use bspc_types::{AtomicNumber, DecayMode, EnergyGrid, Nuclide, SpinParity, TransitionClass};
@@ -315,14 +316,20 @@ impl SpectrumEngine {
         z_parent: AtomicNumber,
         mode: DecayMode,
         w0: f64,
+        transition_class: TransitionClass,
     ) -> Option<DiracExchangeModel> {
         let scheme = match self.config.atomic_exchange {
             ExchangeKind::None => return None,
             ExchangeKind::Mougeot => ExchangeScheme::MougeotOrthogonal,
             ExchangeKind::Lowdin => ExchangeScheme::LowdinNonOrthogonal,
         };
+        let settings = ExchangeSettings {
+            scheme,
+            n_nodes: 24,
+            unique_order: transition_class.unique_order(),
+        };
         Some(
-            DiracExchangeModel::build(parent_pot, daughter_pot, z_parent, mode, w0, 24, scheme)
+            DiracExchangeModel::build(parent_pot, daughter_pot, z_parent, mode, w0, settings)
                 .expect("validated beta branch"),
         )
     }
@@ -366,6 +373,7 @@ impl SpectrumEngine {
                     z_parent,
                     input.mode,
                     kev_to_total_w(input.endpoint_kev),
+                    input.transition_class,
                 ),
                 _ => None,
             };
@@ -404,7 +412,14 @@ impl SpectrumEngine {
             .as_ref()
             .map_or(&default_shape as &dyn ShapeFactorModel, |m| m);
         let no_ex = NoExchange;
-        let dirac_ex = self.build_exchange(p_pot, d_pot, z_parent, input.mode, w0);
+        let dirac_ex = self.build_exchange(
+            p_pot,
+            d_pot,
+            z_parent,
+            input.mode,
+            w0,
+            input.transition_class,
+        );
         let exchange: &dyn ExchangeModel = dirac_ex
             .as_ref()
             .map_or(&no_ex as &dyn ExchangeModel, |e| e);

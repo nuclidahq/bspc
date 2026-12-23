@@ -159,13 +159,14 @@ pub fn compute_beta_branch(
         let scr = models
             .screening
             .evaluate(input.z_daughter, input.mode, r_nat, w);
-        let exch = models.exchange.evaluate(w);
         let rad = models
             .radiative
             .evaluate(input.z_daughter, input.mode, w, w0);
-        let shape = models.shape.evaluate(&ctx, w);
+        let shape = models
+            .shape
+            .evaluate_with_exchange(&ctx, w, models.exchange);
         let rec = eval_recoil_and_wm(input, w, w0);
-        (phase_space * fl * scr * exch * rad * shape * rec).max(0.0)
+        (phase_space * fl * scr * rad * shape * rec).max(0.0)
     };
 
     // High-order composite Gauss-Legendre quadrature in W (16 panels * 16 pts = 256 nodes)

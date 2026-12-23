@@ -4,11 +4,12 @@
 use std::f64::consts::PI;
 
 use bspc_atomic::{RadialPotential, solve_continuum_dirac};
-use bspc_math::{CubicSpline, ln_factorial};
+use bspc_math::CubicSpline;
 use bspc_types::{AtomicNumber, DecayMode, TransitionClass};
 
 use crate::error::PhysicsError;
-use crate::traits::{FermiFunctionModel, ShapeFactorModel, TransitionContext};
+use crate::shape::unique_forbidden_sum;
+use crate::traits::{ExchangeModel, FermiFunctionModel, ShapeFactorModel, TransitionContext};
 
 /// Double factorial $(2k - 1)!!$ for $k \ge 1$.
 fn odd_double_factorial(k: u32) -> f64 {
@@ -19,12 +20,14 @@ fn odd_double_factorial(k: u32) -> f64 {
     acc
 }
 
-/// Evaluate exact Behrens-Bühring $F_{k-1}(Z, W) L_{k-1}(Z, W)$ from numerical continuum
-/// Dirac wavefunctions at $|\kappa| = k \ge 1$.
+/// Evaluate exact Behrens-Bühring $F_{k-1}(Z, W) L_{k-1}(Z, W)$ from the Coulomb amplitudes
+/// $\alpha_{\pm k}$ of the numerical continuum Dirac wavefunctions with $|\kappa| = k \ge 1$.
 ///
-/// With per-unit-energy asymptotic normalization, a free particle ($Z = 0$) satisfies
-/// $P_{-k}(R)^2 + Q_{-k}(R)^2 + P_{+k}(R)^2 + Q_{+k}(R)^2 = \frac{2 p W R^2}{\pi} \frac{(p R)^{2(k-1)}}{[(2k-1)!!]^2}$,
-/// so $F_{k-1} L_{k-1} \to 1$ identically in the $Z \to 0$ limit.
+/// The amplitudes are the leading coefficients at the origin (Behrens & Bühring 1982), so
+/// $F_0 L_0 = (\alpha_{-1}^2 + \alpha_{+1}^2) / 2p^2$. This is the convention of the published $L_0$
+/// (Wilkinson 1990) and of BetaShape. With per-unit-energy asymptotic normalization, a free
+/// particle has $P_{-k}^2 + Q_{+k}^2 \to \frac{2 p W r^2}{\pi} \frac{(p r)^{2(k-1)}}{[(2k-1)!!]^2}$,
+/// so $F_{k-1} L_{k-1} \to 1$ in the $Z \to 0$ limit.
 pub fn numerical_fl_k(
     pot: &dyn RadialPotential,
     w: f64,
@@ -36,15 +39,9 @@ pub fn numerical_fl_k(
     let wf_pos = solve_continuum_dirac(pot, w, k_i32, mode).expect("same valid pot, w, mode");
 
     let p = (w * w - 1.0).sqrt();
-    let r = pot.nuclear_radius_nat();
-    let amp_sq = wf_neg.p_at_r_nuc.powi(2)
-        + wf_neg.q_at_r_nuc.powi(2)
-        + wf_pos.p_at_r_nuc.powi(2)
-        + wf_pos.q_at_r_nuc.powi(2);
-
+    let amp_sq = wf_neg.amplitude.powi(2) + wf_pos.amplitude.powi(2);
     let df = odd_double_factorial(k);
-    let pr_pow = (p * r).powi(2 * (k_i32 - 1));
-    Ok((PI * df * df / (2.0 * p * w * r * r * pr_pow)) * amp_sq)
+    Ok(PI * df * df / (2.0 * p * w * p.powi(2 * (k_i32 - 1))) * amp_sq)
 }
 
 /// Evaluate the exact numerical Behrens-Bühring Coulomb ratio $\lambda_k(W) = (F_{k-1} L_{k-1}) / (F_0 L_0)$.
@@ -135,13 +132,14 @@ impl FermiFunctionModel for TabulatedDiracFermiModel {
     }
 }
 
-/// Numerical Dirac unique-forbidden shape factor model using tabulated $\lambda_k(W)$.
+/// Numerical Dirac unique-forbidden shape factor model using tabulated $p^{2(k-1)} \lambda_k(W)$.
 #[derive(Debug, Clone)]
 pub struct TabulatedDiracShapeModel {
     u_min: f64,
     u_max: f64,
-    /// `lambda_splines[i]` stores $\lambda_{i+2}(u)$ for $k = 2 \dots L+1$.
-    lambda_splines: Vec<CubicSpline>,
+    /// `term_splines[i]` stores $p^{2(k-1)} \lambda_k$ with $k = i + 2 \le L + 1$. Unlike $\lambda_k$,
+    /// which grows as $p^{-2(k-1)}$, this product is finite and smooth as $E \to 0$.
+    term_splines: Vec<CubicSpline>,
 }
 
 impl TabulatedDiracShapeModel {
@@ -159,7 +157,7 @@ impl TabulatedDiracShapeModel {
             return Ok(Self {
                 u_min: 0.0,
                 u_max: 1.0,
-                lambda_splines: Vec::new(),
+                term_splines: Vec::new(),
             });
         };
         let u_nodes = stretched_u_nodes(w0, n_nodes);
@@ -172,51 +170,54 @@ impl TabulatedDiracShapeModel {
             fl1_vals.push(numerical_fl_k(pot, w, 1, mode)?);
         }
 
-        let mut lambda_splines = Vec::with_capacity(usize::from(order));
+        let mut term_splines = Vec::with_capacity(usize::from(order));
         for k in 2..=u32::from(order + 1) {
-            let mut lam_vals = Vec::with_capacity(u_nodes.len());
+            let mut term_vals = Vec::with_capacity(u_nodes.len());
             for (idx, &u) in u_nodes.iter().enumerate() {
                 let w = 1.0 + u * u;
                 let fl_k = numerical_fl_k(pot, w, k, mode).expect("same valid pot, w, mode");
-                lam_vals.push(fl_k / fl1_vals[idx]);
+                term_vals.push((w * w - 1.0).powi((k - 1) as i32) * fl_k / fl1_vals[idx]);
             }
-            lambda_splines.push(
-                CubicSpline::new(u_nodes.clone(), lam_vals).expect("u_nodes strictly increasing"),
+            term_splines.push(
+                CubicSpline::new(u_nodes.clone(), term_vals).expect("u_nodes strictly increasing"),
             );
         }
 
         Ok(Self {
             u_min,
             u_max,
-            lambda_splines,
+            term_splines,
         })
+    }
+}
+
+impl TabulatedDiracShapeModel {
+    /// Tabulated $p^{2(k-1)} \lambda_k$ at total energy `w`.
+    fn term(&self, w: f64, k: u32) -> f64 {
+        if k == 1 {
+            return 1.0;
+        }
+        let u = (w - 1.0).max(0.0).sqrt().clamp(self.u_min, self.u_max);
+        self.term_splines[(k - 2) as usize].eval(u)
     }
 }
 
 impl ShapeFactorModel for TabulatedDiracShapeModel {
     fn evaluate(&self, ctx: &TransitionContext, w: f64) -> f64 {
-        let TransitionClass::UniqueForbidden(order) = ctx.transition_class else {
-            return 1.0;
-        };
-        let l = u32::from(order);
-        let p = (w * w - 1.0).max(0.0).sqrt();
-        let q = (ctx.w0 - w).max(0.0);
-        let u = (w - 1.0).max(0.0).sqrt().clamp(self.u_min, self.u_max);
-        let fact_2l1 = ln_factorial(2 * l + 1).exp();
-        let mut sum = 0.0;
-        for k in 1..=(l + 1) {
-            let lam_k = if k == 1 {
-                1.0
-            } else {
-                self.lambda_splines[(k - 2) as usize].eval(u)
-            };
-            let denom = (ln_factorial(2 * k - 1) + ln_factorial(2 * (l + 1 - k) + 1)).exp();
-            let coeff = fact_2l1 / denom;
-            let p_pow = p.powi((2 * (k - 1)) as i32);
-            let q_pow = q.powi((2 * (l + 1 - k)) as i32);
-            sum += coeff * p_pow * q_pow * lam_k;
-        }
-        sum
+        unique_forbidden_sum(w, ctx.w0, ctx.transition_class.unique_order(), |k| {
+            self.term(w, k)
+        })
+    }
+
+    fn evaluate_with_exchange(
+        &self,
+        ctx: &TransitionContext,
+        w: f64,
+        exchange: &dyn ExchangeModel,
+    ) -> f64 {
+        unique_forbidden_sum(w, ctx.w0, ctx.transition_class.unique_order(), |k| {
+            self.term(w, k) * exchange.evaluate_partial(w, k)
+        })
     }
 
     fn describe(&self, transition_class: TransitionClass) -> String {
@@ -238,6 +239,7 @@ mod tests {
     use bspc_types::MassNumber;
     use bspc_types::constants::fm_to_natural;
 
+    use crate::exchange::NoExchange;
     use crate::fermi::AnalyticalFermiModel;
     use crate::shape::analytical_lambda_k;
 
@@ -257,10 +259,10 @@ mod tests {
             include_finite_size: true,
         }
         .evaluate(z, DecayMode::BetaMinus, r_nat, w);
-        // Exact UniformSphere Dirac finite-size reduction is ~2% below 1st-order analytical L0 at Z=29
+        // Same Coulomb amplitudes as Wilkinson's L0. The value at the nuclear surface is 2% lower.
         let rel_err = (fl_num - fl_ana).abs() / fl_ana;
         assert!(
-            rel_err < 0.03,
+            rel_err < 1e-3,
             "F0*L0 mismatch: num={fl_num}, ana={fl_ana}, rel={rel_err}"
         );
 
@@ -329,8 +331,7 @@ mod tests {
             transition_class: TransitionClass::UniqueForbidden(1),
             ..ctx_a
         };
-        let cu1 = shape_u1.evaluate(&ctx_u1, 2.0);
-        assert!(cu1 > 0.0 && cu1.is_finite());
+        assert!(shape_u1.evaluate(&ctx_u1, 2.0) > 0.0);
 
         // Error propagation on invalid mode
         assert!(numerical_fl_k(&pot, w, 1, DecayMode::ElectronCapture).is_err());
@@ -349,5 +350,35 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn tabulated_unique_shape_matches_direct_dirac_solutions() {
+        let z = AtomicNumber::new(39).expect("Y");
+        let pot = BareNuclearPotential::new(UniformSphereNucleus::new(z, 5.5).expect("nuc"));
+        let ctx = TransitionContext {
+            z_daughter: z,
+            mass_number: MassNumber::new(90).expect("90"),
+            mode: DecayMode::BetaMinus,
+            transition_class: TransitionClass::UniqueForbidden(1),
+            w0: 3.5,
+            nuclear_radius_nat: pot.nuclear_radius_nat(),
+        };
+        // 16 points, as in the engine. lambda_2 grows as 1/p^2 at low energy.
+        let shape =
+            TabulatedDiracShapeModel::build(&pot, ctx.mode, ctx.transition_class, ctx.w0, 16)
+                .expect("shape");
+        for w in [1.002, 1.02, 1.3, 2.0, 3.2] {
+            let lam2 = numerical_lambda_k(&pot, w, 2, ctx.mode).expect("l2");
+            let direct = (ctx.w0 - w).powi(2) + lam2 * (w * w - 1.0);
+            let table = shape.evaluate(&ctx, w);
+            let rel = (table / direct - 1.0).abs();
+            assert!(
+                rel < 3e-4,
+                "W={w}: table={table}, direct={direct}, {rel:.1e}"
+            );
+            let no_ex = shape.evaluate_with_exchange(&ctx, w, &NoExchange);
+            assert!((no_ex - table).abs() < 1e-12);
+        }
     }
 }

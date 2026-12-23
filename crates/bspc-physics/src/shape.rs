@@ -6,7 +6,7 @@ use bspc_nuclear::ShapeFactorEntry;
 use bspc_types::TransitionClass;
 
 use crate::fermi::{generalized_fermi_f, point_fermi_f0, signed_z};
-use crate::traits::{ShapeFactorModel, TransitionContext};
+use crate::traits::{ExchangeModel, ShapeFactorModel, TransitionContext};
 
 /// Evaluate the analytical Coulomb ratio $\lambda_k(Z, W) = F_{k-1}(Z, W) / F_0(Z, W)$ ($k \ge 1$).
 ///
@@ -19,6 +19,21 @@ pub fn analytical_lambda_k(z_signed: f64, nuclear_radius_nat: f64, w: f64, k: u3
     let f_km1 = generalized_fermi_f(z_signed, nuclear_radius_nat, w, k);
     let f0 = point_fermi_f0(z_signed, nuclear_radius_nat, w);
     f_km1 / f0
+}
+
+/// Sum $(2L + 1)! \sum_{k=1}^{L+1} \frac{q^{2(L+1-k)}}{(2k - 1)!\,(2(L + 1 - k) + 1)!}\, t_k$ for
+/// `term(k)` $= t_k$, which is $\lambda_k p^{2(k-1)}$ or this with the exchange correction.
+pub(crate) fn unique_forbidden_sum(w: f64, w0: f64, order: u8, term: impl Fn(u32) -> f64) -> f64 {
+    let l = u32::from(order);
+    let q_sq = (w0 - w).max(0.0).powi(2);
+    let ln_num = ln_factorial(2 * l + 1);
+    (1..=(l + 1))
+        .map(|k| {
+            let m = l + 1 - k;
+            let coeff = (ln_num - ln_factorial(2 * k - 1) - ln_factorial(2 * m + 1)).exp();
+            coeff * q_sq.powi(m as i32) * term(k)
+        })
+        .sum()
 }
 
 /// Evaluate the exact unique $L$-th forbidden shape factor $C_U^{(L)}(W)$.
@@ -36,19 +51,10 @@ pub fn unique_forbidden_shape(
     w0: f64,
     order: u8,
 ) -> f64 {
-    let l = u32::from(order);
     let p_sq = (w * w - 1.0).max(0.0);
-    let q_sq = (w0 - w).max(0.0).powi(2);
-    let ln_num = ln_factorial(2 * l + 1);
-
-    let mut sum = 0.0;
-    for k in 1..=(l + 1) {
-        let m = l + 1 - k;
-        let coeff = (ln_num - ln_factorial(2 * k - 1) - ln_factorial(2 * m + 1)).exp();
-        let lam_k = analytical_lambda_k(z_signed, nuclear_radius_nat, w, k);
-        sum += coeff * lam_k * p_sq.powi((k - 1) as i32) * q_sq.powi(m as i32);
-    }
-    sum
+    unique_forbidden_sum(w, w0, order, |k| {
+        analytical_lambda_k(z_signed, nuclear_radius_nat, w, k) * p_sq.powi((k - 1) as i32)
+    })
 }
 
 /// Analytical shape-factor model supporting allowed, exact unique $L$-th forbidden,
@@ -59,12 +65,23 @@ pub struct AnalyticalShapeModel;
 impl ShapeFactorModel for AnalyticalShapeModel {
     fn evaluate(&self, ctx: &TransitionContext, w: f64) -> f64 {
         let zs = signed_z(ctx.z_daughter, ctx.mode);
-        match ctx.transition_class {
-            TransitionClass::Allowed | TransitionClass::NonUniqueForbidden(_) => 1.0,
-            TransitionClass::UniqueForbidden(order) => {
-                unique_forbidden_shape(zs, ctx.nuclear_radius_nat, w, ctx.w0, order)
-            }
-        }
+        let order = ctx.transition_class.unique_order();
+        unique_forbidden_shape(zs, ctx.nuclear_radius_nat, w, ctx.w0, order)
+    }
+
+    fn evaluate_with_exchange(
+        &self,
+        ctx: &TransitionContext,
+        w: f64,
+        exchange: &dyn ExchangeModel,
+    ) -> f64 {
+        let zs = signed_z(ctx.z_daughter, ctx.mode);
+        let p_sq = (w * w - 1.0).max(0.0);
+        unique_forbidden_sum(w, ctx.w0, ctx.transition_class.unique_order(), |k| {
+            analytical_lambda_k(zs, ctx.nuclear_radius_nat, w, k)
+                * p_sq.powi((k - 1) as i32)
+                * exchange.evaluate_partial(w, k)
+        })
     }
 
     fn describe(&self, transition_class: TransitionClass) -> String {
@@ -113,7 +130,26 @@ mod tests {
     use bspc_types::constants::fm_to_natural;
     use bspc_types::{AtomicNumber, DecayMode, MassNumber};
 
+    use crate::exchange::NoExchange;
+
     use super::*;
+
+    /// $1 + \eta_k = 1 + 0.1 k$
+    struct FakeExchange;
+
+    impl ExchangeModel for FakeExchange {
+        fn evaluate(&self, w: f64) -> f64 {
+            self.evaluate_partial(w, 1)
+        }
+
+        fn evaluate_partial(&self, _w: f64, k: u32) -> f64 {
+            1.0 + 0.1 * f64::from(k)
+        }
+
+        fn name(&self) -> &'static str {
+            "Fake"
+        }
+    }
 
     #[test]
     fn unique_forbidden_matches_closed_form_identities_at_z_zero() {
@@ -175,6 +211,17 @@ mod tests {
             },
         });
         assert!(custom.evaluate(&ctx, 1.5) > 0.0);
+
+        // Exchange: k = 1 only for a measured shape, one factor for each partial wave when unique
+        let ex = FakeExchange;
+        let measured = custom.evaluate_with_exchange(&ctx, 1.5, &ex) / custom.evaluate(&ctx, 1.5);
+        assert!((measured - 1.1).abs() < 1e-12);
+        ctx.transition_class = TransitionClass::UniqueForbidden(1);
+        let q2 = (ctx.w0 - 1.5_f64).powi(2);
+        let expected = 1.1 * q2 + 1.2 * (c1u - q2);
+        assert!((model.evaluate_with_exchange(&ctx, 1.5, &ex) - expected).abs() < 1e-12);
+        assert!((model.evaluate_with_exchange(&ctx, 1.5, &NoExchange) - c1u).abs() < 1e-12);
         assert_eq!(custom.describe(ctx.transition_class), "Daniel (1968)");
+        assert_eq!(ex.name(), "Fake");
     }
 }
