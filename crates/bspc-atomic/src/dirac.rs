@@ -46,8 +46,12 @@ pub struct ContinuumWavefunction {
     pub p_at_r_nuc: f64,
     /// Normalized lower component $Q_\kappa(R)$ at the nuclear radius $R$.
     pub q_at_r_nuc: f64,
-    /// Coulomb amplitude: $\lim_{r \to 0} P_\kappa / r^{|\kappa|}$ for $\kappa < 0$ and
-    /// $\lim_{r \to 0} Q_\kappa / r^{|\kappa|}$ for $\kappa > 0$ (see `coulomb_amplitude`).
+    /// Coulomb amplitude $\alpha_\kappa$.
+    ///
+    /// Finite nucleus: the leading coefficient at the origin, $\lim_{r \to 0} P_\kappa / r^{|\kappa|}$
+    /// for $\kappa < 0$ and $\lim_{r \to 0} Q_\kappa / r^{|\kappa|}$ for $\kappa > 0$. Point nucleus:
+    /// $\pm\sqrt{P_\kappa^2 + Q_\kappa^2} / R^{|\kappa|}$ at the nuclear radius $R$, because the
+    /// wavefunction is singular at the origin.
     pub amplitude: f64,
     /// Radial grid points (natural units) from origin to matching radius.
     pub r_grid: Vec<f64>,

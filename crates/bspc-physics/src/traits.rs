@@ -58,35 +58,40 @@ pub trait RadiativeModel: Send + Sync {
     fn name(&self) -> &'static str;
 }
 
+/// Evaluates the Behrens-Bühring Coulomb ratios $\lambda_k = F_{k-1} L_{k-1} / F_0 L_0$.
+pub trait CoulombRatioModel: Send + Sync {
+    /// Evaluate $p^{2(k-1)} \lambda_k(W)$ for the electron partial wave $|\kappa| = k \ge 1$.
+    ///
+    /// $\lambda_k$ grows as $p^{-2(k-1)}$ when $E \to 0$, but this product stays finite. It is 1
+    /// for $k = 1$.
+    fn momentum_term(&self, ctx: &TransitionContext, w: f64, k: u32) -> f64;
+}
+
 /// Evaluates the nuclear shape factor $C(W)$ for allowed, unique, or non-unique transitions.
 pub trait ShapeFactorModel: Send + Sync {
-    /// Evaluate $C(W)$ at total energy $W \in (1, W_0)$.
-    fn evaluate(&self, ctx: &TransitionContext, w: f64) -> f64;
+    /// Highest electron partial wave $k$ that [`Self::evaluate`] uses.
+    fn max_partial_wave(&self, transition_class: TransitionClass) -> u32;
 
-    /// Evaluate $C(W)$ with the atomic exchange correction included.
+    /// Evaluate $C(W)$ at total energy $W \in (1, W_0)$.
     ///
-    /// The default multiplies $C(W)$ by the $k = 1$ correction. A model that knows its partial
-    /// waves applies $1 + \eta_k$ to each term.
-    fn evaluate_with_exchange(
-        &self,
-        ctx: &TransitionContext,
-        w: f64,
-        exchange: &dyn ExchangeModel,
-    ) -> f64 {
-        self.evaluate(ctx, w) * exchange.evaluate(w)
-    }
+    /// `electron_term(k)` gives $p^{2(k-1)} \lambda_k (1 + \eta_k)$ for
+    /// $1 \le k \le$ [`Self::max_partial_wave`]. Thus the result includes atomic exchange.
+    fn evaluate(&self, ctx: &TransitionContext, w: f64, electron_term: &dyn Fn(u32) -> f64) -> f64;
+
+    /// Whether the model uses the $\xi$-approximation $C(W) = 1$ for a non-unique transition.
+    fn is_xi_approximation(&self, transition_class: TransitionClass) -> bool;
 
     /// Human-readable description of the shape factor used.
     fn describe(&self, transition_class: TransitionClass) -> String;
 }
 
-/// Evaluates the atomic exchange correction factor $1 + \eta_T(W)$ for $\beta^-$ decay.
+/// Evaluates the atomic exchange correction factor $1 + \eta_k(W)$ for $\beta^-$ decay.
 pub trait ExchangeModel: Send + Sync {
-    /// Evaluate $1 + \eta_T(W)$ for electrons with $|\kappa| = 1$ at total energy $W > 1$.
-    fn evaluate(&self, w: f64) -> f64;
-
-    /// Evaluate $1 + \eta_k(W)$ for electrons with $|\kappa| = k$ (`k = 1` is [`Self::evaluate`]).
-    fn evaluate_partial(&self, w: f64, k: u32) -> f64;
+    /// Evaluate $1 + \eta_k(W)$ for electrons with $|\kappa| = k$ at total energy $W > 1$.
+    ///
+    /// Partial waves start at $k = 1$, which is the only one in an allowed decay. The result is 1
+    /// for a partial wave without a correction.
+    fn evaluate(&self, w: f64, k: u32) -> f64;
 
     /// Human-readable model name for provenance tracking.
     fn name(&self) -> &'static str;

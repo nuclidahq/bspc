@@ -60,15 +60,26 @@ pub enum ShapeFactorParam {
 }
 
 impl ShapeFactorParam {
-    /// Evaluate $C(W)$ at total energy $W \in (1, W_0)$ given Coulomb ratios $(\lambda_2, \lambda_3)$.
+    /// Highest electron partial wave $k$ whose Coulomb ratio $\lambda_k$ is in $C(W)$.
+    pub const fn max_partial_wave(&self) -> u32 {
+        match self {
+            Self::Polynomial { .. } | Self::Momentum { .. } => 1,
+            Self::SecondNonUnique { .. } | Self::BehrensBuhring(_) => 2,
+            Self::ThirdNonUnique { .. } => 3,
+        }
+    }
+
+    /// Evaluate $C(W)$ at total energy $W \in (1, W_0)$.
+    ///
+    /// `lambda(k)` gives the Coulomb ratio $\lambda_k(W)$. It is called only for
+    /// $2 \le k \le$ [`Self::max_partial_wave`].
     pub fn evaluate(
         &self,
         z_signed: f64,
         r_nuc_nat: f64,
         w: f64,
         w0: f64,
-        lambda_2: f64,
-        lambda_3: f64,
+        lambda: &dyn Fn(u32) -> f64,
     ) -> f64 {
         let p_sq = (w * w - 1.0).max(0.0);
         let q_sq = (w0 - w).max(0.0).powi(2);
@@ -85,14 +96,14 @@ impl ShapeFactorParam {
             } => (q2 * q_sq + p2 * p_sq + q4 * q_sq * q_sq + q2p2 * q_sq * p_sq + p4 * p_sq * p_sq)
                 .max(1.0e-12),
             Self::SecondNonUnique { c0, c1, constant } => {
-                (c0 * q_sq + c1 * lambda_2 * p_sq + constant).max(1.0e-12)
+                (c0 * q_sq + c1 * lambda(2) * p_sq + constant).max(1.0e-12)
             }
             Self::ThirdNonUnique { c0, c1, c2 } => {
-                (c0 * q_sq * q_sq + c1 * q_sq * lambda_2 * p_sq + c2 * lambda_3 * p_sq * p_sq)
+                (c0 * q_sq * q_sq + c1 * q_sq * lambda(2) * p_sq + c2 * lambda(3) * p_sq * p_sq)
                     .max(1.0e-12)
             }
             Self::BehrensBuhring(ref ff) => {
-                evaluate_form_factor_shape(ff, z_signed, r_nuc_nat, w, w0, lambda_2)
+                evaluate_form_factor_shape(ff, z_signed, r_nuc_nat, w, w0, lambda(2))
             }
         }
     }
@@ -508,7 +519,7 @@ mod tests {
             "{}",
             ws_entry.reference
         );
-        assert!(ws_entry.param.evaluate(59.0, 0.016, 1.5, 1.9, 1.0, 1.0) > 0.0);
+        assert!(ws_entry.param.evaluate(59.0, 0.016, 1.5, 1.9, &|_| 1.0) > 0.0);
 
         // beta+ direction: proton -> neutron
         let bp = woods_saxon_first_non_unique_entry(nuc(59, 141), nuc(58, 141), 0.0, 1.9, 6.2);
@@ -543,7 +554,7 @@ mod tests {
         )
         .expect("bi210");
         let e_bi = reg.lookup(bi210, 0.0).expect("210Bi found");
-        assert!(e_bi.param.evaluate(84.0, 0.018, 2.0, 3.27, 1.0, 1.0) > 0.0);
+        assert!(e_bi.param.evaluate(84.0, 0.018, 2.0, 3.27, &|_| 1.0) > 0.0);
 
         let tc99 = Nuclide::new(
             AtomicNumber::new(43).expect("Tc"),
@@ -551,7 +562,7 @@ mod tests {
         )
         .expect("tc99");
         let e_tc = reg.lookup(tc99, 0.0).expect("99Tc found");
-        assert!(e_tc.param.evaluate(44.0, 0.014, 1.2, 1.58, 1.0, 1.0) > 0.0);
+        assert!(e_tc.param.evaluate(44.0, 0.014, 1.2, 1.58, &|_| 1.0) > 0.0);
 
         let rb87 = Nuclide::new(
             AtomicNumber::new(37).expect("Rb"),
@@ -559,7 +570,7 @@ mod tests {
         )
         .expect("rb87");
         let e_rb = reg.lookup(rb87, 0.0).expect("87Rb found");
-        assert!(e_rb.param.evaluate(38.0, 0.013, 1.2, 1.55, 1.0, 1.0) > 0.0);
+        assert!(e_rb.param.evaluate(38.0, 0.013, 1.2, 1.55, &|_| 1.0) > 0.0);
 
         assert!(reg.lookup(bi210, 500.0).is_none());
 
@@ -573,7 +584,7 @@ mod tests {
             af_000: 0.0,
             g_a_eff: 1.0,
         });
-        assert!(ff_param.evaluate(40.0, 0.014, 1.5, 3.0, 1.0, 1.0) > 0.0);
+        assert!(ff_param.evaluate(40.0, 0.014, 1.5, 3.0, &|_| 1.0) > 0.0);
     }
 
     fn nuclide(z: u8, a: u16) -> Nuclide {
@@ -587,10 +598,24 @@ mod tests {
         // 147Pm has no published coefficient, and 151Sm was measured to have an allowed shape
         assert!(reg.lookup(nuclide(61, 147), 0.0).is_none());
         let sm = reg.lookup(nuclide(62, 151), 0.0).expect("151Sm").param;
-        assert!((sm.evaluate(63.0, 0.016, 1.1, 1.15, 0.7, 0.6) - 1.0).abs() < 1e-15);
+        assert!((sm.evaluate(63.0, 0.016, 1.1, 1.15, &|_| 0.7) - 1.0).abs() < 1e-15);
+
+        assert_eq!(sm.max_partial_wave(), 1);
+        for (z, a, waves) in [(55, 137, 2), (43, 99, 1), (83, 210, 1)] {
+            let param = reg.lookup(nuclide(z, a), 0.0).expect("entry").param;
+            assert_eq!(param.max_partial_wave(), waves, "Z={z} A={a}");
+        }
+        let third = ShapeFactorParam::ThirdNonUnique {
+            c0: 1.0,
+            c1: 2.0,
+            c2: 4.0,
+        };
+        assert_eq!(third.max_partial_wave(), 3);
 
         // Every variant against a value calculated by hand: W = 2, W0 = 3 (q^2 = 1, p^2 = 3)
-        let value = |p: ShapeFactorParam| p.evaluate(40.0, 0.014, 2.0, 3.0, 0.5, 0.25);
+        let value = |p: ShapeFactorParam| {
+            p.evaluate(40.0, 0.014, 2.0, 3.0, &|k| 0.5_f64.powi(k as i32 - 1))
+        };
         let close = |a: f64, b: f64| (a - b).abs() < 1e-12;
         assert!(close(
             value(ShapeFactorParam::Polynomial {
