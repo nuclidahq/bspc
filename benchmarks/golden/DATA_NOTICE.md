@@ -42,7 +42,13 @@ These files are derived from this data: [`docs/BETASHAPE.md`](../../docs/BETASHA
 - **Terms:** [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) (read 2026-12-22).
 - **Changes made by the harvester:** it converts the tables `figure4.xlsx` and `EDFig4.xlsx` to JSON, and keeps the fitted components only at the measured energies. The published values are not changed.
 
-[`docs/MEASURED.md`](../../docs/MEASURED.md) is derived from this data. It also uses measured shape-factor coefficients from the literature, with a citation for each one.
+### 4. Measured ²⁴¹Pu beta spectrum
+- **File:** `measured/pu241_lee2026.json`
+- **Source:** C. Lee et al. (MAGNETO-ν), *Phys. Rev. C* **113**, 024620 (2026), https://doi.org/10.1103/4xt7-mdyv; source files of arXiv:2503.18350v5
+- **Terms:** [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/), for the article and for the arXiv version (read 2026-12-24).
+- **Changes made by the harvester:** the authors give no data file. [`tools/pu241_figure.py`](../../tools/pu241_figure.py) reads the counts and the fitted components of Channel 0 from the vector figure of the fit, fills bins that the plotting program left out, and scales the components to the published fit.
+
+[`docs/MEASURED.md`](../../docs/MEASURED.md) is derived from the data in sections 3 and 4. It also uses measured shape-factor coefficients from the literature, with a citation for each one.
 
 ## No Endorsement
 `bspc` is an independent project. The IAEA, CEA, LNE-LNHB, DDEP, NNDC, the author of BetaShape, and the authors of the measurements do not endorse it, and they are not responsible for the comparisons made here.

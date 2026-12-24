@@ -6,6 +6,8 @@
 pub mod error;
 pub mod form_factors;
 pub mod registry;
+mod shell_model;
+mod single_particle_estimate;
 pub mod woods_saxon;
 
 pub use error::NuclearError;
@@ -15,8 +17,8 @@ pub use form_factors::{
 };
 pub use registry::{
     ExperimentalShapeRegistry, NuclearMatrixElementProvider, ShapeFactorEntry, ShapeFactorParam,
-    woods_saxon_first_non_unique_entry,
 };
+pub use single_particle_estimate::woods_saxon_first_non_unique_entry;
 pub use woods_saxon::{
     E2_MEV_FM, HBAR2_OVER_2MN_MEV_FM2, NucleonWavefunction, WoodsSaxonParams,
     radial_transition_integral, solve_nucleon_state,

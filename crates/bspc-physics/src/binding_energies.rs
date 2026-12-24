@@ -1,6 +1,7 @@
-//! Experimental atomic subshell binding energies ($K, L_1, L_2, L_3, M_1$) for $Z = 1\text{–}92$.
+//! Atomic electron binding energies: experimental subshell values ($K, L_1, L_2, L_3, M_1$) for
+//! $Z = 1\text{–}92$, and the total of all electrons.
 //!
-//! Data transcribed verbatim from Table 1-1 of the LBNL X-Ray Data Booklet
+//! Subshell data transcribed verbatim from Table 1-1 of the LBNL X-Ray Data Booklet
 //! (A. C. Thompson et al., LBNL/PUB-490; G. P. Williams 2001, based on Bearden & Burr 1967,
 //! Cardona & Ley 1978, and Fuggle & Mårtensson 1980), in electron volts (eV).
 
@@ -122,6 +123,18 @@ pub fn experimental_binding_energy_kev(z: AtomicNumber, n: u8, kappa: i32) -> Op
     if ev > 0.0 { Some(ev * 1.0e-3) } else { None }
 }
 
+/// Relativistic total atomic electron binding energy $B_{\text{tot}}(Z)$ in keV
+/// (Huang, Aoyagi, Chen & Crasemann 1976 / AME2020 parameterization).
+pub fn total_atomic_binding_kev(z: AtomicNumber) -> f64 {
+    let zf = f64::from(z.value());
+    (14.4381 * zf.powf(2.39) + 1.55468e-6 * zf.powf(5.35)) * 1.0e-3
+}
+
+/// Atomic electron binding energy mismatch $\Delta B_{\text{atom}} = B(Z_d) - B(Z_p)$ in keV.
+pub fn atomic_binding_mismatch_kev(z_parent: AtomicNumber, z_daughter: AtomicNumber) -> f64 {
+    total_atomic_binding_kev(z_daughter) - total_atomic_binding_kev(z_parent)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -148,5 +161,15 @@ mod tests {
         assert!(experimental_binding_energy_kev(pm, 3, -1).is_none());
         let am = AtomicNumber::new(95).expect("Am");
         assert!(experimental_binding_energy_kev(am, 1, -1).is_none());
+    }
+    #[test]
+    fn binding_mismatch_of_nickel_and_copper() {
+        let nickel = AtomicNumber::new(28).expect("Ni");
+        let copper = AtomicNumber::new(29).expect("Cu");
+        let mismatch_kev = atomic_binding_mismatch_kev(nickel, copper);
+        assert!(
+            mismatch_kev > 2.5 && mismatch_kev < 5.0,
+            "dB={mismatch_kev}"
+        );
     }
 }

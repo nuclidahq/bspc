@@ -126,7 +126,7 @@ impl PotentialFactory {
         }
     }
 
-    fn solve_dhfs<N: NuclearChargeModel>(
+    fn solve_dhfs<N: NuclearChargeModel + Clone>(
         &self,
         nucleus: N,
     ) -> Result<DhfsPotential<N>, PhysicsError> {

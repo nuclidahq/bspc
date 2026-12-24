@@ -4,6 +4,8 @@
 //! $(n_r, \ell, j)$ in MeV / fm units ($\hbar^2 / (2 m_N) \approx 20.7355\text{ MeV}\cdot\text{fm}^2$)
 //! using bidirectional RK4 shooting + node-counting bisection + Brent's method.
 
+use std::cmp::Ordering;
+
 use bspc_math::{brent_root, integrate_trapezoid};
 use bspc_types::{AtomicNumber, MassNumber};
 
@@ -131,110 +133,94 @@ pub fn radial_transition_integral(
     integrate_trapezoid(&initial.r_fm[..n], &integrand).expect("grid has >= 2 points")
 }
 
-struct WsShoot {
-    wronskian: f64,
-    nodes: usize,
-    r_fm: Vec<f64>,
-    u_grid: Vec<f64>,
-}
+/// Number of points of the radial grid.
+const RADIAL_POINTS: usize = 400;
 
-struct SchrodingerOde<'a> {
-    params: &'a WoodsSaxonParams,
-    e_mev: f64,
+/// Radial Schrödinger equation $u'' = k(r)\,u$ of a nucleon with the trial energy `energy_mev`.
+struct SchrodingerEquation<'a> {
+    potential: &'a WoodsSaxonParams,
+    energy_mev: f64,
     l: u8,
     two_j: u8,
-    l_term: f64,
 }
 
-impl SchrodingerOde<'_> {
-    /// Single RK4 step for the 2nd-order radial Schrödinger equation $u'' = k(r) u$.
+impl SchrodingerEquation<'_> {
+    /// $k(r) = (V(r) - E) / (\hbar^2 / 2 m_N) + \ell(\ell + 1) / r^2$.
+    fn curvature(&self, r_fm: f64) -> f64 {
+        let potential = self.potential.potential_mev(r_fm, self.l, self.two_j);
+        let centrifugal = f64::from(self.l) * f64::from(self.l + 1) / (r_fm * r_fm);
+        (potential - self.energy_mev) / HBAR2_OVER_2MN_MEV_FM2 + centrifugal
+    }
+
+    /// One 4th-order Runge-Kutta step of $(u, u')$ from `r` to `r + step`.
     #[inline]
-    fn rk4_step(&self, r: f64, dr: f64, u: f64, du: f64) -> (f64, f64) {
-        let k_of = |rv: f64| -> f64 {
-            let v = self.params.potential_mev(rv, self.l, self.two_j);
-            (v - self.e_mev) / HBAR2_OVER_2MN_MEV_FM2 + self.l_term / (rv * rv)
-        };
-        let k1u = du;
-        let k1v = k_of(r) * u;
-        let r_mid = r + 0.5 * dr;
-        let k_mid = k_of(r_mid);
-        let k2u = du + 0.5 * dr * k1v;
-        let k2v = k_mid * (u + 0.5 * dr * k1u);
-        let k3u = du + 0.5 * dr * k2v;
-        let k3v = k_mid * (u + 0.5 * dr * k2u);
-        let k4u = du + dr * k3v;
-        let k4v = k_of(r + dr) * (u + dr * k3u);
+    fn runge_kutta_step(&self, r: f64, step: f64, (u, slope): (f64, f64)) -> (f64, f64) {
+        let half = 0.5 * step;
+        let curvature_middle = self.curvature(r + half);
+        let (u1, slope1) = (slope, self.curvature(r) * u);
+        let (u2, slope2) = (slope + half * slope1, curvature_middle * (u + half * u1));
+        let (u3, slope3) = (slope + half * slope2, curvature_middle * (u + half * u2));
+        let (u4, slope4) = (
+            slope + step * slope3,
+            self.curvature(r + step) * (u + step * u3),
+        );
         (
-            u + (dr / 6.0) * (k1u + 2.0 * k2u + 2.0 * k3u + k4u),
-            du + (dr / 6.0) * (k1v + 2.0 * k2v + 2.0 * k3v + k4v),
+            u + (step / 6.0) * (u1 + 2.0 * u2 + 2.0 * u3 + u4),
+            slope + (step / 6.0) * (slope1 + 2.0 * slope2 + 2.0 * slope3 + slope4),
         )
     }
 }
 
-fn shoot_nucleon(params: &WoodsSaxonParams, e_mev: f64, l: u8, two_j: u8) -> WsShoot {
-    let ode = SchrodingerOde {
-        params,
-        e_mev,
-        l,
-        two_j,
-        l_term: f64::from(l) * f64::from(l + 1),
-    };
-    let r_max = (params.r0_fm + 14.0 * params.a_fm).max(16.0);
-    let n_pts = 400usize;
-    let dr = r_max / n_pts as f64;
-    let idx_match = ((params.r0_fm / dr).round() as usize).clamp(20, n_pts - 40);
+/// Solution for a trial energy: integrated outward from the center and inward from the tail, and
+/// joined at the nuclear surface.
+struct TrialState {
+    r_fm: Vec<f64>,
+    u: Vec<f64>,
+    /// Radial nodes of the outward part.
+    nodes: usize,
+    /// Normalized Wronskian of the two parts at the surface. It is zero for an eigenvalue.
+    mismatch: f64,
+}
 
-    // Outward from r0 = dr: u(r) ~ r^{l+1}, du/dr ~ (l+1) r^l
-    let mut r_grid = Vec::with_capacity(n_pts);
-    let mut u_out = Vec::with_capacity(idx_match);
-    let mut u = dr.powi(i32::from(l) + 1);
-    let mut du = f64::from(l + 1) * dr.powi(i32::from(l));
-    r_grid.push(dr);
-    u_out.push(u);
+impl TrialState {
+    fn solve(equation: &SchrodingerEquation<'_>) -> Self {
+        let potential = equation.potential;
+        let r_max = (potential.r0_fm + 14.0 * potential.a_fm).max(16.0);
+        let step = r_max / RADIAL_POINTS as f64;
+        let surface = ((potential.r0_fm / step).round() as usize).clamp(20, RADIAL_POINTS - 40);
 
-    let mut nodes = 0usize;
-    for i in 1..idx_match {
-        let r_cur = dr * i as f64;
-        let prev_u = u;
-        (u, du) = ode.rk4_step(r_cur, dr, u, du);
-        if prev_u * u < 0.0 {
-            nodes += 1;
+        // Grid point i is at the radius i * step. Near the center, u ~ r^(l+1).
+        let l = i32::from(equation.l);
+        let mut outward = (step.powi(l + 1), f64::from(l + 1) * step.powi(l));
+        let mut u = vec![outward.0];
+        for i in 1..surface {
+            outward = equation.runge_kutta_step(step * i as f64, step, outward);
+            u.push(outward.0);
         }
-        r_grid.push(r_cur + dr);
-        u_out.push(u);
-    }
-    let u_m_out = u;
-    let du_m_out = du;
+        let nodes = u.windows(2).filter(|u| u[0] * u[1] < 0.0).count();
 
-    // Inward from r_max to r_match
-    let kappa = ((-e_mev).max(1.0e-6) / HBAR2_OVER_2MN_MEV_FM2).sqrt();
-    let mut ui = 1.0e-30;
-    let mut dui = -kappa * ui;
-    let n_in = n_pts - idx_match;
-    let mut u_in = Vec::with_capacity(n_in + 1);
-    u_in.push(ui);
-    for step in 0..n_in {
-        let r_cur = dr * (n_pts - step) as f64;
-        (ui, dui) = ode.rk4_step(r_cur, -dr, ui, dui);
-        u_in.push(ui);
-    }
+        let decay_constant = ((-equation.energy_mev).max(1.0e-6) / HBAR2_OVER_2MN_MEV_FM2).sqrt();
+        let tail = 1.0e-30;
+        let mut inward = (tail, -decay_constant * tail);
+        let mut u_inward = vec![inward.0];
+        for i in ((surface + 1)..=RADIAL_POINTS).rev() {
+            inward = equation.runge_kutta_step(step * i as f64, -step, inward);
+            u_inward.push(inward.0);
+        }
 
-    let wronskian =
-        (u_m_out * dui - du_m_out * ui) / (u_m_out.hypot(du_m_out) * ui.hypot(dui)).max(1.0e-300);
+        let mismatch = (outward.0 * inward.1 - outward.1 * inward.0)
+            / (outward.0.hypot(outward.1) * inward.0.hypot(inward.1)).max(1.0e-300);
 
-    let scale = u_m_out / ui;
-    u_in.pop();
-    u_in.reverse();
-    for (idx, &val) in u_in.iter().enumerate() {
-        r_grid.push(dr * (idx_match + 1 + idx) as f64);
-        u_out.push(val * scale);
-    }
-
-    WsShoot {
-        wronskian,
-        nodes,
-        r_fm: r_grid,
-        u_grid: u_out,
+        // Join: scale the inward part to the same u. The outward part has the surface point.
+        u_inward.pop();
+        let scale = outward.0 / inward.0;
+        u.extend(u_inward.iter().rev().map(|value| value * scale));
+        Self {
+            r_fm: (1..=RADIAL_POINTS).map(|i| step * i as f64).collect(),
+            u,
+            nodes,
+            mismatch,
+        }
     }
 }
 
@@ -251,54 +237,50 @@ pub fn solve_nucleon_state(
             "invalid angular momentum coupling l={l}, 2j={two_j}"
         )));
     }
+    let trial_at = |energy_mev: f64| {
+        TrialState::solve(&SchrodingerEquation {
+            potential: params,
+            energy_mev,
+            l,
+            two_j,
+        })
+    };
     let target_nodes = usize::from(n_radial);
-    let mut e_lo = -params.v0_mev * 1.15;
-    let mut e_hi = -0.05;
-
+    let has_even_nodes = target_nodes % 2 == 0;
+    let mut lower = -params.v0_mev * 1.15;
+    let mut upper = -0.05;
     for _ in 0..50 {
-        let e_mid = f64::midpoint(e_lo, e_hi);
-        let shot = shoot_nucleon(params, e_mid, l, two_j);
-        match shot.nodes.cmp(&target_nodes) {
-            std::cmp::Ordering::Greater => e_hi = e_mid,
-            std::cmp::Ordering::Less => e_lo = e_mid,
-            std::cmp::Ordering::Equal => {
-                let sign = if target_nodes % 2 == 0 { 1.0 } else { -1.0 };
-                if shot.wronskian * sign > 0.0 {
-                    e_hi = e_mid;
-                } else {
-                    e_lo = e_mid;
-                }
-            }
+        let middle = f64::midpoint(lower, upper);
+        let trial = trial_at(middle);
+        let is_too_high = match trial.nodes.cmp(&target_nodes) {
+            Ordering::Greater => true,
+            Ordering::Less => false,
+            Ordering::Equal => (trial.mismatch > 0.0) == has_even_nodes,
+        };
+        if is_too_high {
+            upper = middle;
+        } else {
+            lower = middle;
         }
-        if (e_hi - e_lo) < 1.0e-3 {
+        if (upper - lower) < 1.0e-3 {
             break;
         }
     }
+    let energy_mev = brent_root(&|e| trial_at(e).mismatch, lower, upper, 1.0e-9, 60)?;
 
-    let e_star = brent_root(
-        &|e| shoot_nucleon(params, e, l, two_j).wronskian,
-        e_lo,
-        e_hi,
-        1.0e-9,
-        60,
-    )?;
-
-    let mut shot = shoot_nucleon(params, e_star, l, two_j);
-    let u_sq: Vec<f64> = shot.u_grid.iter().map(|&u| u * u).collect();
-    let norm = integrate_trapezoid(&shot.r_fm, &u_sq)
-        .expect("grid >= 2")
-        .sqrt();
-    for u in &mut shot.u_grid {
-        *u /= norm;
+    let TrialState { r_fm, mut u, .. } = trial_at(energy_mev);
+    let density: Vec<f64> = u.iter().map(|u| u * u).collect();
+    let norm = integrate_trapezoid(&r_fm, &density).expect("grid has >= 2 points");
+    for value in &mut u {
+        *value /= norm.sqrt();
     }
-
     Ok(NucleonWavefunction {
         n_radial,
         l,
         two_j,
-        energy_mev: e_star,
-        r_fm: shot.r_fm,
-        u_grid: shot.u_grid,
+        energy_mev,
+        r_fm,
+        u_grid: u,
     })
 }
 

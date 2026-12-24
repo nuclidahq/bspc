@@ -8,13 +8,16 @@ pub mod ec;
 pub mod error;
 pub mod exchange;
 pub mod fermi;
+mod log_ft;
 pub mod numerical_dirac;
 pub mod relaxation;
 pub mod shape;
 pub mod spectrum;
 pub mod traits;
 
-pub use binding_energies::experimental_binding_energy_kev;
+pub use binding_energies::{
+    atomic_binding_mismatch_kev, experimental_binding_energy_kev, total_atomic_binding_kev,
+};
 pub use bremsstrahlung::{
     InternalBremsstrahlungResult, compute_internal_bremsstrahlung, kub_lewis_ford_kernel,
 };
@@ -26,10 +29,7 @@ pub use corrections::{
 };
 pub use ec::{EcBranchResult, EcShellCapture, EcTransitionInput, compute_ec_branch};
 pub use error::PhysicsError;
-pub use exchange::{
-    DiracExchangeModel, ExchangeScheme, ExchangeSettings, NoExchange, atomic_binding_mismatch_kev,
-    total_atomic_binding_kev,
-};
+pub use exchange::{DiracExchangeModel, ExchangeScheme, ExchangeSettings, NoExchange};
 pub use fermi::{
     AnalyticalFermiModel, analytical_lambda_k, finite_size_l0, generalized_fermi_f, point_fermi_f0,
     signed_z,

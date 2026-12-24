@@ -6,7 +6,7 @@
 
 use bspc_math::{CubicSpline, brent_root, integrate_gl};
 use bspc_types::AtomicNumber;
-use bspc_types::constants::{FINE_STRUCTURE_ALPHA, fm_to_natural};
+use bspc_types::constants::{FINE_STRUCTURE_ALPHA, REDUCED_COMPTON_FM, fm_to_natural};
 
 use crate::error::AtomicError;
 
@@ -148,10 +148,76 @@ pub struct Fermi2pNucleus {
     potential_spline: CubicSpline,
 }
 
-/// Compute unnormalized Fermi radial moments $\int_0^{r_{\max}} r^k / (1 + \exp((r-c)/a))\,dr$.
-fn fermi_moment(c: f64, a: f64, k: i32, r_max: f64) -> f64 {
-    integrate_gl(&|r| r.powi(k) / (1.0 + ((r - c) / a).exp()), 0.0, r_max, 16)
-        .expect("finite Fermi moment bounds")
+/// Number of steps of the radial grid for the potential inside the nucleus.
+const POTENTIAL_GRID_STEPS: usize = 160;
+
+/// Fermi charge distribution without its normalization. All lengths are in fm.
+#[derive(Clone, Copy)]
+struct FermiDistribution {
+    half_density_radius: f64,
+    diffuseness: f64,
+}
+
+impl FermiDistribution {
+    const SMALLEST_RADIUS: f64 = 1.0e-4;
+
+    /// Distribution with the given RMS radius, or the smallest one that the diffuseness permits.
+    fn with_rms_radius(rms_radius: f64, diffuseness: f64) -> Self {
+        let r_max = (rms_radius * 4.0).max(diffuseness * 25.0);
+        let with_radius = |half_density_radius: f64| Self {
+            half_density_radius,
+            diffuseness,
+        };
+        let excess_mean_square = |half_density_radius: f64| {
+            let distribution = with_radius(half_density_radius);
+            distribution.moment(4, r_max) / distribution.moment(2, r_max) - rms_radius * rms_radius
+        };
+        if excess_mean_square(Self::SMALLEST_RADIUS) >= 0.0 {
+            return with_radius(Self::SMALLEST_RADIUS);
+        }
+        let largest_radius = (rms_radius * 2.0).max(diffuseness * 5.0);
+        let half_density_radius = brent_root(
+            &excess_mean_square,
+            Self::SMALLEST_RADIUS,
+            largest_radius,
+            1.0e-11,
+            100,
+        )
+        .expect("Fermi half-density radius is bracketed");
+        with_radius(half_density_radius)
+    }
+
+    /// $1 + \exp((r - c)/a)$, the inverse of the density.
+    fn inverse_density(&self, r: f64) -> f64 {
+        1.0 + ((r - self.half_density_radius) / self.diffuseness).exp()
+    }
+
+    /// Radial moment $\int_0^{r_{\max}} r^k \rho(r)\,dr$.
+    fn moment(&self, k: i32, r_max: f64) -> f64 {
+        integrate_gl(&|r| r.powi(k) / self.inverse_density(r), 0.0, r_max, 16)
+            .expect("finite Fermi moment bounds")
+    }
+
+    /// Mean of $1 / \max(r, r')$ over the charge at all radii $r'$ up to `r_cutoff`, where
+    /// `total_charge` is the second moment up to there. The charge inside $r$ acts as a point
+    /// charge, and each shell outside $r$ gives a constant potential.
+    fn mean_inverse_distance(&self, r: f64, r_cutoff: f64, total_charge: f64) -> f64 {
+        let density = |r: f64| 1.0 / (total_charge * self.inverse_density(r));
+        let integrate = |integrand: &dyn Fn(f64) -> f64, from: f64, to: f64| {
+            integrate_gl(&integrand, from, to, 4).expect("finite nuclear radii")
+        };
+        let from_inside = if r > 0.0 {
+            integrate(&|r| r * r * density(r), 0.0, r) / r
+        } else {
+            0.0
+        };
+        let from_outside = if r < r_cutoff {
+            integrate(&|r| r * density(r), r, r_cutoff)
+        } else {
+            0.0
+        };
+        from_inside + from_outside
+    }
 }
 
 impl Fermi2pNucleus {
@@ -171,66 +237,32 @@ impl Fermi2pNucleus {
             ));
         }
 
-        let r_max = (rms_radius_fm * 4.0).max(diffuseness_fm * 25.0);
-        let rms_sq_target = rms_radius_fm * rms_radius_fm;
-        let rms_sq_diff = |c: f64| -> f64 {
-            let m2 = fermi_moment(c, diffuseness_fm, 2, r_max);
-            let m4 = fermi_moment(c, diffuseness_fm, 4, r_max);
-            (m4 / m2) - rms_sq_target
-        };
+        let distribution = FermiDistribution::with_rms_radius(rms_radius_fm, diffuseness_fm);
+        let half_density_fm = distribution.half_density_radius;
+        let r_cutoff_fm = (half_density_fm + 18.0 * diffuseness_fm).max(rms_radius_fm * 3.0);
+        let total_charge = distribution.moment(2, r_cutoff_fm);
+        let coupling = z.as_f64() * FINE_STRUCTURE_ALPHA;
 
-        let c_fm = if rms_sq_diff(1.0e-4) >= 0.0 {
-            1.0e-4
-        } else {
-            let c_hi = (rms_radius_fm * 2.0).max(diffuseness_fm * 5.0);
-            brent_root(&rms_sq_diff, 1.0e-4, c_hi, 1.0e-11, 100)
-                .expect("Fermi half-density radius is bracketed")
-        };
-
-        let r_cut_fm = (c_fm + 18.0 * diffuseness_fm).max(rms_radius_fm * 3.0);
-        let total_m2 = fermi_moment(c_fm, diffuseness_fm, 2, r_cut_fm);
-        let za = z.as_f64() * FINE_STRUCTURE_ALPHA;
-
-        let n_grid = 160usize;
-        let mut r_nat_grid = Vec::with_capacity(n_grid + 1);
-        let mut v_grid = Vec::with_capacity(n_grid + 1);
-
-        let rho_over_norm = |r_fm: f64| -> f64 {
-            1.0 / (total_m2 * (1.0 + ((r_fm - c_fm) / diffuseness_fm).exp()))
-        };
-
-        for i in 0..=n_grid {
-            let r_fm = r_cut_fm * (i as f64 / n_grid as f64);
-            let inner = if i == 0 {
-                0.0
-            } else {
-                integrate_gl(&|rp| rp * rp * rho_over_norm(rp), 0.0, r_fm, 4).expect("finite")
-                    / r_fm
-            };
-            let outer = if i == n_grid {
-                0.0
-            } else {
-                integrate_gl(&|rp| rp * rho_over_norm(rp), r_fm, r_cut_fm, 4).expect("finite")
-            };
-            let v_fm_inv = -za * (inner + outer);
-            let r_nat = fm_to_natural(r_fm);
-            let v_nat = v_fm_inv * bspc_types::constants::REDUCED_COMPTON_FM;
-            r_nat_grid.push(r_nat);
-            v_grid.push(v_nat);
-        }
-
-        let potential_spline =
-            CubicSpline::new(r_nat_grid, v_grid).expect("strictly increasing nuclear radial grid");
-        let eq_uniform_fm = (5.0_f64 / 3.0).sqrt() * rms_radius_fm;
+        let (radii, potential) = (0..=POTENTIAL_GRID_STEPS)
+            .map(|i| {
+                let r_fm = r_cutoff_fm * (i as f64 / POTENTIAL_GRID_STEPS as f64);
+                let inverse_distance_fm =
+                    distribution.mean_inverse_distance(r_fm, r_cutoff_fm, total_charge);
+                let potential = -coupling * inverse_distance_fm * REDUCED_COMPTON_FM;
+                (fm_to_natural(r_fm), potential)
+            })
+            .unzip();
+        let uniform_sphere_radius_fm = (5.0_f64 / 3.0).sqrt() * rms_radius_fm;
 
         Ok(Self {
             z,
             rms_radius_fm,
-            half_density_fm: c_fm,
+            half_density_fm,
             diffuseness_fm,
-            radius_nat: fm_to_natural(eq_uniform_fm),
-            r_cutoff_nat: fm_to_natural(r_cut_fm),
-            potential_spline,
+            radius_nat: fm_to_natural(uniform_sphere_radius_fm),
+            r_cutoff_nat: fm_to_natural(r_cutoff_fm),
+            potential_spline: CubicSpline::new(radii, potential)
+                .expect("strictly increasing nuclear radial grid"),
         })
     }
 

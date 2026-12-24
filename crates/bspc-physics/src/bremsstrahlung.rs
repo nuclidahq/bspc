@@ -9,7 +9,7 @@ use bspc_math::gauss_legendre_16;
 use bspc_types::constants::{ELECTRON_MASS_KEV, FINE_STRUCTURE_ALPHA, kev_to_total_w};
 use bspc_types::{DecayMode, EnergyGrid};
 
-use crate::error::PhysicsError;
+use crate::error::{PhysicsError, require_positive_energy};
 
 /// Computed internal bremsstrahlung photon spectrum for a beta-decay branch.
 #[derive(Debug, Clone, PartialEq)]
@@ -34,29 +34,67 @@ pub fn kub_lewis_ford_kernel(z_signed: f64, w_i: f64, k_nat: f64) -> f64 {
     }
     let p_i = (w_i * w_i - 1.0).sqrt();
     let p_f = (w_f * w_f - 1.0).sqrt();
-    let log_term = (w_f + p_f).ln();
-    let phi_kub =
-        ((p_f / p_i) * (((w_i.powi(2) + w_f.powi(2)) / (w_i * p_f)) * log_term - 2.0)).max(0.0);
-    // Lewis-Ford (1957) Coulomb correction (clamped to prevent unphysical negative values at ultra-low p_f)
+    let rapidity_f = (w_f + p_f).ln();
+    let kub =
+        ((p_f / p_i) * (((w_i.powi(2) + w_f.powi(2)) / (w_i * p_f)) * rapidity_f - 2.0)).max(0.0);
+    // Limited, because the correction has unphysical negative values at very low p_f.
     let lewis_ford = (1.0 + PI * FINE_STRUCTURE_ALPHA * z_signed * (w_f / p_f) * (1.0 - p_f / p_i))
         .clamp(0.2, 5.0);
-    phi_kub * lewis_ford
+    kub * lewis_ford
 }
 
-/// Linearly interpolate a normalized beta PDF $P_\beta(E)$ (in $\text{keV}^{-1}$) at kinetic energy `e_kev`.
-fn interp_pdf(energies_kev: &[f64], pdf_per_kev: &[f64], e_kev: f64) -> f64 {
-    let n = energies_kev.len();
-    if n < 2 || e_kev <= energies_kev[0] || e_kev >= energies_kev[n - 1] {
-        return 0.0;
+/// A tabulated, normalized beta spectrum of one branch.
+#[derive(Clone, Copy)]
+struct BetaSpectrum<'a> {
+    endpoint_kev: f64,
+    energies_kev: &'a [f64],
+    /// Density in $\text{keV}^{-1}$ at `energies_kev`.
+    density: &'a [f64],
+}
+
+impl BetaSpectrum<'_> {
+    fn validate(&self) -> Result<(), PhysicsError> {
+        require_positive_energy(self.endpoint_kev)?;
+        if self.energies_kev.len() != self.density.len() || self.energies_kev.len() < 2 {
+            return Err(PhysicsError::InvalidEndpoint(
+                "beta PDF grid must have matching length >= 2".to_string(),
+            ));
+        }
+        Ok(())
     }
-    let idx = energies_kev.partition_point(|&x| x < e_kev);
-    let i0 = idx.saturating_sub(1);
-    let i1 = (i0 + 1).min(n - 1);
-    let dx = energies_kev[i1] - energies_kev[i0];
-    let t = (e_kev - energies_kev[i0]) / dx;
-    pdf_per_kev[i0]
-        .mul_add(1.0 - t, pdf_per_kev[i1] * t)
-        .max(0.0)
+
+    /// Linear interpolation of the density, or 0 outside the table.
+    fn density_at(&self, kinetic_kev: f64) -> f64 {
+        let last = self.energies_kev.len() - 1;
+        if kinetic_kev <= self.energies_kev[0] || kinetic_kev >= self.energies_kev[last] {
+            return 0.0;
+        }
+        let right = self.energies_kev.partition_point(|&e| e < kinetic_kev);
+        let left = right - 1;
+        let step = self.energies_kev[right] - self.energies_kev[left];
+        let fraction = (kinetic_kev - self.energies_kev[left]) / step;
+        self.density[left]
+            .mul_add(1.0 - fraction, self.density[right] * fraction)
+            .max(0.0)
+    }
+
+    /// Photon density $dN_{\text{IB}}/dk$ at the energy `photon_kev`: every beta particle with a
+    /// kinetic energy above it can radiate the photon.
+    fn photon_density(&self, z_signed: f64, photon_kev: f64) -> f64 {
+        if photon_kev <= 0.0 || photon_kev >= self.endpoint_kev {
+            return 0.0;
+        }
+        let photon_energy = photon_kev / ELECTRON_MASS_KEV;
+        let emission = |kinetic_kev: f64| {
+            let kernel =
+                kub_lewis_ford_kernel(z_signed, kev_to_total_w(kinetic_kev), photon_energy);
+            self.density_at(kinetic_kev) * kernel
+        };
+        let middle_kev = f64::midpoint(photon_kev, self.endpoint_kev);
+        let integral = gauss_legendre_16(&emission, photon_kev, middle_kev)
+            + gauss_legendre_16(&emission, middle_kev, self.endpoint_kev);
+        (FINE_STRUCTURE_ALPHA / (PI * photon_kev)) * integral
+    }
 }
 
 /// Compute the internal bremsstrahlung photon spectrum $dN_{\text{IB}}/dk$ accompanying a beta spectrum.
@@ -71,53 +109,34 @@ pub fn compute_internal_bremsstrahlung(
     beta_pdf_per_kev: &[f64],
     photon_grid: &EnergyGrid,
 ) -> Result<InternalBremsstrahlungResult, PhysicsError> {
-    if !endpoint_kev.is_finite() || endpoint_kev <= 0.0 {
-        return Err(PhysicsError::InvalidEndpoint(format!("{endpoint_kev}")));
-    }
-    if beta_energies_kev.len() != beta_pdf_per_kev.len() || beta_energies_kev.len() < 2 {
-        return Err(PhysicsError::InvalidEndpoint(
-            "beta PDF grid must have matching length >= 2".to_string(),
-        ));
-    }
-
+    let beta_spectrum = BetaSpectrum {
+        endpoint_kev,
+        energies_kev: beta_energies_kev,
+        density: beta_pdf_per_kev,
+    };
+    beta_spectrum.validate()?;
     let z_signed = match mode {
         DecayMode::BetaMinus => f64::from(z_daughter),
         DecayMode::BetaPlus | DecayMode::ElectronCapture => -f64::from(z_daughter),
     };
 
-    let ks = photon_grid.as_kev();
-    let mut dn_dk = Vec::with_capacity(ks.len());
-    for &k_kev in ks {
-        if k_kev <= 0.0 || k_kev >= endpoint_kev {
-            dn_dk.push(0.0);
-            continue;
-        }
-        let k_nat = k_kev / ELECTRON_MASS_KEV;
-        let mid = f64::midpoint(k_kev, endpoint_kev);
-        let integrand = |e_kev: f64| {
-            let p_e = interp_pdf(beta_energies_kev, beta_pdf_per_kev, e_kev);
-            if p_e <= 0.0 {
-                return 0.0;
-            }
-            let w_i = kev_to_total_w(e_kev);
-            p_e * kub_lewis_ford_kernel(z_signed, w_i, k_nat)
-        };
-        let integral = gauss_legendre_16(&integrand, k_kev, mid)
-            + gauss_legendre_16(&integrand, mid, endpoint_kev);
-        dn_dk.push((FINE_STRUCTURE_ALPHA / (PI * k_kev)) * integral);
-    }
+    let photon_energy_kev = photon_grid.as_kev().to_vec();
+    let photons_per_kev: Vec<f64> = photon_energy_kev
+        .iter()
+        .map(|&photon_kev| beta_spectrum.photon_density(z_signed, photon_kev))
+        .collect();
 
     let mut total_energy_kev = 0.0;
     let mut total_photons = 0.0;
-    for i in 1..ks.len() {
-        let dk = ks[i] - ks[i - 1];
-        total_photons += 0.5 * dk * (dn_dk[i - 1] + dn_dk[i]);
-        total_energy_kev += 0.5 * dk * (ks[i - 1] * dn_dk[i - 1] + ks[i] * dn_dk[i]);
+    for (energy, photons) in photon_energy_kev.windows(2).zip(photons_per_kev.windows(2)) {
+        let half_step = 0.5 * (energy[1] - energy[0]);
+        total_photons += half_step * (photons[0] + photons[1]);
+        total_energy_kev += half_step * (energy[0] * photons[0] + energy[1] * photons[1]);
     }
 
     Ok(InternalBremsstrahlungResult {
-        photon_energy_kev: ks.to_vec(),
-        dn_dk_per_kev: dn_dk,
+        photon_energy_kev,
+        dn_dk_per_kev: photons_per_kev,
         total_energy_kev,
         total_photons,
     })
@@ -183,8 +202,15 @@ mod tests {
                 .expect("zero ib");
         assert_eq!(ib_zero.total_energy_kev, 0.0);
 
-        // Validation errors + interp out-of-range
-        assert_eq!(interp_pdf(&es, &pdf, -1.0), 0.0);
+        // Zero outside the table
+        let spectrum = BetaSpectrum {
+            endpoint_kev: e0,
+            energies_kev: &es,
+            density: &pdf,
+        };
+        assert_eq!(spectrum.density_at(-1.0), 0.0);
+
+        // Validation errors
         assert!(
             compute_internal_bremsstrahlung(16, DecayMode::BetaMinus, 0.0, &es, &pdf, &k_grid)
                 .is_err()

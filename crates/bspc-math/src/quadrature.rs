@@ -146,6 +146,34 @@ pub fn integrate_trapezoid(x: &[f64], y: &[f64]) -> Result<f64, MathError> {
     Ok(sum)
 }
 
+/// Composite Simpson rule on a discrete `(x, y)` grid with unequal steps and at least 2 points.
+///
+/// An odd number of intervals ends with one trapezoid.
+pub fn integrate_simpson(x: &[f64], y: &[f64]) -> Result<f64, MathError> {
+    let n = x.len();
+    if n != y.len() || n < 2 {
+        return Err(MathError::InvalidDomain(
+            "Simpson integration requires equal-length slices with >= 2 points".to_string(),
+        ));
+    }
+    let mut sum = 0.0;
+    let mut i = 0;
+    while i + 2 < n {
+        let left = x[i + 1] - x[i];
+        let right = x[i + 2] - x[i + 1];
+        let both = left + right;
+        sum += both / 6.0
+            * ((2.0 - right / left) * y[i]
+                + both.powi(2) / (left * right) * y[i + 1]
+                + (2.0 - left / right) * y[i + 2]);
+        i += 2;
+    }
+    if i + 1 < n {
+        sum += 0.5 * (x[i + 1] - x[i]) * (y[i] + y[i + 1]);
+    }
+    Ok(sum)
+}
+
 #[cfg(test)]
 mod tests {
     use std::f64::consts::PI;
@@ -199,5 +227,18 @@ mod tests {
         // Integral of 2*x on [0, 3] = 9 (exact for trapezoid)
         let got = integrate_trapezoid(&[0.0, 1.0, 3.0], &[0.0, 2.0, 6.0]).expect("valid");
         assert!((got - 9.0).abs() < 1e-14);
+    }
+    #[test]
+    fn simpson_rule_on_unequal_steps() {
+        assert!(integrate_simpson(&[0.0], &[1.0]).is_err());
+        assert!(integrate_simpson(&[0.0, 1.0], &[1.0]).is_err());
+        // Exact for quadratics with an even number of intervals
+        let x = [0.0, 1.0, 2.5];
+        let y = x.map(|v: f64| v * v);
+        let got = integrate_simpson(&x, &y).expect("valid");
+        assert!((got - 2.5_f64.powi(3) / 3.0).abs() < 1e-12);
+        // An odd number of intervals ends with a trapezoid (exact for linear integrands)
+        let x = [0.0, 0.5, 1.75, 3.0];
+        assert!((integrate_simpson(&x, &x).expect("valid") - 4.5).abs() < 1e-12);
     }
 }
