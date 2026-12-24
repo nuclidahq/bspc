@@ -54,7 +54,9 @@ pub struct PhysicsConfig {
     /// Include the energy that stays in the daughter atom, because the orbitals of the parent and
     /// the daughter atom do not overlap completely.
     ///
-    /// Applies to beta branches. It lowers the end of the spectrum by about 30 to 230 eV.
+    /// Applies to beta branches. It lowers the end of the spectrum by about 30 to 230 eV. The
+    /// endpoint must come from atomic masses, as in most evaluations. The $EC/\beta^+$ ratio always
+    /// includes this correction.
     pub atomic_overlap: bool,
     /// Radiative correction model.
     pub radiative: RadiativeKind,

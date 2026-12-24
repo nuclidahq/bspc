@@ -283,6 +283,9 @@ impl<'a> TransitionSpectrum<'a> {
             models.shape.describe(self.context.transition_class),
         );
         provenance.push_info("RADIATIVE_MODEL", models.radiative.name());
+        if self.input.include_atomic_overlap {
+            provenance.push_info("ATOMIC_OVERLAP", "Mean excitation energy (Bahcall 1963)");
+        }
         if let Some((code, message)) = models.shape.warning(&self.context) {
             provenance.push_warning(code, message);
         }
@@ -474,6 +477,11 @@ mod tests {
 
         assert_eq!(without.atomic_excitation_kev, 0.0);
         assert_eq!(with.atomic_excitation_kev, excitation_kev);
+        let reports_overlap = |spectrum: &BranchSpectrum| {
+            let mut diagnostics = spectrum.provenance.diagnostics.iter();
+            diagnostics.any(|diagnostic| diagnostic.code == "ATOMIC_OVERLAP")
+        };
+        assert!(reports_overlap(&with) && !reports_overlap(&without));
         for spectrum in [&without, &with] {
             let total_kev = spectrum.mean_energy_kev
                 + spectrum.neutrino_mean_energy_kev

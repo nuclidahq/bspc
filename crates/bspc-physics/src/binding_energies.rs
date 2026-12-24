@@ -142,8 +142,9 @@ pub fn total_atomic_binding_kev(z: AtomicNumber) -> f64 {
 ///
 /// The nuclear charge changes suddenly, so the electrons still have the orbitals of the parent
 /// atom, which overlap only partly with those of the daughter atom. The atom is then left with
-/// shake-up and shake-off excitations. This mean value is for neutral atoms: the only electron of
-/// a tritium atom gets 13.6 eV, and not the 31 eV of this formula.
+/// shake-up and shake-off excitations. The energy is relative to the neutral daughter atom, as is a
+/// decay energy from atomic masses. For tritium the exact value is 38.2 eV: 13.6 eV of excitation
+/// and 24.6 eV to ionize helium. This smooth formula gives 31.4 eV.
 pub fn mean_atomic_excitation_kev(z_daughter: AtomicNumber) -> f64 {
     let zf = f64::from(z_daughter.value());
     let second_derivative_ev: f64 = BINDING_TERMS_EV
