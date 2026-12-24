@@ -14,10 +14,13 @@
 //! cargo run --release -p bspc-engine --example measured_spectra -- --write
 //! ```
 
+mod atomic_models;
+mod detector;
+mod fit;
 mod means;
-mod model;
 mod pb210;
 mod pu241;
+mod transition;
 
 use std::fs;
 use std::path::Path;
@@ -57,33 +60,34 @@ const SOURCES: &str = "## Sources\n\n\
     `bspc` is an independent project. The authors of these measurements do not endorse it.\n";
 
 fn main() -> ExitCode {
-    let has = |flag: &str| std::env::args().any(|a| a == flag);
+    let has_flag = |flag: &str| std::env::args().any(|a| a == flag);
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let read = |p: &str| {
-        fs::read_to_string(root.join("benchmarks/golden").join(p))
+    let read_data = |file: &str| {
+        fs::read_to_string(root.join("benchmarks/golden").join(file))
             .expect("benchmark data is missing: run `python tools/harvest_benchmarks.py`")
     };
-    let table = ReferenceTable::from_livechart_csv(&read("ground_states_ame_am2013.csv"));
-    let table = Arc::new(table.expect("parse csv"));
+    let radii = ReferenceTable::from_livechart_csv(&read_data("ground_states_ame_am2013.csv"));
+    let radii = Arc::new(radii.expect("parse csv"));
 
-    let pb210 = pb210::Comparison::new(&read(pb210::FILE), &table);
-    let pu241 = pu241::Comparison::new(&read(pu241::FILE), &table);
+    let pb210 = pb210::Comparison::new(&read_data(pb210::FILE), &radii);
+    let pu241 = pu241::Comparison::new(&read_data(pu241::FILE), &radii);
     let sections = [
         HEADER.to_string(),
         pb210.render(),
         pu241.render(),
         BI214.to_string(),
-        means::render(&means::compare(&table)),
+        means::Comparison::new(&radii).render(),
         SOURCES.to_string(),
     ];
-    let md = sections.each_ref().map(|s| s.trim_end()).join("\n\n") + "\n";
-    println!("{md}");
+    let report = sections.each_ref().map(|s| s.trim_end()).join("\n\n") + "\n";
+    println!("{report}");
 
-    if has("--write") {
-        fs::write(root.join("docs/MEASURED.md"), &md).expect("write MEASURED.md");
+    if has_flag("--write") {
+        fs::write(root.join("docs/MEASURED.md"), &report).expect("write MEASURED.md");
     }
     // Run both checks, so that each one prints its result.
-    if has("--check") && [pb210.check(), pu241.check()].contains(&false) {
+    let checks = [pb210.is_within_limits(), pu241.is_within_limits()];
+    if has_flag("--check") && checks.contains(&false) {
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS

@@ -9,124 +9,159 @@ use bspc_nuclear::ExperimentalShapeRegistry;
 use bspc_types::{AtomicNumber, DecayMode, EnergyGrid};
 use rayon::prelude::*;
 
-use crate::model::{nuclide, single_branch};
+use crate::transition::{first_forbidden_branch, nuclide};
 
-/// Transitions with a mean energy that was measured or evaluated without the registry formula:
-/// parent $Z$ and $A$, daughter level (keV), endpoint (keV), mean energy (keV), and source.
-const INDEPENDENT_MEANS: [(u8, u16, f64, f64, f64, &str); 3] = [
-    (
-        43,
-        99,
-        0.0,
-        295.82,
-        98.45,
-        "Paulsen et al., arXiv:2309.14014: 98.45(20) keV, measured directly",
-    ),
-    (53, 129, 39.6, 151.2, 37.0, "DDEP: 37(1) keV"),
-    (55, 137, 0.0, 1175.63, 284.9, "DDEP"),
-];
-
-/// A transition with a measured shape factor and a published mean energy.
-pub struct MeasuredMean {
-    z: u8,
-    a: u16,
+/// A transition with a mean energy that was measured or evaluated.
+struct PublishedMean {
+    parent_z: u8,
+    parent_a: u16,
     level_kev: f64,
     endpoint_kev: f64,
     mean_kev: f64,
     source: String,
-    /// Mean energy (keV) with the `analytical` preset.
-    analytical: f64,
-    /// Mean energy (keV) with the `standard_dirac` preset.
-    dirac: f64,
 }
 
-/// Compare the mean energies of the independent values and of the registry entries.
-pub fn compare(table: &Arc<ReferenceTable>) -> (Vec<MeasuredMean>, Vec<MeasuredMean>) {
-    let calculate = |z: u8, a: u16, level_kev: f64, endpoint_kev: f64, mean_kev: f64, source| {
-        let mean = |config: PhysicsConfig| {
-            let engine = SpectrumEngine::new(config).with_reference_table(Arc::clone(table));
-            let mut ds = single_branch(z, a, level_kev, endpoint_kev);
-            // 58Co is the only positron emitter in the registry.
-            if z == 27 {
-                ds.daughter = nuclide(z - 1, a);
-                ds.branches[0].mode = DecayMode::BetaPlus;
-            }
-            let grid = EnergyGrid::linear_kev(0.0, endpoint_kev, 3).expect("grid");
-            let result = engine.compute_dataset(&ds, &grid);
-            result.expect("compute spectrum").mean_energy_kev
-        };
-        MeasuredMean {
-            z,
-            a,
-            level_kev,
-            endpoint_kev,
-            mean_kev,
-            source,
-            analytical: mean(PhysicsConfig::analytical()),
-            dirac: mean(PhysicsConfig::standard_dirac()),
-        }
-    };
-    let independent = INDEPENDENT_MEANS
-        .par_iter()
-        .map(|&(z, a, level, endpoint, mean, source)| {
-            calculate(z, a, level, endpoint, mean, source.to_string())
-        })
-        .collect();
-    let registry = ExperimentalShapeRegistry::builtin()
+/// Mean energies that were found without the formulas in the registry.
+fn independent_means() -> [PublishedMean; 3] {
+    [
+        PublishedMean {
+            parent_z: 43,
+            parent_a: 99,
+            level_kev: 0.0,
+            endpoint_kev: 295.82,
+            mean_kev: 98.45,
+            source: "Paulsen et al., arXiv:2309.14014: 98.45(20) keV, measured directly".into(),
+        },
+        PublishedMean {
+            parent_z: 53,
+            parent_a: 129,
+            level_kev: 39.6,
+            endpoint_kev: 151.2,
+            mean_kev: 37.0,
+            source: "DDEP: 37(1) keV".into(),
+        },
+        PublishedMean {
+            parent_z: 55,
+            parent_a: 137,
+            level_kev: 0.0,
+            endpoint_kev: 1175.63,
+            mean_kev: 284.9,
+            source: "DDEP".into(),
+        },
+    ]
+}
+
+/// Mean energies that Mougeot (2015) calculated from the formulas in the registry.
+fn registry_means() -> Vec<PublishedMean> {
+    ExperimentalShapeRegistry::builtin()
         .entries()
-        .par_iter()
-        .filter_map(|e| {
-            let published = e.published_mean?;
-            Some(calculate(
-                e.parent_z,
-                e.parent_a,
-                e.daughter_level_kev,
-                published.endpoint_kev,
-                published.mean_energy_kev,
-                e.reference.clone(),
-            ))
+        .iter()
+        .filter_map(|entry| {
+            let published = entry.published_mean?;
+            Some(PublishedMean {
+                parent_z: entry.parent_z,
+                parent_a: entry.parent_a,
+                level_kev: entry.daughter_level_kev,
+                endpoint_kev: published.endpoint_kev,
+                mean_kev: published.mean_energy_kev,
+                source: entry.reference.clone(),
+            })
         })
-        .collect();
-    (independent, registry)
+        .collect()
+}
+
+/// A published mean energy with the calculated ones (keV).
+struct MeanComparison {
+    published: PublishedMean,
+    /// With the `analytical` preset.
+    analytical_kev: f64,
+    /// With the `standard_dirac` preset.
+    dirac_kev: f64,
+}
+
+impl MeanComparison {
+    fn new(published: PublishedMean, radii: &Arc<ReferenceTable>) -> Self {
+        let calculate = |config| calculated_mean_kev(&published, config, radii);
+        Self {
+            analytical_kev: calculate(PhysicsConfig::analytical()),
+            dirac_kev: calculate(PhysicsConfig::standard_dirac()),
+            published,
+        }
+    }
+}
+
+fn calculated_mean_kev(
+    transition: &PublishedMean,
+    config: PhysicsConfig,
+    radii: &Arc<ReferenceTable>,
+) -> f64 {
+    let (z, a) = (transition.parent_z, transition.parent_a);
+    let mut decay = first_forbidden_branch(z, a, transition.level_kev, transition.endpoint_kev);
+    // 58Co is the only positron emitter in the registry.
+    if z == 27 {
+        decay.daughter = nuclide(z - 1, a);
+        decay.branches[0].mode = DecayMode::BetaPlus;
+    }
+    // The mean energy does not depend on the grid.
+    let grid = EnergyGrid::linear_kev(0.0, transition.endpoint_kev, 3).expect("grid");
+    let engine = SpectrumEngine::new(config).with_reference_table(Arc::clone(radii));
+    let result = engine.compute_dataset(&decay, &grid);
+    result.expect("compute spectrum").mean_energy_kev
 }
 
 /// Table of calculated and published mean energies.
-fn means_table(means: &[MeasuredMean]) -> String {
+fn means_table(means: &[MeanComparison]) -> String {
     let mut md = String::from(
         "| Nuclide | Level | Endpoint | Published ⟨E⟩ | `analytical` | `standard_dirac` | Source |\n\
          |---|---:|---:|---:|---:|---:|---|\n",
     );
-    for m in means {
-        let percent = |x: f64| 100.0 * (x / m.mean_kev - 1.0);
-        let symbol = AtomicNumber::new(m.z).expect("z").symbol();
+    for mean in means {
+        let published = &mean.published;
+        let difference_percent = |kev: f64| 100.0 * (kev / published.mean_kev - 1.0);
+        let symbol = AtomicNumber::new(published.parent_z).expect("z").symbol();
         let _ = writeln!(
             md,
             "| {symbol}-{} | {:.1} | {:.2} | {:.2} | {:.2} ({:+.2}%) | {:.2} ({:+.2}%) | {} |",
-            m.a,
-            m.level_kev,
-            m.endpoint_kev,
-            m.mean_kev,
-            m.analytical,
-            percent(m.analytical),
-            m.dirac,
-            percent(m.dirac),
-            m.source
+            published.parent_a,
+            published.level_kev,
+            published.endpoint_kev,
+            published.mean_kev,
+            mean.analytical_kev,
+            difference_percent(mean.analytical_kev),
+            mean.dirac_kev,
+            difference_percent(mean.dirac_kev),
+            published.source
         );
     }
     md
 }
 
-/// Section of the report about mean energies.
-pub fn render((independent, registry): &(Vec<MeasuredMean>, Vec<MeasuredMean>)) -> String {
-    let mut md = String::from(
-        "## Transitions with a measured shape factor\n\n\
+/// Calculated mean energies next to independent values and to those of the registry entries.
+pub struct Comparison {
+    independent: Vec<MeanComparison>,
+    registry: Vec<MeanComparison>,
+}
+
+impl Comparison {
+    pub fn new(radii: &Arc<ReferenceTable>) -> Self {
+        let compare = |published| MeanComparison::new(published, radii);
+        Self {
+            independent: independent_means().into_par_iter().map(compare).collect(),
+            registry: registry_means().into_par_iter().map(compare).collect(),
+        }
+    }
+
+    /// Section of the report about mean energies.
+    pub fn render(&self) -> String {
+        let mut md = String::from(
+            "## Transitions with a measured shape factor\n\n\
          The built-in registry (`crates/bspc-nuclear/data/shape_factors.json`) holds measured shape \
          factors for non-unique forbidden transitions. All energies are in keV.\n\n\
          ### Mean energies from independent sources\n\n",
-    );
-    md.push_str(&means_table(independent));
-    md.push_str(
-        "\nThe ⁹⁹Tc value is a direct measurement, 98.45 ± 0.20 keV, so compare it with \
+        );
+        md.push_str(&means_table(&self.independent));
+        md.push_str(
+            "\nThe ⁹⁹Tc value is a direct measurement, 98.45 ± 0.20 keV, so compare it with \
          `standard_dirac`. For ¹³⁷Cs, the registry entry approximates the measured shape. Above \
          520 keV, where the measurement was made, the shape agrees with BetaShape 2.2 to 0.6% \
          (total variation). The difference in mean energy comes from lower energies.\n\n\
@@ -135,9 +170,9 @@ pub fn render((independent, registry): &(Vec<MeasuredMean>, Vec<MeasuredMean>)) 
          exchange correction. Compare them with `analytical`. This table checks that the formulas \
          were copied correctly, and that the spectrum calculation agrees. It is not a check \
          against a measurement.\n\n",
-    );
-    md.push_str(&means_table(registry));
-    md.push_str(
+        );
+        md.push_str(&means_table(&self.registry));
+        md.push_str(
         "\n### Special cases\n\n\
          - ⁷²Ga (834 keV level), ¹²⁴Sb, ¹⁴⁰La, ¹⁷²Tm, ¹⁸⁷W: not in the table. Mougeot (2015) prints \
          q² + λ₂p² + c, but the printed mean energies follow only without the λ₂p² term. For ¹²⁴Sb \
@@ -154,5 +189,6 @@ pub fn render((independent, registry): &(Vec<MeasuredMean>, Vec<MeasuredMean>)) 
          measured range. The documentation of `ExperimentalShapeRegistry::builtin` gives the \
          rules.\n",
     );
-    md
+        md
+    }
 }

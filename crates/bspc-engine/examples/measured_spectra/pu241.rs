@@ -8,10 +8,10 @@ use bspc_ensdf::ReferenceTable;
 use rayon::prelude::*;
 use serde::Deserialize;
 
-use crate::model::{
-    Detector, GATE_MODEL, MODELS, Measurement, Model, best_endpoint, chi_square, endpoint_scan,
-    single_branch,
-};
+use crate::atomic_models::{AtomicModel, CHECKED_MODEL, MODELS};
+use crate::detector::Detector;
+use crate::fit::{EndpointScan, FittedEndpoint, Measurement, chi_square};
+use crate::transition::first_forbidden_branch;
 
 /// Data file below `benchmarks/golden/`.
 pub const FILE: &str = "measured/pu241_lee2026.json";
@@ -23,73 +23,86 @@ const DETECTOR: Detector = Detector {
 };
 /// Fitted energies (keV). The authors report systematic effects below 6.5 keV. Above 35 keV there
 /// are few counts, all from the background.
-const RANGE: std::ops::Range<f64> = 6.5..35.0;
+const FITTED_ENERGIES: std::ops::Range<f64> = 6.5..35.0;
 /// Endpoint (keV) that the authors find without the atomic overlap correction, which `bspc` does
 /// not have. With this correction they find 22.273(33) keV.
-const ENDPOINT: f64 = 22.04;
+const PUBLISHED_ENDPOINT_KEV: f64 = 22.04;
 /// Largest accepted difference from that endpoint (keV): the error that the authors give.
-const ENDPOINT_LIMIT: f64 = 0.033;
-/// Largest accepted chi-square of the gate model (285 points; the published model gives 372).
+const ENDPOINT_LIMIT_KEV: f64 = 0.033;
+/// Largest accepted chi-square of the checked model (285 points; the published model gives 372).
 const CHI2_LIMIT: f64 = 420.0;
 
+/// Endpoints for the fit of the endpoint.
+const ENDPOINT_SCAN: EndpointScan = EndpointScan {
+    start_kev: 21.8,
+    step_kev: 0.05,
+    count: 9,
+};
+/// Name of the 241Pu signal in the published fit. All other components are backgrounds.
+const SIGNAL: &str = "pu241";
+
 #[derive(Debug, Deserialize)]
-struct Data {
+struct PublishedData {
     energy_kev: Vec<f64>,
     counts: Vec<f64>,
     components: BTreeMap<String, Vec<f64>>,
 }
 
-impl Data {
-    /// Measured counts with the background spectra, and the residuals of the published fit.
-    fn measurement(&self) -> (Measurement, Vec<f64>) {
-        let used: Vec<usize> = (0..self.energy_kev.len())
-            .filter(|&i| RANGE.contains(&self.energy_kev[i]))
-            .collect();
-        let select = |v: &[f64]| -> Vec<f64> { used.iter().map(|&i| v[i]).collect() };
-        let counts = select(&self.counts);
-        let measurement = Measurement {
-            energies_kev: select(&self.energy_kev),
+impl PublishedData {
+    /// Values of one curve at the energies that the fit uses.
+    fn fitted_part(&self, curve: &[f64]) -> Vec<f64> {
+        let points = self.energy_kev.iter().zip(curve);
+        points
+            .filter(|(energy, _)| FITTED_ENERGIES.contains(*energy))
+            .map(|(_, &value)| value)
+            .collect()
+    }
+
+    fn measurement(&self) -> Measurement {
+        let counts = self.fitted_part(&self.counts);
+        let backgrounds = self.components.iter().filter(|(name, _)| *name != SIGNAL);
+        Measurement {
+            energies_kev: self.fitted_part(&self.energy_kev),
             errors: counts.iter().map(|n| n.sqrt()).collect(),
             counts,
-            backgrounds: self
-                .components
-                .iter()
-                .filter(|(name, _)| *name != "pu241")
-                .map(|(_, v)| select(v))
+            backgrounds: backgrounds
+                .map(|(_, background)| self.fitted_part(background))
                 .collect(),
+        }
+    }
+
+    /// Residuals of the published fit in standard deviations.
+    fn published_residuals(&self) -> Vec<f64> {
+        let residual_at = |i: usize| {
+            let fit: f64 = self.components.values().map(|component| component[i]).sum();
+            (self.counts[i] - fit) / self.counts[i].sqrt()
         };
-        let published = used
-            .iter()
-            .map(|&i| {
-                let fit: f64 = self.components.values().map(|v| v[i]).sum();
-                (self.counts[i] - fit) / self.counts[i].sqrt()
-            })
-            .collect();
-        (measurement, published)
+        let residuals: Vec<f64> = (0..self.counts.len()).map(residual_at).collect();
+        self.fitted_part(&residuals)
     }
 }
 
-/// One calculated spectrum with the endpoint that agrees best.
-struct Row {
+/// Results of one atomic model.
+struct ModelResult {
     name: &'static str,
-    chi2: f64,
-    /// Endpoint with the smallest chi-square and its statistical error (keV).
-    endpoint: (f64, f64),
+    best_endpoint: FittedEndpoint,
+    /// Chi-square with the best endpoint.
+    chi_square: f64,
 }
 
-impl Row {
-    fn new(model: &Model, measurement: &Measurement, table: &Arc<ReferenceTable>) -> Self {
-        let engine = model.engine(table);
-        let chi2 = |endpoint_kev: f64| {
-            let ds = single_branch(94, 241, 0.0, endpoint_kev);
-            let spectrum = DETECTOR.measure(&engine, &ds, &measurement.energies_kev);
-            chi_square(&measurement.fit(&spectrum))
+impl ModelResult {
+    fn new(model: &AtomicModel, measurement: &Measurement, radii: &Arc<ReferenceTable>) -> Self {
+        let engine = model.engine(radii);
+        let chi_square_at = |endpoint_kev: f64| {
+            let decay = first_forbidden_branch(94, 241, 0.0, endpoint_kev);
+            let spectrum = DETECTOR.measured_spectrum(&engine, &decay, &measurement.energies_kev);
+            chi_square(&measurement.fit_residuals(&spectrum))
         };
-        let endpoint = best_endpoint(&endpoint_scan(21.8, 0.05, 9), chi2);
+        let best_endpoint = ENDPOINT_SCAN.best_endpoint(chi_square_at);
         Self {
             name: model.name,
-            chi2: chi2(endpoint.0),
-            endpoint,
+            chi_square: chi_square_at(best_endpoint.energy_kev),
+            best_endpoint,
         }
     }
 }
@@ -97,35 +110,35 @@ impl Row {
 /// Comparison of all models with the measurement.
 pub struct Comparison {
     points: usize,
-    published_chi2: f64,
-    rows: Vec<Row>,
+    published_chi_square: f64,
+    models: Vec<ModelResult>,
 }
 
 impl Comparison {
-    pub fn new(json: &str, table: &Arc<ReferenceTable>) -> Self {
-        let data: Data = serde_json::from_str(json).expect("parse 241Pu data");
-        let (measurement, published) = data.measurement();
+    pub fn new(json: &str, radii: &Arc<ReferenceTable>) -> Self {
+        let published: PublishedData = serde_json::from_str(json).expect("parse 241Pu data");
+        let measurement = published.measurement();
         Self {
             points: measurement.counts.len(),
-            published_chi2: chi_square(&published),
-            rows: MODELS
+            published_chi_square: chi_square(&published.published_residuals()),
+            models: MODELS
                 .par_iter()
-                .map(|model| Row::new(model, &measurement, table))
+                .map(|model| ModelResult::new(model, &measurement, radii))
                 .collect(),
         }
     }
 
-    /// Whether the gate model is within the limits.
-    pub fn check(&self) -> bool {
-        let row = &self.rows[GATE_MODEL];
-        let gap = (row.endpoint.0 - ENDPOINT).abs();
+    /// Whether the checked model is within the limits.
+    pub fn is_within_limits(&self) -> bool {
+        let checked = &self.models[CHECKED_MODEL];
+        let chi_square = checked.chi_square;
+        let difference_kev = (checked.best_endpoint.energy_kev - PUBLISHED_ENDPOINT_KEV).abs();
         eprintln!(
-            "241Pu gate: chi2 {:.1} (limit {CHI2_LIMIT}), endpoint difference {gap:.3} keV (limit \
-             {ENDPOINT_LIMIT})",
-            row.chi2
+            "241Pu gate: chi2 {chi_square:.1} (limit {CHI2_LIMIT}), endpoint difference \
+             {difference_kev:.3} keV (limit {ENDPOINT_LIMIT_KEV})"
         );
         // Written so that a NaN result is a failure.
-        row.chi2 <= CHI2_LIMIT && gap <= ENDPOINT_LIMIT
+        chi_square <= CHI2_LIMIT && difference_kev <= ENDPOINT_LIMIT_KEV
     }
 
     /// Section of the report.
@@ -141,14 +154,21 @@ impl Comparison {
              | Model | χ² | Best endpoint (keV) |\n\
              |---|---:|---:|\n\
              | Published model, with atomic overlap | {:.0} | 22.273 ± 0.033 |\n\
-             | Published model, without atomic overlap | not given | {ENDPOINT:.2} |\n",
-            RANGE.start, RANGE.end, self.points, DETECTOR.sigma, self.published_chi2
+             | Published model, without atomic overlap | not given | {PUBLISHED_ENDPOINT_KEV:.2} |\n",
+            FITTED_ENERGIES.start,
+            FITTED_ENERGIES.end,
+            self.points,
+            DETECTOR.sigma,
+            self.published_chi_square
         );
-        for r in &self.rows {
+        for model in &self.models {
             let _ = writeln!(
                 md,
                 "| `bspc`: {} | {:.0} | {:.3} ± {:.3} |",
-                r.name, r.chi2, r.endpoint.0, r.endpoint.1
+                model.name,
+                model.chi_square,
+                model.best_endpoint.energy_kev,
+                model.best_endpoint.error_kev
             );
         }
         md.push_str(
