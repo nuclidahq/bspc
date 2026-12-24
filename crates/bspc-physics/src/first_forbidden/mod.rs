@@ -11,9 +11,11 @@
 //!
 //! - `dirac_wave`: radial waves of the nucleons, the electron and the neutrino
 //! - `nuclear_current`: vector and axial current of the nucleon that decays
+//! - `pion_exchange`: axial charge from the exchange of a pion with the other nucleons
 
 mod dirac_wave;
 mod nuclear_current;
+mod pion_exchange;
 #[cfg(test)]
 mod reference_values;
 
@@ -21,7 +23,7 @@ use std::slice;
 
 use bspc_atomic::RadialPotential;
 use bspc_math::{CubicSpline, SpinAngularOperator, integrate_trapezoid};
-use bspc_nuclear::SingleParticleTransition;
+use bspc_nuclear::{NuclearCore, SingleParticleTransition};
 use bspc_types::TransitionClass;
 
 use self::dirac_wave::{DiracWave, electron_wave, neutrino_wave};
@@ -116,6 +118,36 @@ impl ShapeFactorModel for SingleParticleShapeModel {
             self.orbitals
         )
     }
+}
+
+/// Factor by which the exchange of pions with the core increases the axial charge of rank 0, or
+/// `None` when the transition has no operator of rank 0.
+pub fn axial_charge_enhancement(transition: &SingleParticleTransition) -> Option<f64> {
+    let one_nucleon = SingleParticleTransition {
+        core: NuclearCore::default(),
+        ..transition.clone()
+    };
+    transition
+        .ranks
+        .contains(&0)
+        .then(|| axial_charge_of_rank_0(transition) / axial_charge_of_rank_0(&one_nucleon))
+}
+
+/// Integral over the nucleus of the axial charge, divided by $i$.
+fn axial_charge_of_rank_0(transition: &SingleParticleTransition) -> f64 {
+    // The axial charge does not depend on the decay energy.
+    let NuclearCurrent {
+        radii,
+        axial_charge,
+        ..
+    } = NuclearCurrent::new(transition, 1.0);
+    axial_charge
+        .iter()
+        .filter(|multipole| multipole.operator.total_rank == 0)
+        .map(|multipole| {
+            integrate_trapezoid(&radii, &multipole.density).expect("grid has >= 2 points")
+        })
+        .sum()
 }
 
 /// Shape factor at the electron energy `w` for the operators of rank 0, 1 and 2.
@@ -231,8 +263,11 @@ fn contact_interaction(radii: &[f64], nuclear: &Multipole, leptonic: &[f64]) -> 
 
 #[cfg(test)]
 mod tests {
+    use std::f64::consts::PI;
+
     use bspc_atomic::{BareNuclearPotential, UniformSphereNucleus};
-    use bspc_nuclear::NucleonWavefunction;
+    use bspc_nuclear::{NucleonWavefunction, OccupiedOrbital};
+    use bspc_types::constants::AXIAL_VECTOR_RATIO;
     use bspc_types::{AtomicNumber, DecayMode};
 
     use super::reference_values::{REFERENCES, Reference};
@@ -278,6 +313,7 @@ mod tests {
             final_state: oscillator_state(1, 0, 1, 2.6),
             ranks: vec![0, 1],
             charge_exchange_energy: 15.0,
+            core: NuclearCore::default(),
         };
         let z = AtomicNumber::new(40).expect("z");
         let potential =
@@ -286,6 +322,113 @@ mod tests {
         assert!(build(DecayMode::BetaMinus, 5.0).is_ok());
         assert!(build(DecayMode::BetaMinus, 1.0).is_err());
         assert!(build(DecayMode::ElectronCapture, 5.0).is_err());
+    }
+
+    fn full_orbital(state: NucleonWavefunction) -> OccupiedOrbital {
+        OccupiedOrbital {
+            state,
+            occupation: 1.0,
+        }
+    }
+
+    fn rank_0_transition(
+        initial: NucleonWavefunction,
+        final_state: NucleonWavefunction,
+        core: NuclearCore,
+    ) -> SingleParticleTransition {
+        SingleParticleTransition {
+            mode: DecayMode::BetaMinus,
+            initial,
+            final_state,
+            ranks: vec![0],
+            charge_exchange_energy: 0.0,
+            core,
+        }
+    }
+
+    #[test]
+    fn pion_exchange_matches_published_calculations_for_oxygen() {
+        // Table IV of Warburton, Towner & Brown, Phys. Rev. C 49, 824 (1994), oscillator waves
+        let published = [
+            ((1, 0, 1), (0, 1, 1), 1.549),
+            ((0, 2, 3), (0, 1, 3), 1.418),
+            ((0, 2, 5), (0, 3, 5), 1.226),
+            ((0, 2, 3), (1, 1, 3), 1.488),
+            ((1, 0, 1), (1, 1, 1), 1.305),
+        ];
+        // They use g = 13.684 and g_A = 1.261 for the pion coupling, and not the decay constant.
+        let published_strength = (13.684_f64 * 138.036 / (1.261 * 938.92)).powi(2) / (8.0 * PI);
+        // hbar omega = 13.60 MeV
+        let state = |(n, l, two_j)| oscillator_state(n, l, two_j, 1.7463);
+        let orbitals: Vec<OccupiedOrbital> = [(0, 0, 1), (0, 1, 3), (0, 1, 1)]
+            .map(|orbital| full_orbital(state(orbital)))
+            .to_vec();
+        for (initial, final_state, expected) in published {
+            let oxygen = NuclearCore {
+                neutrons: orbitals.clone(),
+                protons: orbitals.clone(),
+            };
+            let transition = rank_0_transition(state(initial), state(final_state), oxygen);
+            let enhancement = axial_charge_enhancement(&transition).expect("rank 0") - 1.0;
+            let rescaled = 1.0 + enhancement * published_strength / pion_exchange::STRENGTH;
+            assert!(
+                (rescaled - expected).abs() < 0.003,
+                "{initial:?} -> {final_state:?}: {rescaled} instead of {expected}"
+            );
+        }
+    }
+
+    #[test]
+    fn pion_exchange_matches_the_direct_sum_over_two_nucleons() {
+        // Reference: the two-nucleon operator with explicit spin and isospin matrices between
+        // antisymmetric states, integrated over both positions (quasi-Monte
+        // Carlo, standard error 0.0004).
+        const DIRECT: f64 = 0.0824;
+        const EXCHANGE: f64 = 0.0716;
+        let core_orbital = || vec![full_orbital(oscillator_state(0, 1, 3, 2.0))];
+        let pion_part = |core, mode| {
+            let initial = oscillator_state(1, 0, 1, 2.0);
+            let mut transition = rank_0_transition(initial, oscillator_state(0, 1, 1, 2.0), core);
+            transition.mode = mode;
+            let enhancement = axial_charge_enhancement(&transition).expect("rank 0") - 1.0;
+            transition.core = NuclearCore::default();
+            // The reduced element of the unit operator between j = 1/2 states is sqrt(2).
+            let one_nucleon =
+                axial_charge_of_rank_0(&transition).abs() / (2.0_f64.sqrt() * AXIAL_VECTOR_RATIO);
+            enhancement * one_nucleon / pion_exchange::STRENGTH
+        };
+        let neutrons = || NuclearCore {
+            neutrons: core_orbital(),
+            protons: Vec::new(),
+        };
+        let protons = || NuclearCore {
+            neutrons: Vec::new(),
+            protons: core_orbital(),
+        };
+        let close = |value: f64, expected: f64| {
+            assert!(
+                (value - expected).abs() < 0.001,
+                "{value} instead of {expected}"
+            );
+        };
+        close(
+            pion_part(neutrons(), DecayMode::BetaMinus),
+            EXCHANGE + DIRECT,
+        );
+        close(
+            pion_part(protons(), DecayMode::BetaMinus),
+            EXCHANGE - DIRECT,
+        );
+        // Isospin symmetry: a proton in a proton core is the same as a neutron in a neutron core
+        close(pion_part(protons(), DecayMode::BetaPlus), EXCHANGE + DIRECT);
+    }
+
+    #[test]
+    fn enhancement_needs_an_operator_of_rank_0() {
+        let state = || oscillator_state(0, 1, 1, 2.0);
+        let mut transition = rank_0_transition(state(), state(), NuclearCore::default());
+        transition.ranks = vec![1];
+        assert!(axial_charge_enhancement(&transition).is_none());
     }
 
     impl Reference {
@@ -307,6 +450,7 @@ mod tests {
                 final_state,
                 ranks: vec![0, 1, 2],
                 charge_exchange_energy: sign * exchange_energy,
+                core: NuclearCore::default(),
             };
             let z = AtomicNumber::new(self.z).expect("z");
             let nucleus = UniformSphereNucleus::new(z, self.radius_fm).expect("nucleus");

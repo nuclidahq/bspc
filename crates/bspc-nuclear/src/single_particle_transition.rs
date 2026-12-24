@@ -6,8 +6,9 @@
 use bspc_types::constants::{ELECTRON_MASS_MEV, NEUTRON_MASS_KEV, PROTON_MASS_KEV};
 use bspc_types::{DecayMode, Nuclide, SpinParity};
 
+use crate::nuclear_core::NuclearCore;
 use crate::shell_model::{Nucleon, NucleonOrbital, ValenceShell};
-use crate::woods_saxon::{NucleonWavefunction, WoodsSaxonParams, solve_nucleon_state};
+use crate::woods_saxon::{NucleonWavefunction, bound_state};
 
 /// Highest rank of a first-forbidden operator.
 const MAX_RANK: u16 = 2;
@@ -35,6 +36,8 @@ pub struct SingleParticleTransition {
     /// Energy that goes into the change of the charge distribution, in $m_e c^2$: the Coulomb
     /// displacement energy less the neutron-proton mass difference.
     pub charge_exchange_energy: f64,
+    /// The nucleons that do not change.
+    pub core: NuclearCore,
 }
 
 /// Neutron and proton orbital of the decaying and the created nucleon.
@@ -84,6 +87,7 @@ impl SingleParticleTransition {
             final_state,
             ranks,
             charge_exchange_energy: charge_exchange_energy(parent.nuclide, daughter.nuclide),
+            core: NuclearCore::between(parent.nuclide, daughter.nuclide)?,
         })
     }
 
@@ -188,17 +192,6 @@ fn excitation_energies(nuclide: Nuclide, nucleon: Nucleon) -> Option<Vec<(Nucleo
     Some(levels)
 }
 
-/// Nucleon state in the Woods-Saxon potential of a nucleus, or `None` when it is not bound.
-fn bound_state(
-    nuclide: Nuclide,
-    nucleon: Nucleon,
-    orbital: NucleonOrbital,
-) -> Option<NucleonWavefunction> {
-    let is_proton = nucleon == Nucleon::Proton;
-    let potential = WoodsSaxonParams::for_nuclide(nuclide.z(), nuclide.a(), is_proton);
-    solve_nucleon_state(&potential, orbital.n_radial, orbital.l, orbital.two_j).ok()
-}
-
 /// Coulomb displacement energy of analog states less the neutron-proton mass difference, in
 /// $m_e c^2$ (Antony, Pape & Britz, At. Data Nucl. Data Tables 66, 1 (1997)).
 fn charge_exchange_energy(parent: Nuclide, daughter: Nuclide) -> f64 {
@@ -292,6 +285,8 @@ mod tests {
         // The same for the odd neutron of 12Li and the odd proton of 14F
         assert!(orbitals(level(3, 12, 2, Negative), level(4, 12, 0, Positive)).is_none());
         assert!(orbitals(level(9, 14, 4, Negative), level(8, 14, 0, Positive)).is_none());
+        // The d5/2 neutron of 25C is bound, but the last neutrons of its core are not
+        assert!(orbitals(level(6, 25, 5, Positive), level(7, 25, 3, Negative)).is_none());
         // More than 184 neutrons
         assert!(orbitals(level(100, 287, 9, Positive), level(101, 287, 9, Negative)).is_none());
         assert!(orbitals(level(99, 286, 2, Negative), level(100, 286, 0, Positive)).is_none());

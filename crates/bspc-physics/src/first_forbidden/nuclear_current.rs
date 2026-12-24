@@ -8,6 +8,7 @@ use bspc_types::constants::{
 };
 
 use super::dirac_wave::DiracWave;
+use super::pion_exchange::PionExchange;
 
 /// Mean nucleon mass in units of the electron mass.
 const NUCLEON_MASS: f64 = f64::midpoint(NEUTRON_MASS_KEV, PROTON_MASS_KEV) / ELECTRON_MASS_KEV;
@@ -62,8 +63,9 @@ impl NuclearCurrent {
             .iter()
             .map(|&r| fm_to_natural(r))
             .collect();
-        let initial = nucleon_wave(&transition.initial, &radii);
-        let final_wave = nucleon_wave(&transition.final_state, &radii);
+        let pions = PionExchange::new(&transition.core, transition.mode, &transition.initial.r_fm);
+        let initial = nucleon_wave(&transition.initial, &radii, &pions);
+        let final_wave = nucleon_wave(&transition.final_state, &radii, &pions);
         let axial_coupling = match transition.mode {
             DecayMode::BetaMinus => AXIAL_VECTOR_RATIO,
             DecayMode::BetaPlus | DecayMode::ElectronCapture => -AXIAL_VECTOR_RATIO,
@@ -80,13 +82,22 @@ impl NuclearCurrent {
                 density: weighted(&overlap, |_, density| element * density),
             }
         };
+        let axial_multipole = |operator, density: &[f64]| Multipole {
+            operator,
+            density: weighted(density, |i, d| axial_coupling * radii[i] * radii[i] * d),
+        };
         let axial_charge = |rank| {
             let operator = unit_operator(rank);
-            let density = final_wave.odd_density(&initial, operator);
-            Multipole {
-                operator,
-                density: weighted(&density, |i, d| axial_coupling * radii[i] * radii[i] * d),
-            }
+            axial_multipole(operator, &final_wave.odd_density(&initial, operator))
+        };
+        // Only for rank 0: the axial charge has very little effect on the shape for rank 2.
+        let axial_charge_of_neutron_excess = {
+            let operator = unit_operator(0);
+            let element = operator.reduced_element(final_wave.kappa, -initial.kappa);
+            let overlap = weighted(&initial.large, |i, large| {
+                element * large * final_wave.large[i]
+            });
+            axial_multipole(operator, &pions.neutron_excess_charge(&overlap))
         };
 
         let charge = multipole(unit_operator(1));
@@ -106,7 +117,11 @@ impl NuclearCurrent {
                 .iter()
                 .map(|spin| spin.map(|_, density| axial_coupling * density))
                 .collect(),
-            axial_charge: vec![axial_charge(0), axial_charge(2)],
+            axial_charge: vec![
+                axial_charge(0),
+                axial_charge_of_neutron_excess,
+                axial_charge(2),
+            ],
             initial_multiplicity: f64::from(transition.initial.two_j + 1),
             radii,
         }
@@ -134,19 +149,24 @@ pub(super) const fn spin_operator(orbital_rank: i32, total_rank: i32) -> SpinAng
     }
 }
 
-/// Dirac wave of a slow nucleon: the small component is $\sigma \cdot p / 2M$ times the large one.
-fn nucleon_wave(state: &NucleonWavefunction, radii: &[f64]) -> DiracWave {
+/// Dirac wave of a slow nucleon: the small component is $\sigma \cdot p / 2M$ times the large one,
+/// plus the exchange of a pion with the core.
+fn nucleon_wave(state: &NucleonWavefunction, radii: &[f64], pions: &PionExchange<'_>) -> DiracWave {
     let kappa = state.orbital().kappa();
     let per_natural_length = fm_to_natural(1.0);
     // u(r) = r g(r) is normalized in fm.
     let reduced = weighted(&state.u_grid, |_, u| u / per_natural_length.sqrt());
     let slope = derivative(radii, &reduced);
+    let large = weighted(&reduced, |i, u| u / radii[i]);
+    let from_pions = pions.small_component(kappa, &large);
+    let small = weighted(&reduced, |i, u| {
+        let slope = slope[i] + f64::from(kappa) * u / radii[i];
+        slope / (2.0 * NUCLEON_MASS * radii[i]) + from_pions[i]
+    });
     DiracWave {
         kappa,
-        large: weighted(&reduced, |i, u| u / radii[i]),
-        small: weighted(&reduced, |i, u| {
-            (slope[i] + f64::from(kappa) * u / radii[i]) / (2.0 * NUCLEON_MASS * radii[i])
-        }),
+        large,
+        small,
     }
 }
 

@@ -4,6 +4,7 @@
 
 pub mod error;
 pub mod matrix_elements;
+pub mod nuclear_core;
 pub mod registry;
 mod shell_model;
 pub mod single_particle_transition;
@@ -11,6 +12,7 @@ pub mod woods_saxon;
 
 pub use error::NuclearError;
 pub use matrix_elements::FirstForbiddenMatrixElements;
+pub use nuclear_core::{NuclearCore, OccupiedOrbital};
 pub use registry::{
     ExperimentalShapeRegistry, NuclearMatrixElementProvider, ShapeFactorEntry, ShapeFactorParam,
 };

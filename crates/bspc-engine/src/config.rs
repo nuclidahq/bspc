@@ -78,7 +78,7 @@ pub struct PhysicsConfig {
     /// Calculate the shape factor of unmeasured first-forbidden non-unique transitions for one
     /// nucleon in a Woods-Saxon potential, with exact lepton waves in the finite nucleus.
     ///
-    /// Off in every preset: without configuration mixing and meson-exchange currents, it is often
+    /// Off in every preset: without configuration mixing, it is often
     /// further from the measured shapes than $C(W) = 1$ (`docs/FIRST_FORBIDDEN.md`).
     pub use_woods_saxon_fallback: bool,
 }

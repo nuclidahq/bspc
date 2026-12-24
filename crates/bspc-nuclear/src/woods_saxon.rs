@@ -7,10 +7,10 @@
 use std::cmp::Ordering;
 
 use bspc_math::{brent_root, integrate_trapezoid};
-use bspc_types::{AtomicNumber, MassNumber};
+use bspc_types::{AtomicNumber, MassNumber, Nuclide};
 
 use crate::error::NuclearError;
-use crate::shell_model::NucleonOrbital;
+use crate::shell_model::{Nucleon, NucleonOrbital};
 
 /// $\hbar^2 / (2 m_N)$ in $\text{MeV}\cdot\text{fm}^2$ (average nucleon mass $m_N = 938.9187\text{ MeV}/c^2$).
 pub const HBAR2_OVER_2MN_MEV_FM2: f64 = 20.735_53;
@@ -232,6 +232,17 @@ impl TrialState {
             mismatch,
         }
     }
+}
+
+/// Nucleon state in the Woods-Saxon potential of a nucleus, or `None` when it is not bound.
+pub(crate) fn bound_state(
+    nuclide: Nuclide,
+    nucleon: Nucleon,
+    orbital: NucleonOrbital,
+) -> Option<NucleonWavefunction> {
+    let is_proton = nucleon == Nucleon::Proton;
+    let potential = WoodsSaxonParams::for_nuclide(nuclide.z(), nuclide.a(), is_proton);
+    solve_nucleon_state(&potential, orbital.n_radial, orbital.l, orbital.two_j).ok()
 }
 
 /// Solve for a bound Woods-Saxon single-particle nucleon state $(n_r, \ell, 2j)$.

@@ -4,6 +4,7 @@
 pub mod coulomb;
 pub mod error;
 pub mod gamma;
+pub mod legendre;
 pub mod matrix;
 pub mod quadrature;
 pub mod root;
@@ -14,6 +15,7 @@ pub mod wigner;
 pub use coulomb::{DiracCoulombPair, dirac_coulomb_asymptotic, dirac_coulomb_phase};
 pub use error::MathError;
 pub use gamma::{gamma_mod_sq, ln_factorial, ln_gamma_complex, ln_gamma_mod_sq, ln_gamma_real};
+pub use legendre::legendre_with_derivatives;
 pub use matrix::invert_diagonally_dominant;
 pub use quadrature::{
     gauss_legendre_16, integrate_adaptive, integrate_gl, integrate_simpson, integrate_trapezoid,

@@ -111,12 +111,14 @@ const NEUTRON_SHELLS_ABOVE_82: [&[NucleonOrbital]; 2] = [
 ];
 
 /// The major shell of the last nucleon of one kind.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ValenceShell {
     /// Orbitals of the shell.
     pub orbitals: &'static [NucleonOrbital],
     /// Number of nucleons in the shell, at least 1.
     pub nucleons: u32,
+    /// Orbitals of the full shells below this one.
+    pub closed_orbitals: Vec<NucleonOrbital>,
 }
 
 impl ValenceShell {
@@ -128,12 +130,18 @@ impl ValenceShell {
             Nucleon::Neutron => &NEUTRON_SHELLS_ABOVE_82,
         };
         let mut nucleons = count;
+        let mut closed_orbitals = Vec::new();
         for &orbitals in SHELLS_TO_82.iter().chain(above_82) {
             let capacity = orbitals.iter().map(|orbital| orbital.capacity()).sum();
             if (1..=capacity).contains(&nucleons) {
-                return Some(Self { orbitals, nucleons });
+                return Some(Self {
+                    orbitals,
+                    nucleons,
+                    closed_orbitals,
+                });
             }
             nucleons = nucleons.checked_sub(capacity)?;
+            closed_orbitals.extend_from_slice(orbitals);
         }
         None
     }
