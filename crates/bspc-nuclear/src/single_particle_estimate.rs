@@ -56,7 +56,10 @@ const fn is_first_forbidden_non_unique(
 /// daughter orbital of the naive spherical shell model ($\beta^-$: neutron to proton; $\beta^+$/EC:
 /// proton to neutron). Returns `None` when these orbitals cannot form a first-forbidden
 /// non-unique pair (no parity change or $|\Delta j| > 1$), or when a Woods-Saxon state is not
-/// bound. This is a rough single-particle estimate: it ignores deformation, pairing and
+/// bound.
+///
+/// The model is incomplete: a first-forbidden decay also has rank-0 and rank-2 operators, and this
+/// estimate has only rank 1. It is also a rough single-particle estimate: it ignores deformation, pairing and
 /// configuration mixing.
 pub fn woods_saxon_first_non_unique_entry(
     parent: Nuclide,
@@ -90,7 +93,7 @@ pub fn woods_saxon_first_non_unique_entry(
         parent_a: parent.a().value(),
         daughter_level_kev,
         reference: format!(
-            "Woods-Saxon + CVC single-particle estimate (K=1, {} -> {})",
+            "Woods-Saxon + CVC single-particle estimate (only K=1, incomplete; {} -> {})",
             initial_nucleon.orbital, final_nucleon.orbital
         ),
         param: ShapeFactorParam::BehrensBuhring(form_factors),

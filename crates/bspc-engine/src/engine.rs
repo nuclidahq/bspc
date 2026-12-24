@@ -16,7 +16,7 @@ use bspc_physics::{
     ExchangeSettings, FermiFunctionModel, NoExchange, NoRadiative, NoScreening, RadiativeModel,
     RecoilChannel, RoseScreeningModel, ScreeningModel, ShapeFactorModel,
     SirlinHigherOrderRadiativeModel, SirlinRadiativeModel, SpectrumModels, StandardShapeModel,
-    TabulatedDiracModel, compute_beta_branch, compute_ec_branch,
+    TabulatedDiracModel, compute_beta_branch, compute_ec_branch, weak_magnetism_ratio,
 };
 use bspc_types::constants::kev_to_total_w;
 use bspc_types::{AtomicNumber, DecayMode, EnergyGrid, Nuclide, SpinParity, TransitionClass};
@@ -76,7 +76,7 @@ impl SpectrumEngine {
         self
     }
 
-    /// Look up a curated experimental or many-body shape factor for a non-unique transition,
+    /// Look up a measured or many-body shape factor for an allowed or a non-unique transition,
     /// optionally falling back to Woods-Saxon + $\Lambda_{\text{CVC}}$ for unmeasured 1NU branches.
     fn lookup_custom_shape(
         &self,
@@ -87,14 +87,16 @@ impl SpectrumEngine {
         w0: f64,
         r_nuc_fm: f64,
     ) -> Option<ShapeFactorEntry> {
-        let TransitionClass::NonUniqueForbidden(order) = transition_class else {
+        if matches!(transition_class, TransitionClass::UniqueForbidden(_)) {
             return None;
-        };
+        }
         let measured_or_supplied = self
             .nme_provider
             .as_ref()
             .and_then(|provider| provider.lookup(parent, daughter_level_kev));
-        if measured_or_supplied.is_some() || !self.config.use_woods_saxon_fallback || order != 1 {
+        let can_estimate = self.config.use_woods_saxon_fallback
+            && transition_class == TransitionClass::NonUniqueForbidden(1);
+        if measured_or_supplied.is_some() || !can_estimate {
             return measured_or_supplied;
         }
         woods_saxon_first_non_unique_entry(parent, daughter, daughter_level_kev, w0, r_nuc_fm)
@@ -230,6 +232,19 @@ impl SpectrumEngine {
         compute_beta_branch(input, grid, &models).map_err(EngineError::from)
     }
 
+    /// Whether a branch of `dataset` needs $\lambda_k$ of the finite nucleus.
+    fn uses_dirac_coulomb_ratios(&self, dataset: &DecayDataset) -> bool {
+        dataset.branches.iter().any(|branch| {
+            let supplied_waves = self
+                .nme_provider
+                .as_ref()
+                .and_then(|p| p.lookup(dataset.parent.nuclide, branch.daughter_level_kev.value))
+                .map_or(1, |entry| entry.param.max_partial_wave());
+            let is_forbidden = branch.transition_class != TransitionClass::Allowed;
+            self.config.finite_nuclear_size && (is_forbidden || supplied_waves > 1)
+        })
+    }
+
     /// Build the optional atomic potentials for the beta branches and for the EC branches.
     ///
     /// Beta branches need potentials for numerical Dirac solutions or atomic exchange, and use the
@@ -244,13 +259,9 @@ impl SpectrumEngine {
             let (parent, daughter) = (dataset.parent.nuclide.z(), dataset.daughter.z());
             self.potentials.build_pair(config, parent, daughter, radius)
         };
-        let has_forbidden = dataset
-            .branches
-            .iter()
-            .any(|b| b.transition_class != TransitionClass::Allowed);
         let beta = if self.config.lepton_solver != LeptonSolverKind::Analytical
             || self.config.atomic_exchange != ExchangeKind::None
-            || (self.config.finite_nuclear_size && has_forbidden)
+            || self.uses_dirac_coulomb_ratios(dataset)
         {
             Some(build(&self.config)?)
         } else {
@@ -289,6 +300,14 @@ impl SpectrumEngine {
             return Ok(None);
         };
         let parent = dataset.parent.nuclide;
+        let custom_shape = self.lookup_custom_shape(
+            parent,
+            dataset.daughter,
+            branch.transition_class,
+            branch.daughter_level_kev.value,
+            kev_to_total_w(endpoint.value),
+            radius.uniform_fm(),
+        );
         let input = BetaTransitionInput {
             z_daughter: dataset.daughter.z(),
             mass_number: dataset.daughter.a(),
@@ -305,16 +324,12 @@ impl SpectrumEngine {
                 &dataset.parent.spin_parities,
                 &branch.daughter_spin_parities,
             ),
-            include_weak_magnetism: self.config.weak_magnetism,
+            // A supplied shape factor already contains the nuclear volume and weak magnetism.
+            include_nuclear_volume: self.config.finite_nuclear_size && custom_shape.is_none(),
+            weak_magnetism_ratio: (self.config.weak_magnetism && custom_shape.is_none()).then(
+                || weak_magnetism_ratio(dataset.daughter.z(), dataset.daughter.a(), branch.mode),
+            ),
         };
-        let custom_shape = self.lookup_custom_shape(
-            parent,
-            dataset.daughter,
-            branch.transition_class,
-            branch.daughter_level_kev.value,
-            kev_to_total_w(endpoint.value),
-            radius.uniform_fm(),
-        );
         let spectrum =
             self.evaluate_beta_branch(&input, grid, parent.z(), potentials, custom_shape)?;
         Ok(Some(BranchResult {
@@ -576,7 +591,65 @@ mod tests {
             assert!((ratio - 1.0).abs() < 5.0e-3, "{entry:?}: {ratio}");
             checked += 1;
         }
-        assert_eq!(checked, 45);
+        assert_eq!(checked, 43);
+    }
+
+    /// ¹⁴C, an allowed decay with strong weak magnetism.
+    fn c14_dataset() -> DecayDataset {
+        let mut ds = parse_first_decay(CO60_ENSDF).expect("parse co60");
+        let mass = MassNumber::new(14).expect("a");
+        let nuclide =
+            |z: u8| Nuclide::new(AtomicNumber::new(z).expect("z"), mass).expect("nuclide");
+        ds.parent.nuclide = nuclide(6);
+        ds.daughter = nuclide(7);
+        ds.branches.truncate(1);
+        let branch = &mut ds.branches[0];
+        branch.transition_class = TransitionClass::Allowed;
+        branch.daughter_level_kev = bspc_types::Uncertain::exact(0.0);
+        branch.endpoint_kev = Some(bspc_types::Uncertain::exact(156.476));
+        ds
+    }
+
+    #[test]
+    fn c14_spectrum_has_strong_weak_magnetism() {
+        let grid = EnergyGrid::linear_kev(0.0, 156.476, 3).expect("grid");
+        let mean = |weak_magnetism| {
+            let config = PhysicsConfig {
+                weak_magnetism,
+                ..PhysicsConfig::analytical()
+            };
+            let result = SpectrumEngine::new(config).compute_dataset(&c14_dataset(), &grid);
+            result.expect("spectrum").mean_energy_kev
+        };
+        // The negative slope moves the mean energy down by about 1%.
+        let change = mean(true) / mean(false) - 1.0;
+        assert!((-0.02..-0.005).contains(&change), "{change}");
+    }
+
+    #[test]
+    fn supplied_shape_factor_of_an_allowed_decay_replaces_the_calculated_one() {
+        let supplied = |param: &str| {
+            let json = format!(
+                r#"{{"entries":[{{"parent_z":6,"parent_a":14,"daughter_level_kev":0.0,
+                "reference":"user","param":{param}}}]}}"#
+            );
+            Arc::new(ExperimentalShapeRegistry::from_json(&json).expect("registry"))
+        };
+        let grid = EnergyGrid::linear_kev(0.0, 156.476, 3).expect("grid");
+        let mean = |param: &str, weak_magnetism| {
+            let config = PhysicsConfig {
+                weak_magnetism,
+                ..PhysicsConfig::analytical()
+            };
+            let engine = SpectrumEngine::new(config).with_nme_provider(supplied(param));
+            let result = engine.compute_dataset(&c14_dataset(), &grid);
+            result.expect("spectrum").mean_energy_kev
+        };
+        let constant = r#"{"Polynomial":{"a":0.0,"b":0.0,"c":0.0}}"#;
+        assert_eq!(mean(constant, true), mean(constant, false));
+        // This shape uses the second partial wave, so the engine needs the atomic potential.
+        let second_wave = r#"{"SecondNonUnique":{"c0":1.0,"c1":0.5}}"#;
+        assert!(mean(second_wave, true) > 0.0);
     }
 
     #[test]

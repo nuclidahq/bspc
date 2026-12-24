@@ -44,7 +44,8 @@ pub enum RadiativeKind {
 pub struct PhysicsConfig {
     /// Lepton wavefunction solver (analytical vs. numerical radial Dirac).
     pub lepton_solver: LeptonSolverKind,
-    /// Include finite nuclear size correction ($L_0$ in analytical mode; finite nucleus in Dirac mode).
+    /// Include finite nuclear size correction ($L_0$ in analytical mode; finite nucleus in Dirac mode),
+    /// and average the lepton waves of allowed decays over the nuclear volume.
     ///
     /// Applies to beta branches. Electron Capture always uses a finite-size nucleus.
     pub finite_nuclear_size: bool,
@@ -65,15 +66,20 @@ pub struct PhysicsConfig {
     pub radiative: RadiativeKind,
     /// Include leading-order kinematic nuclear recoil correction.
     pub nuclear_recoil: bool,
-    /// Include the leading CVC weak-magnetism correction for allowed Gamow-Teller transitions.
+    /// Include the leading weak-magnetism correction for allowed Gamow-Teller transitions.
     ///
-    /// Off in every preset: the impulse-approximation ratio $b/Ac \approx 3.7$ is exact only for
-    /// isospin-analog transitions and can be far off for complex nuclei.
+    /// Its strength comes from the conserved vector current (CVC) and the measured gamma width of the
+    /// analog transition (¹⁴C), or from the spin flip of one nucleon ($b/Ac \approx 3.7$). The second
+    /// value ignores the orbital motion of the nucleons, so it is an estimate for complex nuclei.
     pub weak_magnetism: bool,
-    /// Apply curated experimental / many-body shape factors to non-unique forbidden transitions.
+    /// Apply curated experimental / many-body shape factors to allowed and
+    /// non-unique forbidden transitions.
     pub use_experimental_shapes: bool,
     /// Fall back to a Woods-Saxon + $\Lambda_{\text{CVC}}$ single-particle Behrens-Bühring estimate
-    /// for unmeasured first-forbidden non-unique transitions (rough; off in every preset).
+    /// for unmeasured first-forbidden non-unique transitions.
+    ///
+    /// Off in every preset, and not suitable for results: the present model has only the rank-1
+    /// operators. The rank-0 and rank-2 operators of a first-forbidden decay are missing.
     pub use_woods_saxon_fallback: bool,
 }
 
@@ -88,7 +94,7 @@ impl PhysicsConfig {
             atomic_overlap: true,
             radiative: RadiativeKind::Sirlin,
             nuclear_recoil: true,
-            weak_magnetism: false,
+            weak_magnetism: true,
             use_experimental_shapes: true,
             use_woods_saxon_fallback: false,
         }
@@ -105,7 +111,7 @@ impl PhysicsConfig {
             atomic_overlap: true,
             radiative: RadiativeKind::SirlinHigherOrder,
             nuclear_recoil: true,
-            weak_magnetism: false,
+            weak_magnetism: true,
             use_experimental_shapes: true,
             use_woods_saxon_fallback: false,
         }
@@ -122,7 +128,7 @@ impl PhysicsConfig {
             atomic_overlap: true,
             radiative: RadiativeKind::SirlinHigherOrder,
             nuclear_recoil: true,
-            weak_magnetism: false,
+            weak_magnetism: true,
             use_experimental_shapes: true,
             use_woods_saxon_fallback: false,
         }
@@ -139,7 +145,7 @@ impl PhysicsConfig {
             atomic_overlap: true,
             radiative: RadiativeKind::SirlinHigherOrder,
             nuclear_recoil: true,
-            weak_magnetism: false,
+            weak_magnetism: true,
             use_experimental_shapes: true,
             use_woods_saxon_fallback: false,
         }

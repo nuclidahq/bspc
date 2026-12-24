@@ -106,12 +106,16 @@ $$\frac{dP_\kappa}{dr} = -\frac{\kappa}{r} P_\kappa + \bigl(W + 1 - V(r)\bigr) Q
 
 ### 3.5 Behrens–Bühring Formalism, Shape Factors & Non-Unique NMEs
 - Exact inner Coulomb functions $F_0 L_0$, $\lambda_k$, $M_k(k_e, k_\nu)$, $m_k(k_e, k_\nu)$ extracted from the Coulomb amplitudes $\alpha_\kappa$ (leading coefficients at the origin) of normalized Dirac wavefunctions, as Behrens and Bühring define them.
-- **Allowed** ($C(W) = 1$ + finite-size/recoil/weak-magnetism) and **Unique $L$-th forbidden**:
+- **Allowed**: no measured beta spectrum is an input. The shape factor is the product of three effects:
+  - The average of the lepton waves over the nuclear volume, for a uniform sphere (Wilkinson 1990). An independent numerical Dirac solution confirms it.
+  - Weak magnetism, $1 \pm \frac{2}{3 M} \frac{b}{A c} (2 W - W_0 - 1/W)$, for Gamow–Teller transitions. For ¹⁴C, CVC gives $b$ from the width of the analog gamma transition, and the half-life gives $c$. For other decays, $b / A c$ is the value of a single spin flip, which is an estimate.
+  - Kinematic recoil.
+- **Unique $L$-th forbidden**:
   $$C_U^{(L)}(W) = (2L - 1)!! \sum_{k=1}^{L+1} \lambda_k(Z, W) \, \frac{p^{2(k-1)} q^{2(L + 1 - k)}}{(2k - 1)!\,(2L + 1 - 2k)!}$$
 - **Non-unique forbidden hierarchy** (configurable & recorded in `PhysicsProvenance`):
   1. **Custom external many-body NMEs** (if supplied by user via `NuclearMatrixElementProvider`).
-  2. **Curated experimental shape-factor registry** (compiled-in JSON, `crates/bspc-nuclear/data/shape_factors.json`, with 54 transitions, citations, and measured ranges from the compilation of Mougeot 2015 *PRC 91, 055504*).
-  3. **Woods–Saxon + spin-orbit + Coulomb single-particle NMEs** with Wigner 3j/6j/9j Behrens–Bühring form factors ($^V F_{KLs}, ^A F_{KLs}$) and CVC relativistic matrix element $\Lambda_{\text{CVC}}$.
+  2. **Curated experimental shape-factor registry** (compiled-in JSON, `crates/bspc-nuclear/data/shape_factors.json`, with 54 transitions, citations, and measured ranges). Most entries come from the compilation of Mougeot 2015 *PRC 91, 055504*. Newer precise measurements replace them for ²¹⁰Bi, ¹⁴⁴Pr, and ⁹⁹Tc.
+  3. **Woods–Saxon + spin-orbit + Coulomb single-particle NMEs** with Wigner 3j/6j/9j Behrens–Bühring form factors ($^V F_{KLs}, ^A F_{KLs}$) and CVC relativistic matrix element $\Lambda_{\text{CVC}}$. **Not suitable for results yet**: only the rank-1 operators exist, and the rank-0 and rank-2 operators are missing. Off in every preset.
   4. **$\xi$-Approximation fallback** (explicitly flagged in `PhysicsProvenance`).
 
 ### 3.6 Atomic Exchange, Electron Capture & Uncertainty Propagation

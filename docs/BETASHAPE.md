@@ -12,9 +12,9 @@ The reference is the IAEA LiveChart `bin_beta` data, which IAEA calculates with 
 
 | Main transition type | Spectra | TV analytical | TV Dirac, no exchange | TV StandardDirac |
 |---|---:|---:|---:|---:|
-| All | 96 | 0.30 | 0.37 | 0.30 |
-| Allowed | 39 | 0.37 | 0.42 | 0.22 |
-| Non-unique forbidden | 39 | 0.22 | 0.23 | 0.35 |
+| All | 96 | 0.30 | 0.37 | 0.32 |
+| Allowed | 39 | 0.37 | 0.40 | 0.23 |
+| Non-unique forbidden | 39 | 0.23 | 0.23 | 0.42 |
 | Unique forbidden | 18 | 0.34 | 0.40 | 0.42 |
 
 ## Each spectrum (StandardDirac, largest TV first)
@@ -23,102 +23,119 @@ The reference is the IAEA LiveChart `bin_beta` data, which IAEA calculates with 
 |---|---|---:|---:|---:|---:|
 | Tm-172 β⁻ | 1NU | 7.85 | +17.65 | 35.75 | 7.79 |
 | Bi-207 β⁺ | 2NU | 3.81 | -2.29 | 30.76 | 3.68 |
-| Sb-124 β⁻ | A | 3.19 | +10.09 | 17.25 | 3.03 |
+| Sb-124 β⁻ | A | 3.19 | +10.08 | 17.26 | 3.03 |
 | Ho-166 β⁻ | 1U | 2.28 | +3.40 | 15.16 | 2.21 |
 | Tc-99 β⁻ | 2NU | 1.77 | +2.55 | 7.83 | 2.24 |
-| Eu-154 β⁻ | A | 1.60 | +1.55 | 7.43 | 2.00 |
-| Ga-72 β⁻ | A | 1.53 | +5.43 | 5.89 | 1.51 |
+| Eu-154 β⁻ | A | 1.60 | +1.54 | 7.42 | 1.99 |
+| Ga-72 β⁻ | A | 1.53 | +5.45 | 5.87 | 1.51 |
 | I-129 β⁻ | 2NU | 1.28 | -2.21 | 18.04 | 0.38 |
 | Pr-142 β⁻ | 1U | 1.25 | +1.72 | 19.89 | 1.15 |
 | Pb-210 β⁻ | 1NU | 1.14 | -1.31 | 20.99 | 0.64 |
+| Pr-144 β⁻ | 1NU | 1.11 | -1.31 | 23.50 | 1.23 |
 | La-140 β⁻ | 1NU | 1.10 | +2.34 | 10.51 | 1.07 |
 | Rb-87 β⁻ | 3NU | 1.05 | -1.54 | 15.16 | 0.11 |
 | Cl-36 β⁻ | 2NU | 1.00 | +1.23 | 8.83 | 1.02 |
 | Cs-135 β⁻ | 2NU | 0.98 | -1.52 | 14.58 | 0.23 |
 | K-40 β⁻ | 3U | 0.89 | -0.11 | 5.61 | 0.91 |
-| As-76 β⁻ | 1U | 0.78 | +1.14 | 13.16 | 0.73 |
+| Mn-56 β⁻ | A | 0.80 | +1.36 | 3.93 | 0.78 |
+| As-76 β⁻ | 1U | 0.78 | +1.14 | 13.14 | 0.73 |
 | Y-88 β⁺ | 1U | 0.77 | -0.86 | 21.96 | 0.81 |
-| Mn-56 β⁻ | A | 0.76 | +1.28 | 4.08 | 0.74 |
 | Pu-241 β⁻ | 1NU | 0.75 | -0.16 | 11.10 | 1.99 |
 | Nb-94 β⁻ | 2NU | 0.75 | -1.00 | 15.09 | 0.07 |
 | Tl-207 β⁻ | 1NU | 0.74 | +1.05 | 12.21 | 0.61 |
 | Ce-144 β⁻ | 1NU | 0.74 | -1.22 | 13.10 | 0.16 |
 | Ru-106 β⁻ | A | 0.66 | -0.84 | 15.11 | 0.76 |
 | Sm-151 β⁻ | 1NU | 0.66 | -1.39 | 19.55 | 0.47 |
-| C-14 β⁻ | A | 0.64 | +0.85 | 14.47 | 0.65 |
-| Ni-63 β⁻ | A | 0.63 | -1.14 | 18.37 | 0.99 |
+| Ni-63 β⁻ | A | 0.62 | -1.14 | 18.36 | 0.99 |
+| W-187 β⁻ | A | 0.61 | +0.62 | 17.91 | 0.42 |
 | Sr-90 β⁻ | 1U | 0.61 | +0.51 | 13.75 | 0.59 |
 | Ce-141 β⁻ | 1NU | 0.60 | -0.78 | 14.46 | 0.10 |
-| W-187 β⁻ | A | 0.59 | +0.65 | 17.81 | 0.42 |
 | Tl-204 β⁻ | 1U | 0.59 | +0.55 | 8.90 | 0.66 |
 | W-185 β⁻ | 1NU | 0.57 | -0.79 | 13.70 | 0.19 |
-| Co-60 β⁻ | A | 0.54 | -0.39 | 16.16 | 0.17 |
+| Co-60 β⁻ | A | 0.54 | -0.38 | 16.11 | 0.18 |
 | Rb-86 β⁻ | 1U | 0.54 | +0.69 | 10.07 | 0.50 |
-| I-131 β⁻ | A | 0.53 | -0.81 | 19.04 | 0.17 |
-| Ca-45 β⁻ | A | 0.52 | +0.91 | 5.24 | 0.79 |
-| Ga-68 β⁺ | A | 0.48 | -0.64 | 8.21 | 0.46 |
-| Co-58 β⁺ | A | 0.46 | -0.02 | 19.43 | 0.50 |
-| P-32 β⁻ | A | 0.46 | +0.56 | 2.38 | 0.44 |
+| I-131 β⁻ | A | 0.53 | -0.82 | 19.06 | 0.18 |
+| Ca-45 β⁻ | A | 0.53 | +0.93 | 5.30 | 0.80 |
+| P-32 β⁻ | A | 0.52 | +0.64 | 2.69 | 0.51 |
+| Ga-68 β⁺ | A | 0.52 | -0.68 | 8.41 | 0.50 |
+| Bi-210 β⁻ | 1NU | 0.51 | -1.11 | 9.15 | 0.54 |
+| Co-58 β⁺ | A | 0.45 | -0.03 | 19.52 | 0.49 |
 | As-74 β⁻ | 1U | 0.45 | +0.36 | 29.20 | 0.33 |
-| Ir-192 β⁻ | A | 0.44 | -0.18 | 26.62 | 0.35 |
+| Ir-192 β⁻ | A | 0.44 | -0.24 | 26.76 | 0.32 |
 | Nd-147 β⁻ | 1NU | 0.42 | -0.45 | 23.16 | 0.10 |
 | Pb-212 β⁻ | 1NU | 0.42 | -0.54 | 13.07 | 0.30 |
 | Au-199 β⁻ | 1NU | 0.40 | -0.56 | 9.10 | 0.31 |
 | Y-90 β⁻ | 1U | 0.39 | +0.46 | 23.13 | 0.34 |
-| Xe-133 β⁻ | A | 0.38 | -0.56 | 9.23 | 0.34 |
+| Xe-133 β⁻ | A | 0.38 | -0.57 | 9.24 | 0.34 |
 | Pb-209 β⁻ | 1NU | 0.35 | -0.36 | 10.44 | 0.20 |
 | Y-91 β⁻ | 1U | 0.33 | +0.35 | 14.88 | 0.28 |
-| Cs-134 β⁻ | A | 0.32 | -0.50 | 6.58 | 0.24 |
-| Nb-95 β⁻ | A | 0.29 | -0.38 | 9.50 | 0.72 |
+| Cs-134 β⁻ | A | 0.32 | -0.52 | 6.58 | 0.24 |
+| Nb-95 β⁻ | A | 0.29 | -0.38 | 9.49 | 0.73 |
 | Pm-146 β⁻ | 1NU | 0.28 | -0.26 | 13.78 | 0.16 |
+| N-13 β⁺ | A | 0.27 | -0.34 | 2.57 | 0.28 |
 | Pr-143 β⁻ | 1NU | 0.27 | -0.26 | 17.97 | 0.09 |
 | Sr-89 β⁻ | 1U | 0.27 | +0.25 | 15.20 | 0.23 |
+| F-18 β⁺ | A | 0.26 | -0.35 | 7.84 | 0.28 |
 | Au-198 β⁻ | 1NU | 0.26 | -0.25 | 14.40 | 0.12 |
 | Eu-152 β⁺ | 1NU | 0.25 | +0.26 | 3.84 | 0.21 |
 | Sb-122 β⁻ | 1NU | 0.25 | -0.43 | 14.84 | 0.27 |
 | Tm-170 β⁻ | 1NU | 0.25 | -0.23 | 11.00 | 0.10 |
 | Ag-111 β⁻ | 1NU | 0.24 | -0.40 | 20.25 | 0.12 |
 | Re-186 β⁻ | 1NU | 0.24 | -0.21 | 18.12 | 0.11 |
-| Bi-210 β⁻ | 1NU | 0.23 | -0.24 | 8.91 | 0.14 |
-| F-18 β⁺ | A | 0.23 | -0.32 | 7.67 | 0.25 |
+| Ac-228 β⁻ | A | 0.23 | -0.38 | 23.16 | 0.27 |
+| Na-22 β⁺ | A | 0.23 | -0.31 | 10.78 | 0.27 |
 | Pm-147 β⁻ | 1NU | 0.22 | -0.10 | 14.57 | 0.66 |
-| N-13 β⁺ | A | 0.22 | -0.28 | 2.28 | 0.22 |
-| Na-22 β⁺ | A | 0.21 | -0.27 | 10.64 | 0.24 |
-| Ac-228 β⁻ | A | 0.20 | -0.24 | 22.91 | 0.23 |
-| Br-82 β⁻ | A | 0.20 | -0.39 | 10.63 | 0.41 |
+| Na-24 β⁻ | A | 0.22 | +0.26 | 15.98 | 0.21 |
+| Br-82 β⁻ | A | 0.19 | -0.37 | 10.59 | 0.42 |
 | Sb-125 β⁻ | A | 0.19 | -0.19 | 14.20 | 0.55 |
 | Cs-137 β⁻ | 1U | 0.19 | -0.44 | 1.88 | 0.33 |
 | Tl-206 β⁻ | 1NU | 0.17 | -0.00 | 13.97 | 0.13 |
-| Na-24 β⁻ | A | 0.16 | +0.18 | 16.32 | 0.15 |
-| Lu-177 β⁻ | 1NU | 0.16 | -0.23 | 9.57 | 0.35 |
-| Pr-144 β⁻ | 1NU | 0.15 | -0.11 | 14.71 | 0.22 |
+| Lu-177 β⁻ | 1NU | 0.16 | -0.23 | 9.58 | 0.34 |
+| C-14 β⁻ | A | 0.16 | -0.28 | 17.51 | 0.08 |
 | Re-188 β⁻ | 1NU | 0.15 | +0.02 | 19.96 | 0.16 |
-| Mo-99 β⁻ | 1NU | 0.14 | -0.15 | 13.29 | 0.10 |
-| Ca-47 β⁻ | A | 0.14 | -0.03 | 15.11 | 0.20 |
-| Eu-152 β⁻ | A | 0.13 | -0.10 | 10.64 | 0.23 |
-| Sm-153 β⁻ | A | 0.12 | -0.13 | 17.15 | 0.30 |
-| H-3 β⁻ | A | 0.11 | +0.08 | 9.37 | 0.09 |
+| Mo-99 β⁻ | 1NU | 0.14 | -0.15 | 13.28 | 0.10 |
+| Eu-152 β⁻ | A | 0.14 | -0.11 | 10.68 | 0.23 |
+| Sm-153 β⁻ | A | 0.13 | -0.16 | 17.23 | 0.29 |
+| Ca-47 β⁻ | A | 0.12 | +0.03 | 14.98 | 0.20 |
+| H-3 β⁻ | A | 0.11 | +0.08 | 9.36 | 0.09 |
 | Be-10 β⁻ | 2U | 0.11 | -0.12 | 5.93 | 0.11 |
 | Mn-54 β⁺ | 2U | 0.09 | +0.10 | 1.37 | 0.06 |
+| C-11 β⁺ | A | 0.09 | -0.13 | 1.59 | 0.10 |
 | Bi-212 β⁻ | 1NU | 0.08 | -0.07 | 9.77 | 0.30 |
 | Ba-140 β⁻ | 1NU | 0.08 | -0.04 | 6.23 | 0.26 |
-| S-35 β⁻ | A | 0.08 | -0.04 | 3.36 | 0.62 |
+| S-35 β⁻ | A | 0.08 | -0.02 | 3.33 | 0.62 |
 | Kr-85 β⁻ | 1U | 0.08 | -0.06 | 6.99 | 0.20 |
 | K-40 β⁺ | 3U | 0.07 | +0.08 | 1.22 | 0.06 |
-| Ir-194 β⁻ | 1NU | 0.07 | -0.05 | 21.00 | 0.22 |
-| Zr-95 β⁻ | A | 0.06 | +0.01 | 1.82 | 0.55 |
-| Cu-64 β⁺ | A | 0.05 | +0.07 | 1.04 | 0.04 |
+| O-15 β⁺ | A | 0.07 | -0.08 | 0.81 | 0.07 |
+| Ir-194 β⁻ | 1NU | 0.07 | -0.05 | 21.01 | 0.22 |
+| Zr-95 β⁻ | A | 0.06 | +0.02 | 1.80 | 0.56 |
 | K-42 β⁻ | 1U | 0.05 | +0.02 | 30.78 | 0.03 |
-| Ba-139 β⁻ | 1NU | 0.05 | +0.00 | 12.02 | 0.10 |
-| C-11 β⁺ | A | 0.04 | -0.07 | 1.35 | 0.05 |
-| Sc-46 β⁻ | A | 0.04 | +0.02 | 2.42 | 0.36 |
-| Fe-59 β⁻ | A | 0.04 | -0.01 | 9.23 | 0.50 |
-| P-33 β⁻ | A | 0.04 | -0.00 | 2.41 | 0.37 |
-| Cu-67 β⁻ | A | 0.02 | +0.01 | 2.89 | 0.44 |
-| Cu-64 β⁻ | A | 0.01 | +0.01 | 0.61 | 0.29 |
-| O-15 β⁺ | A | 0.01 | +0.01 | 1.21 | 0.01 |
+| Ba-139 β⁻ | 1NU | 0.05 | +0.00 | 12.03 | 0.10 |
+| Sc-46 β⁻ | A | 0.05 | +0.05 | 2.47 | 0.37 |
+| Fe-59 β⁻ | A | 0.05 | +0.01 | 9.18 | 0.51 |
+| P-33 β⁻ | A | 0.04 | +0.02 | 2.36 | 0.38 |
+| Cu-64 β⁺ | A | 0.04 | +0.05 | 0.95 | 0.03 |
+| Cu-67 β⁻ | A | 0.03 | +0.03 | 2.84 | 0.45 |
+| Cu-64 β⁻ | A | 0.02 | +0.03 | 0.55 | 0.30 |
 
 Not compared: I-123 β⁺ (no endpoint or intensity).
+
+## Distance from recent precise measurements
+
+Agreement between two codes does not show which one is correct. For these decays, there is a recent precise measurement of the shape. The table gives the distance from the measured spectrum in the measured energy range.
+
+| Decay | Range (keV) | BetaShape 2.2: TV % | Δ⟨E⟩ % | `bspc`: TV % | Δ⟨E⟩ % | Measurement |
+|---|---:|---:|---:|---:|---:|---|
+| Bi-210 | 120–1150 | 0.66 | +0.91 | 0.10 | +0.13 | [Alekseev et al. 2020](https://arxiv.org/abs/2005.08481) |
+| Tc-99 | 0.5–290 | 1.77 | -2.48 | input | input | [Paulsen et al. 2024](https://arxiv.org/abs/2309.14014) |
+| Pr-144 | 250–2950 | 0.93 | +0.94 | input | input | [Derbin et al. 2025](https://arxiv.org/abs/2506.03716) |
+
+For ²¹⁰Pb and ²⁴¹Pu, [MEASURED.md](MEASURED.md) fits both codes directly to the measured counts.
+
+- **input**: `bspc` uses the measured shape factor, and its own spectrum is the reference. Thus this row says nothing about the accuracy of `bspc`. It shows how far the shape factor in BetaShape 2.2 is from the measurement.
+- **Bi-210**: the authors fitted their data two times. One formula gives the complete measured spectrum, and it is the reference here. `bspc` uses the other one, a shape factor for a calculation with all corrections. The row tests these corrections. It is not a prediction, because both formulas come from the same data.
+- The Pr-144 measurement is newer than BetaShape 2.2.
+- For Tc-99, the authors also measured the mean energy directly. See [MEASURED.md](MEASURED.md).
 
 ## Why unique forbidden decays are different
 
@@ -146,6 +163,7 @@ Theory gives the shape factor q² + λ₂p² for a unique first-forbidden decay.
 - By default, BetaShape uses a measured shape factor when it has one (option `ff=1` in the v3.0 manual). `bspc` has its own, smaller set. The options that IAEA used are not published with the spectra, so a difference can come from the choice of shape factor.
 - LiveChart uses BetaShape 2.2. Later versions exist, and version 2.3 changed how transitions are classified. These results do not describe the later versions.
 - BetaShape has the atomic overlap correction since version 2.3. It is off in `bspc` for this comparison, but on in all presets except `bare_fermi`.
+- For allowed decays, `bspc` averages the lepton waves over the nuclear volume and includes weak magnetism. These effects come from theory and are not fitted to a spectrum. They increased the median difference from BetaShape for allowed decays from 0.21% to 0.23%, which suggests that the LiveChart spectra do not contain them.
 
 ## Sources
 

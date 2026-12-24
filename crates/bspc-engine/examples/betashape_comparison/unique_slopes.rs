@@ -10,12 +10,13 @@ use std::ops::Range;
 use std::path::Path;
 use std::sync::Arc;
 
-use bspc_engine::{ExchangeKind, PhysicsConfig, RadiativeKind, SpectrumEngine};
+use bspc_engine::{ExchangeKind, PhysicsConfig, RadiativeKind};
 use bspc_ensdf::{DecayBranch, DecayDataset, ReferenceTable};
+use bspc_types::EnergyGrid;
 use bspc_types::constants::kev_to_total_w;
-use bspc_types::{DecayMode, EnergyGrid};
 
-use crate::{LiveChartFile, Reference, build_dataset, read_reference};
+use crate::engine_without_overlap;
+use crate::livechart::{LiveChartFile, Reference};
 
 /// The fit starts at this fraction of the endpoint or higher. Below it, exchange is important.
 const LOWEST_FIT_FRACTION: f64 = 0.1;
@@ -101,13 +102,12 @@ fn fit_slope(
     radiative: RadiativeKind,
     radii: &Arc<ReferenceTable>,
 ) -> SlopeFit {
-    let engine = SpectrumEngine::new(PhysicsConfig {
+    let config = PhysicsConfig {
         radiative,
         atomic_exchange: ExchangeKind::None,
-        atomic_overlap: false,
         ..PhysicsConfig::standard_dirac()
-    })
-    .with_reference_table(Arc::clone(radii));
+    };
+    let engine = engine_without_overlap(config, radii);
     let (energy_kev, density): (Vec<f64>, Vec<f64>) = reference
         .energy_kev
         .iter()
@@ -126,8 +126,7 @@ pub fn fit_all(golden: &Path, radii: &Arc<ReferenceTable>) -> Vec<UniqueSlope> {
         let path = golden.join("livechart").join(format!("{file}.json"));
         let text = fs::read_to_string(path).expect("read livechart");
         let file: LiveChartFile = serde_json::from_str(&text).expect("parse livechart");
-        let reference = read_reference(&file.bin_beta["bm"]);
-        let decay = build_dataset(&file.decay_rads["bm"], DecayMode::BetaMinus).expect("branches");
+        let (decay, reference) = file.beta_minus();
         let (decay, range_kev) = isolate_highest_branch(decay);
         let slope = |radiative| fit_slope(&decay, &range_kev, &reference, radiative, radii);
         UniqueSlope {

@@ -1,4 +1,4 @@
-//! Curated experimental non-unique forbidden shape-factor registry and pluggable
+//! Curated experimental shape-factor registry and pluggable
 //! many-body nuclear matrix element (NME) provider trait.
 
 use bspc_types::Nuclide;
@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::NuclearError;
 use crate::form_factors::{FormFactorSet, evaluate_form_factor_shape};
 
-/// Parameterized or microscopic nuclear shape factor $C(W)$ for a non-unique transition.
+/// Parameterized or microscopic nuclear shape factor $C(W)$ of a transition.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum ShapeFactorParam {
     /// Empirical polynomial shape factor $C(W) = c_0 + a W + b / W + c W^2 + d W^3$.
@@ -177,14 +177,14 @@ pub trait NuclearMatrixElementProvider: std::fmt::Debug + Send + Sync {
     fn lookup(&self, parent: Nuclide, daughter_level_kev: f64) -> Option<ShapeFactorEntry>;
 }
 
-/// Curated registry of evaluated experimental non-unique forbidden shape factors.
+/// Curated registry of experimental shape factors of non-unique forbidden transitions.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ExperimentalShapeRegistry {
     entries: Vec<ShapeFactorEntry>,
 }
 
 impl ExperimentalShapeRegistry {
-    /// Construct the built-in registry of measured non-unique forbidden shape factors.
+    /// Construct the built-in registry of measured shape factors.
     ///
     /// The data file is `data/shape_factors.json`. Its coefficients are those tabulated by
     /// X. Mougeot, Phys. Rev. C 91, 055504 (2015), tables IV and V, from the measurement that each
@@ -368,9 +368,9 @@ mod tests {
     fn measured_fraction_is_the_covered_part_of_the_spectrum() {
         let reg = ExperimentalShapeRegistry::builtin();
         let bi = reg.lookup(nuclide(83, 210), 0.0).expect("210Bi");
-        // Measured from 60 to 600 keV
-        assert!((bi.measured_fraction(1200.0).expect("range") - 0.45).abs() < 1e-12);
-        assert!((bi.measured_fraction(300.0).expect("range") - 0.8).abs() < 1e-12);
+        // Measured from 100 to 1162 keV
+        assert!((bi.measured_fraction(1200.0).expect("range") - 0.885).abs() < 1e-12);
+        assert!((bi.measured_fraction(300.0).expect("range") - 2.0 / 3.0).abs() < 1e-12);
         let sm = reg.lookup(nuclide(62, 151), 0.0).expect("151Sm");
         assert!(sm.measured_fraction(76.0).is_none());
     }

@@ -367,7 +367,8 @@ fn competing_positron_phase_space(
         include_atomic_overlap: true,
         include_recoil: true,
         allowed_channel: RecoilChannel::GamowTeller,
-        include_weak_magnetism: false,
+        include_nuclear_volume: false,
+        weak_magnetism_ratio: None,
     };
     // Only the integral is used, so the smallest grid is sufficient.
     let grid = EnergyGrid::linear_kev(0.0, endpoint_kev, 2).expect("positive endpoint");

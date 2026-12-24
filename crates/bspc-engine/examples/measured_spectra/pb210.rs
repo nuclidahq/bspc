@@ -9,12 +9,17 @@ use rayon::prelude::*;
 use serde::Deserialize;
 
 use crate::atomic_models::{AtomicModel, CHECKED_MODEL, MODELS};
+use crate::betashape::BetaShape;
 use crate::detector::Detector;
 use crate::fit::{EndpointScan, FittedEndpoint, Measurement, chi_square};
-use crate::transition::{CalculatedSpectrum, first_forbidden_branch};
+use crate::transition::{CalculatedSpectrum, SpectrumModel, first_forbidden_branch};
 
 /// Data file below `benchmarks/golden/`.
 pub const FILE: &str = "measured/pb210_zhang2026.json";
+/// `BetaShape` 2.2 spectrum below `benchmarks/golden/`.
+pub const BETASHAPE_FILE: &str = "livechart/210pb.json";
+/// The `BetaShape` spectrum ends at 63.19 keV, but `LiveChart` gives an endpoint of 63.5 keV.
+pub const BETASHAPE_ENDPOINT_CORRECTION_KEV: f64 = -0.31;
 /// Energy of the `210Bi` level (keV). The detector adds it to the energy of each beta particle.
 const LEVEL_KEV: f64 = 46.539;
 /// Endpoint of the branch to that level (keV), measured in the same experiment: 16.80(20) keV.
@@ -121,28 +126,55 @@ impl Agreement {
     }
 }
 
+/// Fits of one calculation to the measurement.
+struct FitResult {
+    /// Agreement with the endpoint [`ENDPOINT_KEV`].
+    agreement: Agreement,
+    best_endpoint: FittedEndpoint,
+    chi_square_at_best_endpoint: f64,
+}
+
+impl FitResult {
+    fn new(model: &dyn SpectrumModel, measurement: &Measurement) -> Self {
+        let agreement_with_endpoint = |endpoint_kev: f64| {
+            let decay = pb210_decay(endpoint_kev);
+            let spectrum = DETECTOR.measured_spectrum(model, &decay, &measurement.energies_kev);
+            Agreement::new(measurement, &spectrum)
+        };
+        let chi_square_at = |endpoint_kev| agreement_with_endpoint(endpoint_kev).chi_square;
+        let best_endpoint = ENDPOINT_SCAN.best_endpoint(chi_square_at);
+        Self {
+            agreement: agreement_with_endpoint(ENDPOINT_KEV),
+            chi_square_at_best_endpoint: chi_square_at(best_endpoint.energy_kev),
+            best_endpoint,
+        }
+    }
+
+    fn table_row(&self, name: &str) -> String {
+        format!(
+            "| {name} | {:.0} | {:.0} | {:.2} ± {:.2} | {:.0} |\n",
+            self.agreement.chi_square,
+            self.agreement.chi_square_below_1_kev,
+            self.best_endpoint.energy_kev,
+            self.best_endpoint.error_kev,
+            self.chi_square_at_best_endpoint
+        )
+    }
+}
+
 /// Results of one atomic model.
 struct ModelResult {
     name: &'static str,
-    agreement: Agreement,
-    best_endpoint: FittedEndpoint,
+    fit: FitResult,
     /// Exchange correction (percent) at [`EXCHANGE_AT`].
     exchange_correction: Vec<f64>,
 }
 
 impl ModelResult {
     fn new(model: &AtomicModel, measurement: &Measurement, radii: &Arc<ReferenceTable>) -> Self {
-        let engine = model.engine(radii);
-        let agreement_with_endpoint = |endpoint_kev: f64| {
-            let decay = pb210_decay(endpoint_kev);
-            let spectrum = DETECTOR.measured_spectrum(&engine, &decay, &measurement.energies_kev);
-            Agreement::new(measurement, &spectrum)
-        };
         Self {
             name: model.name,
-            agreement: agreement_with_endpoint(ENDPOINT_KEV),
-            best_endpoint: ENDPOINT_SCAN
-                .best_endpoint(|endpoint| agreement_with_endpoint(endpoint).chi_square),
+            fit: FitResult::new(&model.engine(radii), measurement),
             exchange_correction: exchange_correction(model, radii),
         }
     }
@@ -174,17 +206,19 @@ pub struct Comparison {
     points: usize,
     published_agreement: Agreement,
     published_exchange: Vec<f64>,
+    betashape: FitResult,
     models: Vec<ModelResult>,
 }
 
 impl Comparison {
-    pub fn new(json: &str, radii: &Arc<ReferenceTable>) -> Self {
+    pub fn new(json: &str, betashape: &BetaShape, radii: &Arc<ReferenceTable>) -> Self {
         let published: PublishedData = serde_json::from_str(json).expect("parse 210Pb data");
         let measurement = published.measurement();
         Self {
             points: measurement.counts.len(),
             published_agreement: Agreement::new(&measurement, &published.published_spectrum()),
             published_exchange: published.exchange_correction(),
+            betashape: FitResult::new(betashape, &measurement),
             models: MODELS
                 .par_iter()
                 .map(|model| ModelResult::new(model, &measurement, radii))
@@ -195,7 +229,7 @@ impl Comparison {
     /// Whether the checked model is within the limits.
     pub fn is_within_limits(&self) -> bool {
         let checked = &self.models[CHECKED_MODEL];
-        let chi_square = checked.agreement.chi_square;
+        let chi_square = checked.fit.agreement.chi_square;
         let corrections = checked
             .exchange_correction
             .iter()
@@ -224,29 +258,27 @@ impl Comparison {
              The counts, errors, and background components are the published ones. Each calculated \
              spectrum is folded with a Gaussian of 142 eV (full width at half maximum), and only its \
              scale is fitted ({} points, endpoint {ENDPOINT_KEV:.2} keV from the same experiment).\n\n\
-             | Model | χ² | χ² below 1 keV | Best endpoint (keV) |\n\
-             |---|---:|---:|---:|\n\
-             | Published model of the authors | {:.0} | {:.0} | 16.80 ± 0.20 |\n",
+             | Model | χ² | χ² below 1 keV | Best endpoint (keV) | χ² with best endpoint |\n\
+             |---|---:|---:|---:|---:|\n\
+             | Published model of the authors | {:.0} | {:.0} | 16.80 ± 0.20 | |\n",
             self.points,
             self.published_agreement.chi_square,
             self.published_agreement.chi_square_below_1_kev
         );
+        md.push_str(&self.betashape.table_row("BetaShape 2.2"));
         for model in &self.models {
-            let _ = writeln!(
-                md,
-                "| `bspc`: {} | {:.0} | {:.0} | {:.2} ± {:.2} |",
-                model.name,
-                model.agreement.chi_square,
-                model.agreement.chi_square_below_1_kev,
-                model.best_endpoint.energy_kev,
-                model.best_endpoint.error_kev
-            );
+            md.push_str(&model.fit.table_row(&format!("`bspc`: {}", model.name)));
         }
         md.push_str(
             "\nThe authors simulate the complete detector response. This comparison uses a Gaussian, \
              so a small difference in χ² from the published model is expected. Points below 0 keV \
              contain only the detector tail and are left out. The best endpoint is a separate fit; \
-             its error is statistical only.\n\n",
+             its error is statistical only.\n\n\
+             **BetaShape 2.2** gives almost the same result as `bspc` without exchange. Its LiveChart \
+             spectrum ends 0.31 keV below the endpoint in the LiveChart table, and this comparison \
+             corrects that difference. The χ² with the best endpoint does not depend on this \
+             correction. BetaShape 2.3 and later versions have newer atomic corrections, which \
+             LiveChart does not use.\n\n",
         );
         md
     }

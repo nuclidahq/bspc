@@ -2,10 +2,9 @@
 
 use std::f64::consts::PI;
 
-use bspc_engine::SpectrumEngine;
 use bspc_ensdf::DecayDataset;
 
-use crate::transition::CalculatedSpectrum;
+use crate::transition::SpectrumModel;
 
 /// A detector with a Gaussian energy resolution. All values are in keV.
 pub struct Detector {
@@ -21,13 +20,13 @@ impl Detector {
     /// Calculated spectrum of a decay at the given energies, as this detector measures it.
     pub fn measured_spectrum(
         &self,
-        engine: &SpectrumEngine,
+        model: &dyn SpectrumModel,
         decay: &DecayDataset,
         energies_kev: &[f64],
     ) -> Vec<f64> {
         let steps = (self.max / self.step).round() as u32;
         let true_energies: Vec<f64> = (0..=steps).map(|i| f64::from(i) * self.step).collect();
-        let true_density = CalculatedSpectrum::new(engine, decay, &true_energies).density;
+        let true_density = model.density(decay, &true_energies);
         energies_kev
             .iter()
             .map(|&measured| self.fold_with_resolution(&true_density, measured))

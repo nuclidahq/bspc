@@ -24,9 +24,9 @@ pub use bremsstrahlung::{
 };
 
 pub use corrections::{
-    CVC_WEAK_MAGNETISM_RATIO, NoRadiative, NoScreening, RecoilChannel, RoseScreeningModel,
-    SirlinHigherOrderRadiativeModel, SirlinRadiativeModel, nuclear_mass_me, recoil_correction,
-    spence_l, weak_magnetism_correction,
+    NoRadiative, NoScreening, RecoilChannel, RoseScreeningModel, SirlinHigherOrderRadiativeModel,
+    SirlinRadiativeModel, nuclear_mass_me, nuclear_volume_correction, recoil_correction, spence_l,
+    weak_magnetism_correction, weak_magnetism_ratio,
 };
 pub use ec::{EcBranchResult, EcShellCapture, EcTransitionInput, compute_ec_branch};
 pub use error::PhysicsError;

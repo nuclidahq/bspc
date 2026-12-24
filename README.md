@@ -14,7 +14,7 @@ Production-grade **ENSDF beta-decay and electron-capture spectrum library** in *
   - Non-unique forbidden nuclear structure: radial Woods–Saxon + spin-orbit + Coulomb nucleon solver, Wigner 3j/9j single-particle form factors, $\Lambda_{\text{CVC}}$, curated experimental shape-factor registry, and pluggable `NuclearMatrixElementProvider` trait.
   - Linear sensitivity and Gaussian Monte Carlo uncertainty propagation (random seed unless given; the seed used is returned).
 - **Strict Empirical Validation**: Validated across all 81 harvested LNHB DDEP ENSDF files and IAEA LiveChart / AME2020 / Angeli–Marinova (2013) reference datasets.
-- **Measured Spectra**: Compared with the ²¹⁰Pb spectrum measured from 0 keV, with the ²⁴¹Pu spectrum, and with published shape factors ([docs/MEASURED.md](docs/MEASURED.md)).
+- **Measured Spectra**: Compared with the ²¹⁰Pb spectrum measured from 0 keV, with the ²⁴¹Pu spectrum, and with published shape factors ([docs/MEASURED.md](docs/MEASURED.md)). [docs/BETASHAPE.md](docs/BETASHAPE.md) gives the distance of BetaShape 2.2 from recent precise measurements of ²¹⁰Bi, ⁹⁹Tc, and ¹⁴⁴Pr.
 - **Engineering Quality**: SOLID trait-driven architecture, `#![deny(unsafe_code)]` across all 8 core Rust crates, **100.00% Rust line & region coverage**, and **100.00% Python branch coverage**.
 
 ## Benchmark Data

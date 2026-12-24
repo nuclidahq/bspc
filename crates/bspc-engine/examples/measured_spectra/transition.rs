@@ -43,11 +43,23 @@ pub fn first_forbidden_branch(z: u8, a: u16, level_kev: f64, endpoint_kev: f64) 
     }
 }
 
-/// Calculated spectrum of a dataset with one branch.
+/// A code or a model that calculates beta spectra.
+pub trait SpectrumModel: Sync {
+    /// Density (1/keV) at the given energies. Its scale is arbitrary.
+    fn density(&self, decay: &DecayDataset, energies_kev: &[f64]) -> Vec<f64>;
+}
+
+impl SpectrumModel for SpectrumEngine {
+    fn density(&self, decay: &DecayDataset, energies_kev: &[f64]) -> Vec<f64> {
+        CalculatedSpectrum::new(self, decay, energies_kev).density
+    }
+}
+
+/// Calculated spectrum of a dataset.
 pub struct CalculatedSpectrum {
     /// Density (1/keV), normalized to one decay.
     pub density: Vec<f64>,
-    /// Phase-space integral, which is the scale before the normalization.
+    /// Phase-space integral of the first branch, which is the scale before the normalization.
     pub phase_space_integral: f64,
 }
 
