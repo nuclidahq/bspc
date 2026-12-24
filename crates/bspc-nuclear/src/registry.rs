@@ -5,7 +5,7 @@ use bspc_types::Nuclide;
 use serde::{Deserialize, Serialize};
 
 use crate::error::NuclearError;
-use crate::form_factors::{FormFactorSet, evaluate_form_factor_shape};
+use crate::matrix_elements::FirstForbiddenMatrixElements;
 
 /// Parameterized or microscopic nuclear shape factor $C(W)$ of a transition.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -61,8 +61,8 @@ pub enum ShapeFactorParam {
         /// $p^4$ coefficient $c_2$.
         c2: f64,
     },
-    /// Microscopic Behrens-Bühring form-factor set (Woods-Saxon or external many-body NME).
-    BehrensBuhring(FormFactorSet),
+    /// Matrix elements of a first-forbidden decay from an external nuclear-structure program.
+    FirstForbidden(FirstForbiddenMatrixElements),
 }
 
 impl ShapeFactorParam {
@@ -70,7 +70,7 @@ impl ShapeFactorParam {
     pub const fn max_partial_wave(&self) -> u32 {
         match self {
             Self::Polynomial { .. } | Self::Momentum { .. } => 1,
-            Self::SecondNonUnique { .. } | Self::BehrensBuhring(_) => 2,
+            Self::SecondNonUnique { .. } | Self::FirstForbidden(_) => 2,
             Self::ThirdNonUnique { .. } => 3,
         }
     }
@@ -118,8 +118,8 @@ impl ShapeFactorParam {
                 (c0 * q_sq * q_sq + c1 * q_sq * lambda(2) * p_sq + c2 * lambda(3) * p_sq * p_sq)
                     .max(1.0e-12)
             }
-            Self::BehrensBuhring(ref ff) => {
-                evaluate_form_factor_shape(ff, z_signed, r_nuc_nat, w, w0, lambda(2))
+            Self::FirstForbidden(ref elements) => {
+                elements.shape_factor(z_signed, r_nuc_nat, w, w0, lambda(2))
             }
         }
     }
@@ -296,17 +296,13 @@ mod tests {
 
         assert!(reg.lookup(bi210, 500.0).is_none());
 
-        // Direct BehrensBuhring FormFactorSet variant
-        let ff_param = ShapeFactorParam::BehrensBuhring(FormFactorSet {
-            rank_k: 1,
-            vf_kk0: 0.2,
-            vf_km1_1: -0.5,
-            af_kk1: 0.3,
-            af_kp1_1: 0.1,
-            af_000: 0.0,
-            g_a_eff: 1.0,
+        let supplied = ShapeFactorParam::FirstForbidden(FirstForbiddenMatrixElements {
+            dipole: 0.002,
+            spin_dipole_rank_1: 0.008,
+            ..FirstForbiddenMatrixElements::default()
         });
-        assert!(ff_param.evaluate(40.0, 0.014, 1.5, 3.0, &|_| 1.0) > 0.0);
+        assert_eq!(supplied.max_partial_wave(), 2);
+        assert!(supplied.evaluate(40.0, 0.014, 1.5, 3.0, &|_| 1.0) > 0.0);
     }
 
     fn nuclide(z: u8, a: u16) -> Nuclide {

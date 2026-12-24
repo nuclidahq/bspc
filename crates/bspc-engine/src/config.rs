@@ -75,11 +75,11 @@ pub struct PhysicsConfig {
     /// Apply curated experimental / many-body shape factors to allowed and
     /// non-unique forbidden transitions.
     pub use_experimental_shapes: bool,
-    /// Fall back to a Woods-Saxon + $\Lambda_{\text{CVC}}$ single-particle Behrens-Bühring estimate
-    /// for unmeasured first-forbidden non-unique transitions.
+    /// Calculate the shape factor of unmeasured first-forbidden non-unique transitions for one
+    /// nucleon in a Woods-Saxon potential, with exact lepton waves in the finite nucleus.
     ///
-    /// Off in every preset, and not suitable for results: the present model has only the rank-1
-    /// operators. The rank-0 and rank-2 operators of a first-forbidden decay are missing.
+    /// Off in every preset: without configuration mixing and meson-exchange currents, it is often
+    /// further from the measured shapes than $C(W) = 1$ (`docs/FIRST_FORBIDDEN.md`).
     pub use_woods_saxon_fallback: bool,
 }
 

@@ -31,7 +31,7 @@ fn ln_triangle_coeff(two_a: i32, two_b: i32, two_c: i32) -> f64 {
 
 /// Return $(-1)^n$ as `f64`.
 #[inline]
-const fn phase(n: i32) -> f64 {
+pub(crate) const fn phase(n: i32) -> f64 {
     if n.rem_euclid(2) == 0 { 1.0 } else { -1.0 }
 }
 

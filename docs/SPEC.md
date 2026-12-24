@@ -15,7 +15,7 @@ Build `bspc`, an open-source (MIT), high-performance nuclear beta-decay and elec
    - Full Behrens–Bühring (1982) formalism + Hayen et al. (2018) precision corrections.
    - Numerical radial Dirac wavefunctions (continuum & bound) in a 2-parameter Fermi nucleus (using Angeli–Marinova 2013 experimental RMS radii) + both **DHFS** (standard DHFS) and **full relativistic DHF** (state-of-the-art low-energy exchange via Löwdin non-orthogonal overlaps, Nitescu et al. 2023).
    - Full Electron Capture (EC) subshell capture probabilities and $EC/\beta^+$ ratios.
-   - Non-unique forbidden transitions via curated experimental shape factors, Woods–Saxon + CVC single-particle NMEs, or pluggable external many-body NMEs (shell model / QRPA).
+   - Non-unique forbidden transitions via curated experimental shape factors, an optional one-nucleon model with exact lepton waves, or pluggable external many-body NMEs (shell model / QRPA).
    - **Zero silent fallbacks**: Every computed branch carries a structured `PhysicsProvenance` record detailing exact models, nuclear radii, shape-factor sources, and any ENSDF ambiguities.
 2. **Strict Empirical Validation**:
    - Harvested open datasets (IAEA LiveChart, DDEP/LNHB, NNDC ENSDF, AME2020, Angeli–Marinova 2013, NIST/Larkins, published literature tables).
@@ -52,7 +52,7 @@ flowchart TD
 | `bspc-math` | Complex $\Gamma(z)$, Dirac–Coulomb wavefunctions $(F_\kappa, G_\kappa)$, Wigner 3j/6j/9j, Gauss–Legendre/Clenshaw–Curtis quadrature, cubic splines, Brent root-finding | `num-complex` |
 | `bspc-ensdf` | Strict 80-col ENSDF parser, AME2020/NUBASE2020, Angeli–Marinova (2013) RMS radii, NIST/Larkins atomic binding energies, decay-scheme resolver & transition classifier | `bspc-types` |
 | `bspc-atomic` | 2pF/uniform nuclear charge distributions, self-consistent DHFS (Latter tail) & full DHF atomic potentials, Salvat `RADIAL` Dirac ODE solver (continuum & bound), Harston–Pyper/Mougeot & Löwdin non-orthogonal atomic exchange | `bspc-types`, `bspc-math` |
-| `bspc-nuclear` | Radial Woods–Saxon + spin-orbit + Coulomb nucleon solver, Behrens–Bühring form factors ($^V F_{KLs}, ^A F_{KLs}$), $\Lambda_{\text{CVC}}$, experimental shape-factor registry, custom many-body NME adapter | `bspc-types`, `bspc-math` |
+| `bspc-nuclear` | Radial Woods–Saxon + spin-orbit + Coulomb nucleon solver, one-nucleon transitions of the spherical shell model, first-forbidden shape factor from external matrix elements, experimental shape-factor registry | `bspc-types`, `bspc-math` |
 | `bspc-physics` | $F_0 L_0$, $\lambda_k, M_k, m_k$, allowed / unique / non-unique $C(W)$, Sirlin + $O(Z\alpha^2, Z^2\alpha^3)$ radiative corrections, recoil, weak magnetism, atomic mismatch $\Delta B$, EC ($P_K, P_{L1..3}, P_M$, $EC/\beta^+$), neutrino spectra | `bspc-types`, `bspc-math`, `bspc-atomic`, `bspc-nuclear` |
 | `bspc-engine` | Composable `SpectrumEngine`, presets (`Analytical`, `StandardDirac`, `HighPrecision`), linear & Monte Carlo uncertainty propagation, `rayon` batch runner | `rayon`, all core crates |
 | `bspc-py` | Zero-copy Python bindings, NumPy array views, rich dataclasses, `.pyi` type stubs | `pyo3`, `numpy`, `bspc-engine` |
@@ -78,7 +78,7 @@ $$N(W)\,dW = K \, p \, W \, q^2 \, F_0(Z, W) \, L_0(Z, W) \, C(W) \, S_{\text{sc
 
 Three built-in `PhysicsConfig` presets (all fully customizable):
 1. **`PhysicsConfig::analytical()`**: Fast baseline (point-nucleus $F_0$ + analytical $L_0$, numerical Dirac $\lambda_k$ for forbidden shapes that need them, Salvat/Rose screening, Sirlin radiative, recoil, allowed/unique/$C_{\text{exp}}$/$\xi$-approx).
-2. **`PhysicsConfig::standard_dirac()`**: Standard numerical Dirac formalism (2pF nucleus, self-consistent DHFS + Latter tail, Salvat `RADIAL` numerical Dirac solver, Mougeot atomic exchange, Woods–Saxon + CVC + experimental shape table, Sirlin radiative, EC with Mougeot/Bahcall overlap).
+2. **`PhysicsConfig::standard_dirac()`**: Standard numerical Dirac formalism (2pF nucleus, self-consistent DHFS + Latter tail, Salvat `RADIAL` numerical Dirac solver, Mougeot atomic exchange, experimental shape table, Sirlin radiative, EC with Mougeot/Bahcall overlap).
 3. **`PhysicsConfig::high_precision()`** *(recommended default for research)*: Everything in `standard_dirac()` plus:
    - **Full relativistic Dirac–Hartree–Fock (DHF)** atomic orbitals + **Löwdin non-orthogonal determinant exchange** (Nitescu et al. 2023) for highest accuracy below $10\text{ keV}$.
    - **Angeli–Marinova (2013)** experimental nuclear RMS charge radii (falling back to Elton parameterization when unmeasured).
@@ -115,7 +115,7 @@ $$\frac{dP_\kappa}{dr} = -\frac{\kappa}{r} P_\kappa + \bigl(W + 1 - V(r)\bigr) Q
 - **Non-unique forbidden hierarchy** (configurable & recorded in `PhysicsProvenance`):
   1. **Custom external many-body NMEs** (if supplied by user via `NuclearMatrixElementProvider`).
   2. **Curated experimental shape-factor registry** (compiled-in JSON, `crates/bspc-nuclear/data/shape_factors.json`, with 54 transitions, citations, and measured ranges). Most entries come from the compilation of Mougeot 2015 *PRC 91, 055504*. Newer precise measurements replace them for ²¹⁰Bi, ¹⁴⁴Pr, and ⁹⁹Tc.
-  3. **Woods–Saxon + spin-orbit + Coulomb single-particle NMEs** with Wigner 3j/6j/9j Behrens–Bühring form factors ($^V F_{KLs}, ^A F_{KLs}$) and CVC relativistic matrix element $\Lambda_{\text{CVC}}$. **Not suitable for results yet**: only the rank-1 operators exist, and the rank-0 and rank-2 operators are missing. Off in every preset.
+  3. **One-nucleon model of first-forbidden decays** (`use_woods_saxon_fallback`): the measured spins of the two levels select the Woods–Saxon orbitals, and the amplitude is the overlap of the vector and axial currents of the nucleon with the exact Dirac waves of the leptons, for the ranks $K = 0, 1, 2$. CVC gives the velocity term of the vector current. **Off in every preset**: configuration mixing and meson-exchange currents are missing, so it is often further from the measured shapes than $C(W) = 1$ (see `FIRST_FORBIDDEN.md`).
   4. **$\xi$-Approximation fallback** (explicitly flagged in `PhysicsProvenance`).
 
 ### 3.6 Atomic Exchange, Electron Capture & Uncertainty Propagation
@@ -199,7 +199,7 @@ Downloads the datasets into `benchmarks/golden/` and verifies their SHA-256 chec
 3. **Exit Gate**: 100% coverage; Tier 1 (<$10^{-10}$), Tier 2, and Tier 3 benchmarks pass for allowed, unique forbidden, low-$E$ exchange, $\beta^+$, and EC.
 
 ### Phase 4: Non-Unique Forbidden Transitions & Uncertainty Propagation (~6–12 hours)
-1. Implement `bspc-nuclear`: radial Woods–Saxon + spin-orbit + Coulomb solver, Behrens–Bühring 3j/6j/9j form factors ($^V F_{KLs}, ^A F_{KLs}$), $\Lambda_{\text{CVC}}$, curated experimental shape-factor registry, and pluggable external many-body NME trait.
+1. Implement `bspc-nuclear`: radial Woods–Saxon + spin-orbit + Coulomb solver, one-nucleon first-forbidden transitions, curated experimental shape-factor registry, and pluggable external many-body NME trait.
 2. Implement linear Jacobian and seeded Monte Carlo uncertainty propagation in `bspc-engine`.
 3. **Exit Gate**: 100% coverage; non-unique Golden Nuclides and DDEP/IAEA LiveChart uncertainties pass tolerances.
 

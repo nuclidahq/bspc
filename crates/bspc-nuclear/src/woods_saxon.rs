@@ -10,6 +10,7 @@ use bspc_math::{brent_root, integrate_trapezoid};
 use bspc_types::{AtomicNumber, MassNumber};
 
 use crate::error::NuclearError;
+use crate::shell_model::NucleonOrbital;
 
 /// $\hbar^2 / (2 m_N)$ in $\text{MeV}\cdot\text{fm}^2$ (average nucleon mass $m_N = 938.9187\text{ MeV}/c^2$).
 pub const HBAR2_OVER_2MN_MEV_FM2: f64 = 20.735_53;
@@ -103,6 +104,15 @@ pub struct NucleonWavefunction {
 }
 
 impl NucleonWavefunction {
+    /// Quantum numbers of the state.
+    pub const fn orbital(&self) -> NucleonOrbital {
+        NucleonOrbital {
+            n_radial: self.n_radial,
+            l: self.l,
+            two_j: self.two_j,
+        }
+    }
+
     /// Compute the radial expectation value $\langle r^k \rangle = \int_0^\infty r^k u(r)^2\,dr$ in $\text{fm}^k$.
     pub fn radial_moment(&self, power: i32) -> f64 {
         let integrand: Vec<f64> = self

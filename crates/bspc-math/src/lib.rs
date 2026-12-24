@@ -7,6 +7,7 @@ pub mod gamma;
 pub mod matrix;
 pub mod quadrature;
 pub mod root;
+pub mod spin_angular;
 pub mod spline;
 pub mod wigner;
 
@@ -18,6 +19,7 @@ pub use quadrature::{
     gauss_legendre_16, integrate_adaptive, integrate_gl, integrate_simpson, integrate_trapezoid,
 };
 pub use root::brent_root;
+pub use spin_angular::SpinAngularOperator;
 pub use spline::CubicSpline;
 pub use wigner::{wigner_3j, wigner_6j, wigner_9j};
 

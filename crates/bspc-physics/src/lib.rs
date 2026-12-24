@@ -8,6 +8,7 @@ pub mod ec;
 pub mod error;
 pub mod exchange;
 pub mod fermi;
+mod first_forbidden;
 mod log_ft;
 pub mod numerical_dirac;
 pub mod relaxation;
@@ -35,6 +36,7 @@ pub use fermi::{
     AnalyticalFermiModel, analytical_lambda_k, finite_size_l0, generalized_fermi_f, point_fermi_f0,
     signed_z,
 };
+pub use first_forbidden::SingleParticleShapeModel;
 pub use numerical_dirac::{TabulatedDiracModel, numerical_fl_k, numerical_lambda_k};
 pub use relaxation::{
     AtomicRelaxationResult, compute_ec_relaxation, k_beta_to_k_alpha_ratio, k_fluorescence_yield,
