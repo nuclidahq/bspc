@@ -84,27 +84,17 @@ impl SpectrumEngine {
         w0: f64,
         r_nuc_fm: f64,
     ) -> Option<ShapeFactorEntry> {
-        if matches!(transition_class, TransitionClass::NonUniqueForbidden(_)) {
-            if let Some(entry) = self
-                .nme_provider
-                .as_ref()
-                .and_then(|p| p.lookup(parent, daughter_level_kev))
-            {
-                return Some(entry);
-            }
-            if self.config.use_woods_saxon_fallback
-                && transition_class == TransitionClass::NonUniqueForbidden(1)
-            {
-                return woods_saxon_first_non_unique_entry(
-                    parent,
-                    daughter,
-                    daughter_level_kev,
-                    w0,
-                    r_nuc_fm,
-                );
-            }
+        let TransitionClass::NonUniqueForbidden(order) = transition_class else {
+            return None;
+        };
+        let measured_or_supplied = self
+            .nme_provider
+            .as_ref()
+            .and_then(|provider| provider.lookup(parent, daughter_level_kev));
+        if measured_or_supplied.is_some() || !self.config.use_woods_saxon_fallback || order != 1 {
+            return measured_or_supplied;
         }
-        None
+        woods_saxon_first_non_unique_entry(parent, daughter, daughter_level_kev, w0, r_nuc_fm)
     }
 
     /// Resolve the nuclear charge radius: measured if known, otherwise parameterized.

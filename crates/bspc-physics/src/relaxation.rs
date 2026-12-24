@@ -71,43 +71,34 @@ pub fn k_beta_to_k_alpha_ratio(z: u8) -> f64 {
     (0.01 + 0.0056 * (zf - 12.0) - 3.0e-5 * (zf - 12.0).powi(2)).clamp(0.0, 0.30)
 }
 
+/// $L$ vacancies that one $K$ vacancy makes: about 0.85 after an X-ray (the $K_\alpha$ part), and
+/// about 1.5 after an Auger electron ($KLL$ makes two, $KLX$ makes one).
+fn l_vacancies_per_k_vacancy(omega_k: f64) -> f64 {
+    0.85 * omega_k + 1.50 * (1.0 - omega_k)
+}
+
+/// Binding energy in keV of the first captured subshell with one of the `labels`, or 0 when there
+/// was no capture from them.
+fn binding_energy_kev(ec: &EcBranchResult, labels: &[&str]) -> f64 {
+    ec.shells
+        .iter()
+        .find(|shell| labels.contains(&shell.shell_label.as_str()))
+        .map_or(0.0, |shell| shell.binding_energy_kev)
+}
+
 /// Compute post-EC atomic vacancy relaxation (X-rays and Auger electrons) from an [`EcBranchResult`].
 pub fn compute_ec_relaxation(z_daughter: u8, ec: &EcBranchResult) -> AtomicRelaxationResult {
     let omega_k = k_fluorescence_yield(z_daughter);
     let omega_l = l_fluorescence_yield(z_daughter);
-    let kb_ka = k_beta_to_k_alpha_ratio(z_daughter);
 
-    let b_k = ec
-        .shells
-        .iter()
-        .find(|s| s.shell_label == "K")
-        .map_or(0.0, |s| s.binding_energy_kev);
-    let b_l = ec
-        .shells
-        .iter()
-        .find(|s| s.shell_label == "L2" || s.shell_label == "L3" || s.shell_label == "L1")
-        .map_or(0.0, |s| s.binding_energy_kev);
-    let b_m = ec
-        .shells
-        .iter()
-        .find(|s| s.shell_label == "M1")
-        .map_or(0.0, |s| s.binding_energy_kev);
+    let k_vacancies = ec.p_k;
+    let k_xray_per_ec = k_vacancies * omega_k;
+    let k_alpha_per_ec = k_xray_per_ec / (1.0 + k_beta_to_k_alpha_ratio(z_daughter));
+    let l_vacancies = ec.p_l + k_vacancies * l_vacancies_per_k_vacancy(omega_k);
 
-    let n_k = ec.p_k;
-    let k_xray_per_ec = n_k * omega_k;
-    let k_alpha_per_ec = k_xray_per_ec / (1.0 + kb_ka);
-    let k_beta_per_ec = k_xray_per_ec - k_alpha_per_ec;
-    let k_auger_per_ec = n_k * (1.0 - omega_k);
-
-    let k_alpha_energy_kev = (b_k - b_l).max(0.0);
-    let k_beta_energy_kev = (b_k - b_m).max(0.0);
-    let k_auger_energy_kev = (b_k - 2.0 * b_l).max(0.0);
-
-    // K -> L vacancy transfer coefficient: ~0.85 per radiative K_alpha + ~1.5 per KLL/KLX Auger
-    let eta_kl = 0.85 * omega_k + 1.50 * (1.0 - omega_k);
-    let total_l_vacancies_per_ec = ec.p_l + n_k * eta_kl;
-    let l_xray_per_ec = total_l_vacancies_per_ec * omega_l;
-    let l_auger_per_ec = total_l_vacancies_per_ec * (1.0 - omega_l);
+    let k_binding = binding_energy_kev(ec, &["K"]);
+    let l_binding = binding_energy_kev(ec, &["L1", "L2", "L3"]);
+    let m_binding = binding_energy_kev(ec, &["M1"]);
 
     AtomicRelaxationResult {
         z_daughter,
@@ -115,14 +106,14 @@ pub fn compute_ec_relaxation(z_daughter: u8, ec: &EcBranchResult) -> AtomicRelax
         omega_l,
         k_xray_per_ec,
         k_alpha_per_ec,
-        k_beta_per_ec,
-        k_alpha_energy_kev,
-        k_beta_energy_kev,
-        k_auger_per_ec,
-        k_auger_energy_kev,
-        total_l_vacancies_per_ec,
-        l_xray_per_ec,
-        l_auger_per_ec,
+        k_beta_per_ec: k_xray_per_ec - k_alpha_per_ec,
+        k_alpha_energy_kev: (k_binding - l_binding).max(0.0),
+        k_beta_energy_kev: (k_binding - m_binding).max(0.0),
+        k_auger_per_ec: k_vacancies * (1.0 - omega_k),
+        k_auger_energy_kev: (k_binding - 2.0 * l_binding).max(0.0),
+        total_l_vacancies_per_ec: l_vacancies,
+        l_xray_per_ec: l_vacancies * omega_l,
+        l_auger_per_ec: l_vacancies * (1.0 - omega_l),
     }
 }
 

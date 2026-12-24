@@ -4,6 +4,7 @@ pub mod config;
 pub mod engine;
 pub mod error;
 mod potentials;
+mod random;
 pub mod results;
 pub mod uncertainty;
 

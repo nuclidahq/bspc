@@ -28,14 +28,16 @@ pub fn generalized_fermi_f(z_signed: f64, nuclear_radius_nat: f64, w: f64, k: u3
     let az = FINE_STRUCTURE_ALPHA * z_signed;
     let kf = f64::from(k);
     let gamma_k = (kf * kf - az * az).max(1.0e-12).sqrt();
-    let y = az * w / p;
+    let sommerfeld_parameter = az * w / p;
 
-    let ln_pref = 2.0 * (ln_factorial(2 * k) - ln_factorial(k - 1));
-    let ln_pr = 2.0 * (gamma_k - kf) * (2.0 * p * nuclear_radius_nat).ln();
-    let ln_g_denom = 2.0 * ln_gamma_real(2.0 * gamma_k + 1.0).expect("2*gamma_k + 1 > 0");
-    let ln_g_num = ln_gamma_mod_sq(gamma_k, y);
+    let ln_normalization = 2.0 * (ln_factorial(2 * k) - ln_factorial(k - 1));
+    let ln_radius_factor = 2.0 * (gamma_k - kf) * (2.0 * p * nuclear_radius_nat).ln();
+    let ln_gamma_denominator = 2.0 * ln_gamma_real(2.0 * gamma_k + 1.0).expect("2*gamma_k + 1 > 0");
+    let ln_gamma_numerator = ln_gamma_mod_sq(gamma_k, sommerfeld_parameter);
 
-    (ln_pref + ln_pr + PI * y + ln_g_num - ln_g_denom).exp()
+    (ln_normalization + ln_radius_factor + PI * sommerfeld_parameter + ln_gamma_numerator
+        - ln_gamma_denominator)
+        .exp()
 }
 
 /// Evaluate the standard point-nucleus relativistic Fermi function $F_0(Z, W) \equiv F_{k=1}(Z, W)$.
@@ -53,10 +55,11 @@ pub fn finite_size_l0(z_signed: f64, nuclear_radius_nat: f64, w: f64) -> f64 {
     let gamma = (1.0 - az * az).max(1.0e-12).sqrt();
     let denom = 2.0 * gamma - 1.0;
 
-    let term1 = (13.0 / 60.0) * az * az;
-    let term2 = -w * nuclear_radius_nat * az * (41.0 - 26.0 * gamma) / (15.0 * denom);
-    let term3 = -az * nuclear_radius_nat * gamma * (17.0 - 2.0 * gamma) / (30.0 * w * denom);
-    (1.0 + term1 + term2 + term3).max(1.0e-6)
+    let charge_term = (13.0 / 60.0) * az * az;
+    let energy_term = -w * nuclear_radius_nat * az * (41.0 - 26.0 * gamma) / (15.0 * denom);
+    let inverse_energy_term =
+        -az * nuclear_radius_nat * gamma * (17.0 - 2.0 * gamma) / (30.0 * w * denom);
+    (1.0 + charge_term + energy_term + inverse_energy_term).max(1.0e-6)
 }
 
 /// Evaluate the analytical Coulomb ratio $\lambda_k(Z, W) = F_{k-1}(Z, W) / F_0(Z, W)$ ($k \ge 1$).

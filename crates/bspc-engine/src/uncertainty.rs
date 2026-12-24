@@ -4,25 +4,14 @@
 //! ($I_\beta \pm \sigma_{I_\beta}$) uncertainties into 1-sigma uncertainty bands on the
 //! total $\beta^\pm$ PDF, mean kinetic energy $\langle E_\beta \rangle$, and mean neutrino energy.
 
-use std::collections::hash_map::RandomState;
-use std::f64::consts::TAU;
-use std::hash::BuildHasher;
-use std::sync::atomic::{AtomicU64, Ordering};
-
-use bspc_ensdf::DecayDataset;
+use bspc_ensdf::{DecayBranch, DecayDataset};
 use bspc_types::{EnergyGrid, Uncertain};
 
 use crate::engine::SpectrumEngine;
 use crate::error::EngineError;
+use crate::random::SplitMix64;
+pub use crate::random::random_seed;
 use crate::results::DecayResult;
-
-/// Generate a non-deterministic 64-bit random seed from OS entropy (`RandomState`)
-/// mixed with a monotonic counter so consecutive calls are distinct.
-pub fn random_seed() -> u64 {
-    static COUNTER: AtomicU64 = AtomicU64::new(0);
-    let seq = COUNTER.fetch_add(1, Ordering::Relaxed);
-    RandomState::new().hash_one(seq)
-}
 
 /// Propagated 1-sigma uncertainties for a `DecayDataset` spectrum evaluation.
 #[derive(Debug, Clone, PartialEq)]
@@ -44,36 +33,70 @@ pub struct UncertaintyResult {
     pub seed: Option<u64>,
 }
 
-/// Deterministic SplitMix64 PRNG for reproducible Monte Carlo uncertainty propagation.
-struct SplitMix64 {
-    state: u64,
+/// An evaluated quantity of a branch that has an uncertainty.
+type BranchInput = fn(&mut DecayBranch) -> &mut Option<Uncertain>;
+
+const ENDPOINT: BranchInput = |branch| &mut branch.endpoint_kev;
+const INTENSITY: BranchInput = |branch| &mut branch.intensity_percent;
+
+/// Squared 1-sigma uncertainties of the calculated observables.
+struct Variances {
+    mean_energy: f64,
+    neutrino_mean_energy: f64,
+    total_beta_pdf: Vec<f64>,
 }
 
-impl SplitMix64 {
-    const fn new(seed: u64) -> Self {
-        Self { state: seed }
+impl Variances {
+    fn zero(grid_points: usize) -> Self {
+        Self {
+            mean_energy: 0.0,
+            neutrino_mean_energy: 0.0,
+            total_beta_pdf: vec![0.0; grid_points],
+        }
     }
 
-    const fn next_u64(&mut self) -> u64 {
-        self.state = self.state.wrapping_add(0x9E37_79B9_7F4A_7C15);
-        let mut z = self.state;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^ (z >> 31)
+    /// Add one independent input. The change of each observable for one sigma of the input is
+    /// `(higher - lower) * scale`.
+    fn add_input(&mut self, lower: &DecayResult, higher: &DecayResult, scale: f64) {
+        let square_of_change = |high: f64, low: f64| {
+            let change = (high - low) * scale;
+            change * change
+        };
+        self.mean_energy += square_of_change(higher.mean_energy_kev, lower.mean_energy_kev);
+        self.neutrino_mean_energy += square_of_change(
+            higher.neutrino_mean_energy_kev,
+            lower.neutrino_mean_energy_kev,
+        );
+        let densities = higher.total_beta_pdf.iter().zip(&lower.total_beta_pdf);
+        for (variance, (&high, &low)) in self.total_beta_pdf.iter_mut().zip(densities) {
+            *variance += square_of_change(high, low);
+        }
     }
 
-    /// Uniform sample in `(0, 1)`.
-    fn next_unit(&mut self) -> f64 {
-        let bits = self.next_u64() >> 11;
-        ((bits as f64) + 0.5) * (1.0 / (1u64 << 53) as f64)
+    fn into_result(self, nominal: DecayResult, sampling: Option<Sampling>) -> UncertaintyResult {
+        let with_sigma = |value: f64, variance: f64| Uncertain::symmetric(value, variance.sqrt());
+        UncertaintyResult {
+            mean_energy_kev: with_sigma(nominal.mean_energy_kev, self.mean_energy),
+            neutrino_mean_energy_kev: with_sigma(
+                nominal.neutrino_mean_energy_kev,
+                self.neutrino_mean_energy,
+            ),
+            total_beta_pdf_1sigma: self.total_beta_pdf.into_iter().map(f64::sqrt).collect(),
+            nominal,
+            method: sampling
+                .as_ref()
+                .map_or("linear", |_| "monte_carlo")
+                .to_string(),
+            samples: sampling.as_ref().map_or(0, |s| s.samples),
+            seed: sampling.map(|s| s.seed),
+        }
     }
+}
 
-    /// Standard normal sample $\mathcal{N}(0, 1)$ via Box-Muller transform.
-    fn next_normal(&mut self) -> f64 {
-        let u1 = self.next_unit();
-        let u2 = self.next_unit();
-        (-2.0 * u1.ln()).sqrt() * (TAU * u2).cos()
-    }
+/// Settings of a Monte Carlo propagation.
+struct Sampling {
+    samples: usize,
+    seed: u64,
 }
 
 /// Propagate ENSDF endpoint and branching-intensity uncertainties via central finite-difference
@@ -84,81 +107,62 @@ pub fn propagate_uncertainty_linear(
     grid: &EnergyGrid,
 ) -> Result<UncertaintyResult, EngineError> {
     let nominal = engine.compute_dataset(dataset, grid)?;
-    let n_pts = grid.len();
-    let mut var_pdf = vec![0.0; n_pts];
-    let mut var_mean = 0.0;
-    let mut var_nu_mean = 0.0;
+    let mut variances = Variances::zero(grid.len());
+    // The total spectrum is normalized, so the intensity of a single branch has no effect.
+    let inputs: &[BranchInput] = if dataset.branches.len() > 1 {
+        &[ENDPOINT, INTENSITY]
+    } else {
+        &[ENDPOINT]
+    };
 
-    for (idx, branch) in dataset.branches.iter().enumerate() {
-        // Endpoint sensitivity
-        if let Some(ep) = branch.endpoint_kev
-            && let Some(sig) = ep.sigma()
-            && sig > 0.0
-        {
-            let h = sig.min(0.1 * ep.value);
-            let mut ds_plus = dataset.clone();
-            let mut ds_minus = dataset.clone();
-            ds_plus.branches[idx].endpoint_kev = Some(Uncertain::exact(ep.value + h));
-            ds_minus.branches[idx].endpoint_kev = Some(Uncertain::exact(ep.value - h));
-            let res_p = engine
-                .compute_dataset(&ds_plus, grid)
-                .expect("perturbed endpoint valid");
-            let res_m = engine
-                .compute_dataset(&ds_minus, grid)
-                .expect("perturbed endpoint valid");
-            let scale = sig / (2.0 * h);
-            let dm = (res_p.mean_energy_kev - res_m.mean_energy_kev) * scale;
-            let dnu = (res_p.neutrino_mean_energy_kev - res_m.neutrino_mean_energy_kev) * scale;
-            var_mean += dm * dm;
-            var_nu_mean += dnu * dnu;
-            for i in 0..n_pts {
-                let dp = (res_p.total_beta_pdf[i] - res_m.total_beta_pdf[i]) * scale;
-                var_pdf[i] += dp * dp;
-            }
-        }
-
-        // Branching intensity sensitivity (relevant for multi-branch decays)
-        if let Some(ib) = branch.intensity_percent
-            && let Some(sig) = ib.sigma()
-            && sig > 0.0
-            && dataset.branches.len() > 1
-        {
-            let h = sig.min(0.1 * ib.value);
-            let mut ds_plus = dataset.clone();
-            let mut ds_minus = dataset.clone();
-            ds_plus.branches[idx].intensity_percent = Some(Uncertain::exact(ib.value + h));
-            ds_minus.branches[idx].intensity_percent = Some(Uncertain::exact(ib.value - h));
-            let res_p = engine
-                .compute_dataset(&ds_plus, grid)
-                .expect("perturbed intensity valid");
-            let res_m = engine
-                .compute_dataset(&ds_minus, grid)
-                .expect("perturbed intensity valid");
-            let scale = sig / (2.0 * h);
-            let dm = (res_p.mean_energy_kev - res_m.mean_energy_kev) * scale;
-            let dnu = (res_p.neutrino_mean_energy_kev - res_m.neutrino_mean_energy_kev) * scale;
-            var_mean += dm * dm;
-            var_nu_mean += dnu * dnu;
-            for i in 0..n_pts {
-                let dp = (res_p.total_beta_pdf[i] - res_m.total_beta_pdf[i]) * scale;
-                var_pdf[i] += dp * dp;
-            }
+    let mut varied = dataset.clone();
+    for branch in 0..dataset.branches.len() {
+        for input_of in inputs {
+            let input = *input_of(&mut varied.branches[branch]);
+            let sigma = input.and_then(|input| input.sigma());
+            let Some((input, sigma)) = input.zip(sigma.filter(|&sigma| sigma > 0.0)) else {
+                continue;
+            };
+            let mut result_at = |value: f64| {
+                *input_of(&mut varied.branches[branch]) = Some(Uncertain::exact(value));
+                engine
+                    .compute_dataset(&varied, grid)
+                    .expect("perturbed input valid")
+            };
+            let step = sigma.min(0.1 * input.value);
+            let higher = result_at(input.value + step);
+            let lower = result_at(input.value - step);
+            *input_of(&mut varied.branches[branch]) = Some(input);
+            variances.add_input(&lower, &higher, sigma / (2.0 * step));
         }
     }
+    Ok(variances.into_result(nominal, None))
+}
 
-    let total_beta_pdf_1sigma = var_pdf.into_iter().map(f64::sqrt).collect();
-    Ok(UncertaintyResult {
-        mean_energy_kev: Uncertain::symmetric(nominal.mean_energy_kev, var_mean.sqrt()),
-        neutrino_mean_energy_kev: Uncertain::symmetric(
-            nominal.neutrino_mean_energy_kev,
-            var_nu_mean.sqrt(),
-        ),
-        total_beta_pdf_1sigma,
-        nominal,
-        method: "linear".to_string(),
-        samples: 0,
-        seed: None,
-    })
+/// Dataset with each uncertain input replaced by a value from its normal distribution.
+fn sample_dataset(dataset: &DecayDataset, random: &mut SplitMix64) -> DecayDataset {
+    let mut sampled = dataset.clone();
+    let mut sample = |input: &mut Option<Uncertain>, smallest: f64| {
+        if let Some(evaluated) = *input
+            && let Some(sigma) = evaluated.sigma()
+        {
+            let value = evaluated.value + sigma * random.next_normal();
+            *input = Some(Uncertain::exact(value.max(smallest)));
+        }
+    };
+    for branch in &mut sampled.branches {
+        sample(&mut branch.endpoint_kev, 1.0e-3);
+        sample(&mut branch.intensity_percent, 1.0e-6);
+    }
+    sampled
+}
+
+/// Sample variance of `values`.
+fn variance(values: &[f64]) -> f64 {
+    let count = values.len() as f64;
+    let mean = values.iter().sum::<f64>() / count;
+    let squares: f64 = values.iter().map(|x| (x - mean) * (x - mean)).sum();
+    squares / (count - 1.0)
 }
 
 /// Propagate ENSDF endpoint and branching-intensity uncertainties via Gaussian Monte Carlo
@@ -172,68 +176,41 @@ pub fn propagate_uncertainty_mc(
 ) -> Result<UncertaintyResult, EngineError> {
     let nominal = engine.compute_dataset(dataset, grid)?;
     let samples = n_samples.max(2);
-    let n_pts = grid.len();
     let seed = seed.unwrap_or_else(random_seed);
-    let mut rng = SplitMix64::new(seed);
+    let mut random = SplitMix64::new(seed);
 
-    let mut mean_vals = Vec::with_capacity(samples);
-    let mut nu_vals = Vec::with_capacity(samples);
-    let mut pdf_sum = vec![0.0; n_pts];
-    let mut pdf_sq_sum = vec![0.0; n_pts];
-
+    let mut mean_energies = Vec::with_capacity(samples);
+    let mut neutrino_mean_energies = Vec::with_capacity(samples);
+    // Sums, so that the spectra of all samples are not kept in memory
+    let mut pdf_sum = vec![0.0; grid.len()];
+    let mut pdf_square_sum = vec![0.0; grid.len()];
     for _ in 0..samples {
-        let mut sampled = dataset.clone();
-        for br in &mut sampled.branches {
-            if let Some(ep) = br.endpoint_kev
-                && let Some(sig) = ep.sigma()
-            {
-                let v = (ep.value + sig * rng.next_normal()).max(1.0e-3);
-                br.endpoint_kev = Some(Uncertain::exact(v));
-            }
-            if let Some(ib) = br.intensity_percent
-                && let Some(sig) = ib.sigma()
-            {
-                let v = (ib.value + sig * rng.next_normal()).max(1.0e-6);
-                br.intensity_percent = Some(Uncertain::exact(v));
-            }
-        }
-        let res = engine
-            .compute_dataset(&sampled, grid)
+        let result = engine
+            .compute_dataset(&sample_dataset(dataset, &mut random), grid)
             .expect("sampled positive endpoints/intensities valid");
-        mean_vals.push(res.mean_energy_kev);
-        nu_vals.push(res.neutrino_mean_energy_kev);
-        for i in 0..n_pts {
-            let p = res.total_beta_pdf[i];
-            pdf_sum[i] += p;
-            pdf_sq_sum[i] += p * p;
+        mean_energies.push(result.mean_energy_kev);
+        neutrino_mean_energies.push(result.neutrino_mean_energy_kev);
+        for (i, density) in result.total_beta_pdf.iter().enumerate() {
+            pdf_sum[i] += density;
+            pdf_square_sum[i] += density * density;
         }
     }
 
-    let n_f = samples as f64;
-    let denom = (samples - 1) as f64;
-    let std_dev = |vals: &[f64]| -> f64 {
-        let m: f64 = vals.iter().sum::<f64>() / n_f;
-        let v: f64 = vals.iter().map(|&x| (x - m) * (x - m)).sum::<f64>() / denom;
-        v.sqrt()
+    let count = samples as f64;
+    let pdf_variance = |(sum, square_sum): (&f64, &f64)| {
+        let mean = sum / count;
+        ((square_sum - count * mean * mean) / (count - 1.0)).max(0.0)
     };
-    let sig_mean = std_dev(&mean_vals);
-    let sig_nu = std_dev(&nu_vals);
-    let mut total_beta_pdf_1sigma = Vec::with_capacity(n_pts);
-    for i in 0..n_pts {
-        let m = pdf_sum[i] / n_f;
-        let var = ((pdf_sq_sum[i] - n_f * m * m) / denom).max(0.0);
-        total_beta_pdf_1sigma.push(var.sqrt());
-    }
-
-    Ok(UncertaintyResult {
-        mean_energy_kev: Uncertain::symmetric(nominal.mean_energy_kev, sig_mean),
-        neutrino_mean_energy_kev: Uncertain::symmetric(nominal.neutrino_mean_energy_kev, sig_nu),
-        total_beta_pdf_1sigma,
-        nominal,
-        method: "monte_carlo".to_string(),
-        samples,
-        seed: Some(seed),
-    })
+    let variances = Variances {
+        mean_energy: variance(&mean_energies),
+        neutrino_mean_energy: variance(&neutrino_mean_energies),
+        total_beta_pdf: pdf_sum
+            .iter()
+            .zip(&pdf_square_sum)
+            .map(pdf_variance)
+            .collect(),
+    };
+    Ok(variances.into_result(nominal, Some(Sampling { samples, seed })))
 }
 
 #[cfg(test)]
@@ -287,7 +264,7 @@ mod tests {
         assert_eq!(mc.total_beta_pdf_1sigma.len(), 151);
 
         // Exact (zero-uncertainty) branches produce zero uncertainty cleanly
-        let mut exact_ds = co60;
+        let mut exact_ds = co60.clone();
         for br in &mut exact_ds.branches {
             br.endpoint_kev = br.endpoint_kev.map(|u| Uncertain::exact(u.value));
             br.intensity_percent = br.intensity_percent.map(|u| Uncertain::exact(u.value));
@@ -296,6 +273,18 @@ mod tests {
         let mc_ex = propagate_uncertainty_mc(&engine, &exact_ds, &grid, 4, Some(1)).expect("mc");
         assert!(lin_ex.mean_energy_kev.sigma().expect("0").abs() < 1e-15);
         assert!(mc_ex.mean_energy_kev.sigma().expect("0").abs() < 1e-15);
+
+        // The intensity of a single branch has no effect, because the spectrum is normalized
+        let mut single = co60;
+        single.branches.truncate(1);
+        let with_intensity = propagate_uncertainty_linear(&engine, &single, &grid).expect("one");
+        single.branches[0].intensity_percent = Some(Uncertain::exact(1.0));
+        let without = propagate_uncertainty_linear(&engine, &single, &grid).expect("one");
+        assert!(with_intensity.mean_energy_kev.sigma().expect("sigma") > 0.0);
+        assert_eq!(
+            with_intensity.mean_energy_kev.sigma(),
+            without.mean_energy_kev.sigma()
+        );
 
         // Error propagation on invalid dataset
         exact_ds.branches.clear();

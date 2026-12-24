@@ -11,6 +11,7 @@ use crate::corrections::{
     CVC_WEAK_MAGNETISM_RATIO, RecoilChannel, recoil_correction, weak_magnetism_correction,
 };
 use crate::error::{PhysicsError, require_positive_energy};
+use crate::log_ft::log_ft;
 use crate::traits::{
     CoulombRatioModel, ExchangeModel, FermiFunctionModel, RadiativeModel, ScreeningModel,
     ShapeFactorModel, TransitionContext,
@@ -99,30 +100,169 @@ pub struct SpectrumModels<'a> {
 /// Kinetic energy $W - 1$ (about 0.5 µeV) at which the $E = 0$ limit of the spectrum is evaluated.
 const THRESHOLD_KINETIC: f64 = 1.0e-12;
 
-/// Evaluate nuclear-mass kinematic recoil and, for allowed Gamow-Teller transitions, leading CVC
-/// weak magnetism. Each is controlled by its own flag.
-fn eval_recoil_and_wm(input: &BetaTransitionInput, w: f64, w0: f64) -> f64 {
-    let allowed = input.transition_class == TransitionClass::Allowed;
-    let kin = if input.include_recoil {
+/// Number of 16-point Gauss-Legendre panels in the integrals over the spectrum.
+const INTEGRATION_PANELS: usize = 16;
+
+/// The unnormalized spectrum $dN/dW$ of one transition: statistical phase space times one factor
+/// for each physical effect. Energies are total electron energies $W$ in units of $m_e c^2$.
+struct TransitionSpectrum<'a> {
+    input: &'a BetaTransitionInput,
+    models: &'a SpectrumModels<'a>,
+    context: TransitionContext,
+}
+
+impl<'a> TransitionSpectrum<'a> {
+    fn new(input: &'a BetaTransitionInput, models: &'a SpectrumModels<'a>) -> Self {
+        let context = TransitionContext {
+            z_daughter: input.z_daughter,
+            mass_number: input.mass_number,
+            mode: input.mode,
+            transition_class: input.transition_class,
+            w0: kev_to_total_w(input.endpoint_kev),
+            nuclear_radius_nat: fm_to_natural(input.nuclear_radius_fm),
+        };
+        Self {
+            input,
+            models,
+            context,
+        }
+    }
+
+    /// $dN/dW$ at the total electron energy `w`, or 0 outside $[1, W_0)$.
+    fn density(&self, w: f64) -> f64 {
+        if w < 1.0 || w >= self.context.w0 {
+            return 0.0;
+        }
+        // At E = 0 the momentum is zero. The Coulomb repulsion then leaves no positrons. For
+        // electrons the attraction makes F0 grow as 1/p, so p * F0 has a finite, non-zero limit.
+        if w <= 1.0 && self.context.mode == DecayMode::BetaPlus {
+            return 0.0;
+        }
+        let w = w.max(1.0 + THRESHOLD_KINETIC);
+        let density = self.phase_space(w)
+            * self.fermi_function(w)
+            * self.screening(w)
+            * self.radiative_correction(w)
+            * self.nuclear_shape_with_exchange(w)
+            * (self.recoil(w) * self.weak_magnetism(w));
+        density.max(0.0)
+    }
+
+    /// Statistical factor $p W (W_0 - W)^2$ of an electron and a massless neutrino.
+    fn phase_space(&self, w: f64) -> f64 {
+        let electron_momentum = (w * w - 1.0).sqrt();
+        let neutrino_energy = self.context.w0 - w;
+        electron_momentum * w * neutrino_energy * neutrino_energy
+    }
+
+    /// Attraction or repulsion of the $\beta$ particle by the finite nucleus.
+    fn fermi_function(&self, w: f64) -> f64 {
+        let context = &self.context;
+        let fermi = self.models.fermi;
+        fermi.evaluate(
+            context.z_daughter,
+            context.mode,
+            context.nuclear_radius_nat,
+            w,
+        )
+    }
+
+    fn screening(&self, w: f64) -> f64 {
+        let context = &self.context;
+        let screening = self.models.screening;
+        screening.evaluate(
+            context.z_daughter,
+            context.mode,
+            context.nuclear_radius_nat,
+            w,
+        )
+    }
+
+    fn radiative_correction(&self, w: f64) -> f64 {
+        let context = &self.context;
+        let radiative = self.models.radiative;
+        radiative.evaluate(context.z_daughter, context.mode, w, context.w0)
+    }
+
+    /// Nuclear shape factor $C(W)$. Atomic exchange is part of it, because each electron partial
+    /// wave $k$ exchanges with different atomic orbitals.
+    fn nuclear_shape_with_exchange(&self, w: f64) -> f64 {
+        let electron_term = |k: u32| {
+            let coulomb_term = self
+                .models
+                .coulomb_ratios
+                .momentum_term(&self.context, w, k);
+            coulomb_term * self.models.exchange.evaluate(w, k)
+        };
+        let shape = self.models.shape;
+        shape.evaluate(&self.context, w, &electron_term)
+    }
+
+    fn recoil(&self, w: f64) -> f64 {
+        if !self.input.include_recoil {
+            return 1.0;
+        }
         // Forbidden transitions have no single a_beta_nu; use the Gamow-Teller form there.
-        let channel = if allowed {
-            input.allowed_channel
+        let channel = if self.is_allowed() {
+            self.input.allowed_channel
         } else {
             RecoilChannel::GamowTeller
         };
-        recoil_correction(w, w0, input.mass_number, input.z_daughter, channel)
-    } else {
-        1.0
-    };
-    let wm = if input.include_weak_magnetism
-        && allowed
-        && input.allowed_channel == RecoilChannel::GamowTeller
-    {
-        weak_magnetism_correction(w, w0, input.mode, CVC_WEAK_MAGNETISM_RATIO)
-    } else {
-        1.0
-    };
-    kin * wm
+        let context = &self.context;
+        recoil_correction(
+            w,
+            context.w0,
+            context.mass_number,
+            context.z_daughter,
+            channel,
+        )
+    }
+
+    /// Weak magnetism, which only allowed Gamow-Teller transitions have at leading order.
+    fn weak_magnetism(&self, w: f64) -> f64 {
+        let is_allowed_gamow_teller =
+            self.is_allowed() && self.input.allowed_channel == RecoilChannel::GamowTeller;
+        if !self.input.include_weak_magnetism || !is_allowed_gamow_teller {
+            return 1.0;
+        }
+        let context = &self.context;
+        weak_magnetism_correction(w, context.w0, context.mode, CVC_WEAK_MAGNETISM_RATIO)
+    }
+
+    fn is_allowed(&self) -> bool {
+        self.context.transition_class == TransitionClass::Allowed
+    }
+
+    /// Phase-space integral $f = \int_1^{W_0} (dN/dW)\,dW$.
+    fn phase_space_integral(&self) -> f64 {
+        self.integrate(&|w| self.density(w))
+    }
+
+    /// Mean kinetic energy $\langle W - 1 \rangle$ of a spectrum with the integral `phase_space_f`.
+    fn mean_kinetic_energy(&self, phase_space_f: f64) -> f64 {
+        self.integrate(&|w| (w - 1.0) * self.density(w)) / phase_space_f
+    }
+
+    fn integrate(&self, integrand: &dyn Fn(f64) -> f64) -> f64 {
+        integrate_gl(&integrand, 1.0, self.context.w0, INTEGRATION_PANELS)
+            .expect("finite endpoint and at least one panel")
+    }
+
+    /// Names of the models that this spectrum uses, and a warning about the shape factor.
+    fn provenance(&self) -> PhysicsProvenance {
+        let models = self.models;
+        let mut provenance = PhysicsProvenance::new(
+            self.input.nuclear_radius_source.clone(),
+            format!("{} + {}", models.fermi.name(), models.screening.name()),
+            models.exchange.name(),
+            models.shape.describe(self.context.transition_class),
+        );
+        provenance.push_info("RADIATIVE_MODEL", models.radiative.name());
+        if let Some((code, message)) = models.shape.warning(&self.context) {
+            provenance.push_warning(code, message);
+        }
+        provenance
+    }
 }
 
 /// Evaluate a single $\beta^-$ or $\beta^+$ transition spectrum on `grid`.
@@ -132,96 +272,29 @@ pub fn compute_beta_branch(
     models: &SpectrumModels<'_>,
 ) -> Result<BranchSpectrum, PhysicsError> {
     input.validate()?;
-    let w0 = kev_to_total_w(input.endpoint_kev);
-    let r_nat = fm_to_natural(input.nuclear_radius_fm);
-    let ctx = TransitionContext {
-        z_daughter: input.z_daughter,
-        mass_number: input.mass_number,
-        mode: input.mode,
-        transition_class: input.transition_class,
-        w0,
-        nuclear_radius_nat: r_nat,
-    };
+    let spectrum = TransitionSpectrum::new(input, models);
+    let phase_space_f = spectrum.phase_space_integral();
+    let mean_energy_kev = spectrum.mean_kinetic_energy(phase_space_f) * ELECTRON_MASS_KEV;
 
-    let eval_unnorm_w = |w: f64| -> f64 {
-        if w < 1.0 || w >= w0 {
-            return 0.0;
-        }
-        // At E = 0 the momentum is zero. The Coulomb repulsion then leaves no positrons. For
-        // electrons the attraction makes F0 grow as 1/p, so p * F0 has a finite, non-zero limit.
-        if w <= 1.0 && input.mode == DecayMode::BetaPlus {
-            return 0.0;
-        }
-        let w = w.max(1.0 + THRESHOLD_KINETIC);
-        let p = (w * w - 1.0).sqrt();
-        let q = w0 - w;
-        let phase_space = p * w * q * q;
-        let fl = models
-            .fermi
-            .evaluate(input.z_daughter, input.mode, r_nat, w);
-        let scr = models
-            .screening
-            .evaluate(input.z_daughter, input.mode, r_nat, w);
-        let rad = models
-            .radiative
-            .evaluate(input.z_daughter, input.mode, w, w0);
-        let shape = models.shape.evaluate(&ctx, w, &|k| {
-            models.coulomb_ratios.momentum_term(&ctx, w, k) * models.exchange.evaluate(w, k)
-        });
-        let rec = eval_recoil_and_wm(input, w, w0);
-        (phase_space * fl * scr * rad * shape * rec).max(0.0)
-    };
-
-    // High-order composite Gauss-Legendre quadrature in W (16 panels * 16 pts = 256 nodes)
-    let phase_space_f = integrate_gl(&eval_unnorm_w, 1.0, w0, 16).expect("w0 is finite, panels=16");
-    let first_moment_w =
-        integrate_gl(&|w| (w - 1.0) * eval_unnorm_w(w), 1.0, w0, 16).expect("w0 is finite");
-    let mean_energy_kev = (first_moment_w / phase_space_f) * ELECTRON_MASS_KEV;
-    let neutrino_mean_energy_kev = (input.endpoint_kev - mean_energy_kev).max(0.0);
-
-    // Convert dN/dW to dN/dE (keV^-1): N(E) = S(W) / (f * m_e c^2)
+    // The density in keV^-1 is dN/dE = (dN/dW) / (m_e c^2), normalized to one decay.
     let norm_kev = phase_space_f * ELECTRON_MASS_KEV;
+    let density_per_kev =
+        |kinetic_kev: f64| spectrum.density(kev_to_total_w(kinetic_kev)) / norm_kev;
     let energies = grid.as_kev();
-    let mut beta_pdf = Vec::with_capacity(energies.len());
-    let mut neutrino_pdf = Vec::with_capacity(energies.len());
-
-    for &e_kev in energies {
-        let w_beta = kev_to_total_w(e_kev);
-        beta_pdf.push(eval_unnorm_w(w_beta) / norm_kev);
-
-        let e_beta_for_nu = input.endpoint_kev - e_kev;
-        let w_nu = kev_to_total_w(e_beta_for_nu);
-        neutrino_pdf.push(eval_unnorm_w(w_nu) / norm_kev);
-    }
-
-    let log_ft = match (input.half_life_sec, input.intensity_percent) {
-        (Some(hl), Some(ib)) if hl > 0.0 && ib > 0.0 => {
-            let partial_t = hl * (100.0 / ib);
-            Some((phase_space_f * partial_t).log10())
-        }
-        _ => None,
-    };
-
-    let mut provenance = PhysicsProvenance::new(
-        input.nuclear_radius_source.clone(),
-        format!("{} + {}", models.fermi.name(), models.screening.name()),
-        models.exchange.name(),
-        models.shape.describe(input.transition_class),
-    );
-    provenance.push_info("RADIATIVE_MODEL", models.radiative.name());
-    if let Some((code, message)) = models.shape.warning(&ctx) {
-        provenance.push_warning(code, message);
-    }
 
     Ok(BranchSpectrum {
         energy_kev: energies.to_vec(),
-        beta_pdf,
-        neutrino_pdf,
+        beta_pdf: energies.iter().map(|&e| density_per_kev(e)).collect(),
+        // The neutrino takes the energy that the electron leaves.
+        neutrino_pdf: energies
+            .iter()
+            .map(|&e| density_per_kev(input.endpoint_kev - e))
+            .collect(),
         mean_energy_kev,
-        neutrino_mean_energy_kev,
+        neutrino_mean_energy_kev: (input.endpoint_kev - mean_energy_kev).max(0.0),
         phase_space_f,
-        log_ft,
-        provenance,
+        log_ft: log_ft(phase_space_f, input.half_life_sec, input.intensity_percent),
+        provenance: spectrum.provenance(),
     })
 }
 

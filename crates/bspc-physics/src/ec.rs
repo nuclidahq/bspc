@@ -17,10 +17,14 @@ use crate::binding_energies::experimental_binding_energy_kev;
 use crate::corrections::{NoRadiative, NoScreening, RecoilChannel};
 use crate::error::{PhysicsError, require_positive_energy};
 use crate::exchange::{NoExchange, bound_overlap};
+use crate::log_ft::log_ft;
 use crate::numerical_dirac::{TabulatedDiracModel, odd_double_factorial};
 use crate::shape::{StandardShapeModel, unique_coefficient};
 use crate::spectrum::{BetaTransitionInput, SpectrumModels, compute_beta_branch};
 use crate::traits::ShapeFactorModel;
+
+/// Number of energies in the table of positron wavefunctions for the $EC/\beta^+$ ratio.
+const POSITRON_TABLE_NODES: usize = 16;
 
 /// Capture observables for a single atomic subshell $x = (n, \kappa)$.
 #[derive(Debug, Clone, PartialEq)]
@@ -109,61 +113,78 @@ fn shell_label(n: u8, kappa: i32) -> String {
     if n == 1 {
         return "K".to_string();
     }
-    let sub = match kappa {
-        k if k < 0 => 2 * k.abs() - 1,
-        k => 2 * k,
+    // X-ray order: s1/2 (kappa = -1), p1/2 (1), p3/2 (-2), d3/2 (2), d5/2 (-3), ...
+    let subshell_number = if kappa < 0 {
+        2 * kappa.abs() - 1
+    } else {
+        2 * kappa
     };
-    format!("{shell_letter}{sub}")
+    format!("{shell_letter}{subshell_number}")
 }
 
 /// Occupied parent orbitals of one relativistic quantum number $\kappa$ and their overlaps with
 /// the daughter orbitals of the same $\kappa$.
-struct CaptureChannel {
+struct OrbitalsOfKappa {
     parents: Vec<BoundWavefunction>,
     /// $O_{mn} = \langle \psi'_{m\kappa} | \psi_{n\kappa} \rangle$ (daughter $m$, parent $n$).
     overlap: Vec<Vec<f64>>,
 }
 
-impl CaptureChannel {
-    fn build(
-        cfg: &[SubshellOccupation],
+impl OrbitalsOfKappa {
+    fn solve(
+        configuration: &[SubshellOccupation],
         parent_pot: &dyn RadialPotential,
         daughter_pot: &dyn RadialPotential,
         kappa: i32,
     ) -> Self {
-        let solve = |pot: &dyn RadialPotential| -> Vec<BoundWavefunction> {
-            cfg.iter()
-                .filter(|sub| sub.kappa == kappa)
-                .map(|sub| solve_bound_dirac(pot, sub.n, kappa).expect("occupied orbital is bound"))
+        let solve_in = |pot: &dyn RadialPotential| -> Vec<BoundWavefunction> {
+            configuration
+                .iter()
+                .filter(|subshell| subshell.kappa == kappa)
+                .map(|subshell| {
+                    solve_bound_dirac(pot, subshell.n, kappa).expect("occupied orbital is bound")
+                })
                 .collect()
         };
-        let parents = solve(parent_pot);
-        let overlap = solve(daughter_pot)
+        let parents = solve_in(parent_pot);
+        let overlap = solve_in(daughter_pot)
             .iter()
-            .map(|d| parents.iter().map(|p| bound_overlap(d, p)).collect())
+            .map(|daughter| {
+                parents
+                    .iter()
+                    .map(|parent| bound_overlap(daughter, parent))
+                    .collect()
+            })
             .collect();
         Self { parents, overlap }
     }
 
-    /// Parent orbital with principal quantum number `n` and its exchange-and-overlap factor $B_x$
-    /// (Vatai 1970; Bambynek et al. 1977), from final-state closure completeness.
-    fn orbital(&self, n: u8) -> (&BoundWavefunction, f64) {
-        let idx = self
-            .parents
+    /// Position of the orbital with principal quantum number `n`.
+    fn position(&self, n: u8) -> usize {
+        self.parents
             .iter()
-            .position(|wf| wf.n == n)
-            .expect("channel holds every occupied orbital");
-        let captured = &self.parents[idx];
-        let exchange: f64 = self
+            .position(|orbital| orbital.n == n)
+            .expect("every occupied orbital is solved")
+    }
+
+    /// Exchange-and-overlap factor $B_x$ for capture from the orbital at `captured` (Vatai 1970;
+    /// Bambynek et al. 1977), from final-state closure completeness.
+    ///
+    /// The same final atom also results when another electron is captured and the electron of
+    /// `captured` fills its place. This exchange amplitude interferes with direct capture.
+    fn exchange_and_overlap_factor(&self, captured: usize) -> f64 {
+        let captured_amplitude = self.parents[captured].amplitude;
+        let exchange_amplitude: f64 = self
             .parents
             .iter()
             .enumerate()
-            .filter(|&(m, _)| m != idx)
-            .map(|(m, other)| {
-                (self.overlap[m][idx] / self.overlap[m][m]) * (other.amplitude / captured.amplitude)
+            .filter(|&(other, _)| other != captured)
+            .map(|(other, orbital)| {
+                (self.overlap[other][captured] / self.overlap[other][other])
+                    * (orbital.amplitude / captured_amplitude)
             })
             .sum();
-        (captured, (1.0 - exchange).powi(2))
+        (1.0 - exchange_amplitude).powi(2)
     }
 }
 
@@ -173,30 +194,96 @@ impl CaptureChannel {
 /// It is the bound-state form of the term $k$ in the unique $\beta^\pm$ shape factor, with
 /// $\beta_x^2$ in place of $\alpha_{\pm k}^2$. For $L = 1$ it gives $q_x^2$ for $k = 1$ and 9 for
 /// $k = 2$. For $L = 0$ (allowed, and $\xi$-approximation) it is 1.
-fn unique_capture_weight(order: u8, k: u32, q_x: f64) -> f64 {
+fn unique_capture_weight(order: u8, k: u32, neutrino_energy: f64) -> f64 {
     let neutrino_power = 2 * (i32::from(order) + 1 - k as i32);
-    unique_coefficient(order, k) * odd_double_factorial(k).powi(2) * q_x.powi(neutrino_power)
+    unique_coefficient(order, k)
+        * odd_double_factorial(k).powi(2)
+        * neutrino_energy.powi(neutrino_power)
 }
 
-/// Normalize per-subshell EC probabilities and aggregate into $K, L_1, L_2, L_3, M, N+$.
-fn normalize_ec_shells(
-    shells: &mut [EcShellCapture],
-    phase_space_f_ec: f64,
-) -> (f64, f64, f64, f64, f64, f64) {
-    let (mut p_k, mut p_l1, mut p_l2, mut p_l3, mut p_m, mut p_n_plus) =
-        (0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
-    for s in shells {
-        s.probability = s.phase_space_fx / phase_space_f_ec;
-        match (s.n, s.kappa) {
-            (1, _) => p_k += s.probability,
-            (2, -1) => p_l1 += s.probability,
-            (2, 1) => p_l2 += s.probability,
-            (2, _) => p_l3 += s.probability,
-            (3, _) => p_m += s.probability,
-            _ => p_n_plus += s.probability,
-        }
+/// Capture from one occupied subshell, or `None` when the decay energy is below its binding energy.
+///
+/// The probability stays 0 until the total capture rate is known.
+fn capture_from_subshell(
+    input: &EcTransitionInput,
+    subshell: SubshellOccupation,
+    orbitals: &OrbitalsOfKappa,
+) -> Option<EcShellCapture> {
+    let position = orbitals.position(subshell.n);
+    let orbital = &orbitals.parents[position];
+
+    let binding_energy_kev =
+        experimental_binding_energy_kev(input.z_daughter, subshell.n, subshell.kappa)
+            .unwrap_or((1.0 - orbital.energy_w) * ELECTRON_MASS_KEV);
+    let neutrino_energy_kev = input.q_ec_star_kev - binding_energy_kev;
+    if neutrino_energy_kev <= 0.0 {
+        return None;
     }
-    (p_k, p_l1, p_l2, p_l3, p_m, p_n_plus)
+
+    let partial_wave = subshell.kappa.unsigned_abs();
+    let full_subshell_electrons = 2 * partial_wave;
+    let relative_occupation = f64::from(subshell.electrons) / f64::from(full_subshell_electrons);
+    let neutrino_energy = neutrino_energy_kev / ELECTRON_MASS_KEV;
+    let density_at_nucleus = orbital.amplitude.powi(2);
+    let exchange_overlap = orbitals.exchange_and_overlap_factor(position);
+    let order = input.transition_class.unique_order();
+    let capture_rate = (PI / 2.0)
+        * relative_occupation
+        * neutrino_energy
+        * neutrino_energy
+        * density_at_nucleus
+        * exchange_overlap
+        * unique_capture_weight(order, partial_wave, neutrino_energy);
+
+    Some(EcShellCapture {
+        shell_label: shell_label(subshell.n, subshell.kappa),
+        n: subshell.n,
+        kappa: subshell.kappa,
+        occupation: subshell.electrons,
+        binding_energy_kev,
+        neutrino_energy_kev,
+        beta_x_sq: density_at_nucleus,
+        exchange_overlap_bx: exchange_overlap,
+        phase_space_fx: capture_rate,
+        probability: 0.0,
+    })
+}
+
+/// Captures from all subshells that the transition can use, with normalized probabilities, and
+/// the total phase-space factor $f_{EC}$.
+fn capture_from_all_subshells(
+    input: &EcTransitionInput,
+    parent_pot: &dyn RadialPotential,
+    daughter_pot: &dyn RadialPotential,
+) -> Result<(Vec<EcShellCapture>, f64), PhysicsError> {
+    let configuration = electronic_configuration(input.z_parent);
+    // A unique L-th forbidden transition captures electrons with |kappa| <= L + 1.
+    let max_partial_wave = i32::from(input.transition_class.unique_order()) + 1;
+    let orbitals: HashMap<i32, OrbitalsOfKappa> = (1..=max_partial_wave)
+        .flat_map(|k| [-k, k])
+        .map(|kappa| {
+            let solved = OrbitalsOfKappa::solve(&configuration, parent_pot, daughter_pot, kappa);
+            (kappa, solved)
+        })
+        .collect();
+
+    let mut shells: Vec<EcShellCapture> = configuration
+        .iter()
+        .filter_map(|&subshell| {
+            capture_from_subshell(input, subshell, orbitals.get(&subshell.kappa)?)
+        })
+        .collect();
+    let phase_space_f_ec: f64 = shells.iter().map(|s| s.phase_space_fx).sum();
+    if phase_space_f_ec <= 0.0 {
+        return Err(PhysicsError::InvalidEndpoint(format!(
+            "Q_EC*={} keV is below all atomic shell binding energies",
+            input.q_ec_star_kev
+        )));
+    }
+    for shell in &mut shells {
+        shell.probability = shell.phase_space_fx / phase_space_f_ec;
+    }
+    Ok((shells, phase_space_f_ec))
 }
 
 /// Compute Electron Capture shell probabilities $P_K, P_{L_{1..3}}, P_M, P_{N+}$ and optional
@@ -207,112 +294,58 @@ pub fn compute_ec_branch(
     daughter_pot: &dyn RadialPotential,
 ) -> Result<EcBranchResult, PhysicsError> {
     require_positive_energy(input.q_ec_star_kev)?;
+    let (shells, phase_space_f_ec) = capture_from_all_subshells(input, parent_pot, daughter_pot)?;
 
-    // A unique L-th forbidden transition captures electrons with |kappa| <= L + 1.
-    let order = input.transition_class.unique_order();
-    let cfg = electronic_configuration(input.z_parent);
-    let channels: HashMap<i32, CaptureChannel> = (1..=i32::from(order) + 1)
-        .flat_map(|k| [-k, k])
-        .map(|kappa| {
-            (
-                kappa,
-                CaptureChannel::build(&cfg, parent_pot, daughter_pot, kappa),
-            )
-        })
-        .collect();
-
-    let mut shells = Vec::new();
-    for sub in &cfg {
-        let Some(channel) = channels.get(&sub.kappa) else {
-            continue;
-        };
-        let (wf, bx) = channel.orbital(sub.n);
-
-        let binding_kev = experimental_binding_energy_kev(input.z_daughter, sub.n, sub.kappa)
-            .unwrap_or((1.0 - wf.energy_w) * ELECTRON_MASS_KEV);
-        let e_nu_kev = input.q_ec_star_kev - binding_kev;
-        if e_nu_kev <= 0.0 {
-            continue;
-        }
-        let q_x = e_nu_kev / ELECTRON_MASS_KEV;
-        let beta_x_sq = wf.amplitude.powi(2);
-        let k = sub.kappa.unsigned_abs();
-        let shape_weight = unique_capture_weight(order, k, q_x);
-        // Relative occupation: a full subshell has 2|kappa| electrons
-        let n_x = f64::from(sub.electrons) / f64::from(2 * k);
-        let fx = (PI / 2.0) * n_x * q_x * q_x * beta_x_sq * bx * shape_weight;
-
-        shells.push(EcShellCapture {
-            shell_label: shell_label(sub.n, sub.kappa),
-            n: sub.n,
-            kappa: sub.kappa,
-            occupation: sub.electrons,
-            binding_energy_kev: binding_kev,
-            neutrino_energy_kev: e_nu_kev,
-            beta_x_sq,
-            exchange_overlap_bx: bx,
-            phase_space_fx: fx,
-            probability: 0.0,
-        });
-    }
-
-    let phase_space_f_ec: f64 = shells.iter().map(|s| s.phase_space_fx).sum();
-    if phase_space_f_ec <= 0.0 {
-        return Err(PhysicsError::InvalidEndpoint(format!(
-            "Q_EC*={} keV is below all atomic shell binding energies",
-            input.q_ec_star_kev
-        )));
-    }
-
-    let (p_k, p_l1, p_l2, p_l3, p_m, p_n_plus) = normalize_ec_shells(&mut shells, phase_space_f_ec);
-    let p_l = p_l1 + p_l2 + p_l3;
-
-    let ec_to_beta_plus_ratio = competing_ec_to_beta_plus(input, phase_space_f_ec, daughter_pot);
-
-    let log_ft = match (input.half_life_sec, input.intensity_percent) {
-        (Some(hl), Some(iec)) if hl > 0.0 && iec > 0.0 => {
-            let partial_t = hl * (100.0 / iec);
-            Some((phase_space_f_ec * partial_t).log10())
-        }
-        _ => None,
+    let probability_of = |is_selected: fn(u8, i32) -> bool| {
+        shells
+            .iter()
+            .filter(|s| is_selected(s.n, s.kappa))
+            .fold(0.0, |total, s| total + s.probability)
     };
+    let p_l1 = probability_of(|n, kappa| n == 2 && kappa == -1);
+    let p_l2 = probability_of(|n, kappa| n == 2 && kappa == 1);
+    let p_l3 = probability_of(|n, kappa| n == 2 && kappa == -2);
 
     Ok(EcBranchResult {
-        shells,
-        p_k,
+        p_k: probability_of(|n, _| n == 1),
         p_l1,
         p_l2,
         p_l3,
-        p_l,
-        p_m,
-        p_n_plus,
+        p_l: p_l1 + p_l2 + p_l3,
+        p_m: probability_of(|n, _| n == 3),
+        p_n_plus: probability_of(|n, _| n >= 4),
         phase_space_f_ec,
-        ec_to_beta_plus_ratio,
-        log_ft,
+        ec_to_beta_plus_ratio: competing_positron_phase_space(input, daughter_pot)
+            .map(|phase_space_f_beta_plus| phase_space_f_ec / phase_space_f_beta_plus),
+        log_ft: log_ft(
+            phase_space_f_ec,
+            input.half_life_sec,
+            input.intensity_percent,
+        ),
+        shells,
     })
 }
 
-/// Compute $f_{EC} / f_{\beta^+}$ when $Q_{EC}^* > 2 m_e c^2$ using the active `daughter_pot`.
-fn competing_ec_to_beta_plus(
+/// Phase-space integral $f_{\beta^+}$ of positron emission to the same level, or `None` when
+/// $Q_{EC}^* \le 2 m_e c^2$ does not allow it.
+fn competing_positron_phase_space(
     input: &EcTransitionInput,
-    phase_space_f_ec: f64,
     daughter_pot: &dyn RadialPotential,
 ) -> Option<f64> {
-    let e0_bp_kev = input.q_ec_star_kev - 2.0 * ELECTRON_MASS_KEV;
-    if e0_bp_kev <= 0.0 {
+    let endpoint_kev = input.q_ec_star_kev - 2.0 * ELECTRON_MASS_KEV;
+    if endpoint_kev <= 0.0 {
         return None;
     }
-    let bp_grid = EnergyGrid::linear_kev(0.0, e0_bp_kev, 16).expect("e0_bp_kev > 0");
     let shape = StandardShapeModel;
     let dirac = TabulatedDiracModel::build(
         daughter_pot,
         DecayMode::BetaPlus,
-        kev_to_total_w(e0_bp_kev),
+        kev_to_total_w(endpoint_kev),
         shape.max_partial_wave(input.transition_class),
-        16,
+        POSITRON_TABLE_NODES,
         "Dirac (EC/beta+ comparison)",
     )
-    .expect("e0_bp_kev > 0 and mode == BetaPlus");
+    .expect("positive endpoint and mode == BetaPlus");
     let models = SpectrumModels {
         fermi: &dirac,
         coulomb_ratios: &dirac,
@@ -321,12 +354,12 @@ fn competing_ec_to_beta_plus(
         radiative: &NoRadiative,
         shape: &shape,
     };
-    let bp_in = BetaTransitionInput {
+    let positron_branch = BetaTransitionInput {
         z_daughter: input.z_daughter,
         mass_number: input.mass_number,
         mode: DecayMode::BetaPlus,
         transition_class: input.transition_class,
-        endpoint_kev: e0_bp_kev,
+        endpoint_kev,
         nuclear_radius_fm: input.nuclear_radius_fm,
         nuclear_radius_source: "EC/beta+ comparison".to_string(),
         half_life_sec: None,
@@ -335,9 +368,11 @@ fn competing_ec_to_beta_plus(
         allowed_channel: RecoilChannel::GamowTeller,
         include_weak_magnetism: false,
     };
-    let bp_res =
-        compute_beta_branch(&bp_in, &bp_grid, &models).expect("e0_bp_kev > 0 and mode == BetaPlus");
-    Some(phase_space_f_ec / bp_res.phase_space_f)
+    // Only the integral is used, so the smallest grid is sufficient.
+    let grid = EnergyGrid::linear_kev(0.0, endpoint_kev, 2).expect("positive endpoint");
+    let spectrum = compute_beta_branch(&positron_branch, &grid, &models)
+        .expect("positive endpoint and mode == BetaPlus");
+    Some(spectrum.phase_space_f)
 }
 
 #[cfg(test)]
