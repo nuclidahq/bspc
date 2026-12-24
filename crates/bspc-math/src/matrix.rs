@@ -47,6 +47,6 @@ mod tests {
                 assert!((product - expected).abs() < 1e-14);
             }
         }
-        assert!(invert_diagonally_dominant(&[]).is_empty());
+        assert_eq!(invert_diagonally_dominant(&[]).len(), 0);
     }
 }
