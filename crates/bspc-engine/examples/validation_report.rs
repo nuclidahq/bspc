@@ -245,7 +245,7 @@ fn evaluated_eav_mean(ds: &DecayDataset, mode: DecayMode) -> Option<f64> {
         sum_w += i;
         sum_we += i * eav;
     }
-    (sum_w > 0.0).then(|| sum_we / sum_w)
+    (sum_w > 0.0).then_some(sum_we / sum_w)
 }
 
 /// Intensity-weighted evaluated mean energy from IAEA LiveChart `decay_rads` rows.
@@ -263,7 +263,7 @@ fn iaea_evaluated_mean(rows: &[DecayRadRow]) -> Option<f64> {
             sum_we += i * e;
         }
     }
-    (sum_w > 0.0).then(|| sum_we / sum_w)
+    (sum_w > 0.0).then_some(sum_we / sum_w)
 }
 
 /// Intensity-weighted `bspc` mean energy over the branches of one decay mode.
