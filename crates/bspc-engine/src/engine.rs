@@ -30,6 +30,9 @@ use crate::results::{BranchResult, DecayResult, EcBranchOutput};
 /// Number of energies in the table of numerical Dirac Fermi functions and Coulomb ratios.
 const DIRAC_TABLE_NODES: usize = 20;
 
+/// Number of energies in the table when it gives only the Coulomb ratios, which change slowly.
+const COULOMB_RATIO_TABLE_NODES: usize = 10;
+
 /// Number of energies in the table of atomic exchange corrections.
 const EXCHANGE_TABLE_NODES: usize = 24;
 
@@ -145,18 +148,32 @@ impl SpectrumEngine {
         Box::new(model.expect("validated beta branch"))
     }
 
-    /// Solve the Dirac equation for the electron, or return `None` for the analytical solver.
+    /// Whether a shape factor with these partial waves takes its Coulomb ratios $\lambda_k$ from the
+    /// Dirac equation, also with the analytical Fermi function.
+    ///
+    /// The closed formula for $\lambda_k$ is for a point nucleus. For $\lambda_2$ it is 1% too low at
+    /// $Z = 40$ and 8% too low at $Z = 82$.
+    const fn needs_dirac_coulomb_ratios(&self, max_partial_wave: u32) -> bool {
+        self.config.finite_nuclear_size && max_partial_wave > 1
+    }
+
+    /// Solve the Dirac equation for the electron, or return `None` when closed formulas are enough.
     fn dirac_model(
         &self,
         input: &BetaTransitionInput,
         potentials: Option<&PotentialPair>,
         max_partial_wave: u32,
     ) -> Option<TabulatedDiracModel> {
-        let label = match self.config.lepton_solver {
-            LeptonSolverKind::Analytical => return None,
-            LeptonSolverKind::DiracFermi2p => "Dirac (Fermi-2p + Moliere)",
-            LeptonSolverKind::DiracDhfs => "Dirac (Uniform-sphere + DHFS SCF)",
-            LeptonSolverKind::DiracMoliere => "Dirac (Uniform-sphere + Moliere)",
+        let (label, n_nodes) = match self.config.lepton_solver {
+            LeptonSolverKind::Analytical if !self.needs_dirac_coulomb_ratios(max_partial_wave) => {
+                return None;
+            }
+            LeptonSolverKind::Analytical => ("Dirac Coulomb ratios", COULOMB_RATIO_TABLE_NODES),
+            LeptonSolverKind::DiracFermi2p => ("Dirac (Fermi-2p + Moliere)", DIRAC_TABLE_NODES),
+            LeptonSolverKind::DiracDhfs => ("Dirac (Uniform-sphere + DHFS SCF)", DIRAC_TABLE_NODES),
+            LeptonSolverKind::DiracMoliere => {
+                ("Dirac (Uniform-sphere + Moliere)", DIRAC_TABLE_NODES)
+            }
         };
         let potentials = potentials.expect("Dirac solver builds the atomic potentials");
         let model = TabulatedDiracModel::build(
@@ -164,7 +181,7 @@ impl SpectrumEngine {
             input.mode,
             kev_to_total_w(input.endpoint_kev),
             max_partial_wave,
-            DIRAC_TABLE_NODES,
+            n_nodes,
             label,
         );
         Some(model.expect("validated beta branch"))
@@ -190,14 +207,17 @@ impl SpectrumEngine {
         let analytical = AnalyticalFermiModel {
             include_finite_size: self.config.finite_nuclear_size,
         };
-        let analytical: (&dyn FermiFunctionModel, &dyn CoulombRatioModel) =
-            (&analytical, &analytical);
-        let (fermi, coulomb_ratios) = dirac.as_ref().map_or(analytical, |m| (m, m));
+        let coulomb_ratios: &dyn CoulombRatioModel = match &dirac {
+            Some(dirac) => dirac,
+            None => &analytical,
+        };
         // The Dirac solutions already contain the screening of the atomic potential.
-        let screening: &dyn ScreeningModel = if dirac.is_none() && self.config.atomic_screening {
-            &RoseScreeningModel
-        } else {
-            &NoScreening
+        let (fermi, screening): (&dyn FermiFunctionModel, &dyn ScreeningModel) = match &dirac {
+            Some(dirac) if self.config.lepton_solver != LeptonSolverKind::Analytical => {
+                (dirac, &NoScreening)
+            }
+            _ if self.config.atomic_screening => (&analytical, &RoseScreeningModel),
+            _ => (&analytical, &NoScreening),
         };
         let models = SpectrumModels {
             fermi,
@@ -212,7 +232,7 @@ impl SpectrumEngine {
 
     /// Build the optional atomic potentials for the beta branches and for the EC branches.
     ///
-    /// Beta branches need potentials for numerical Dirac solvers or atomic exchange, and use the
+    /// Beta branches need potentials for numerical Dirac solutions or atomic exchange, and use the
     /// configured screening and nuclear-size options. EC branches always use the screened,
     /// finite-size atom: a bare or point-nucleus atom gives no physical capture probabilities.
     fn build_dataset_potentials(
@@ -224,8 +244,13 @@ impl SpectrumEngine {
             let (parent, daughter) = (dataset.parent.nuclide.z(), dataset.daughter.z());
             self.potentials.build_pair(config, parent, daughter, radius)
         };
+        let has_forbidden = dataset
+            .branches
+            .iter()
+            .any(|b| b.transition_class != TransitionClass::Allowed);
         let beta = if self.config.lepton_solver != LeptonSolverKind::Analytical
             || self.config.atomic_exchange != ExchangeKind::None
+            || (self.config.finite_nuclear_size && has_forbidden)
         {
             Some(build(&self.config)?)
         } else {
@@ -552,6 +577,35 @@ mod tests {
             checked += 1;
         }
         assert_eq!(checked, 45);
+    }
+
+    #[test]
+    fn analytical_preset_uses_finite_nucleus_coulomb_ratios() {
+        // 204Tl, where the point-nucleus lambda_2 gives a mean energy that is 1% too low
+        let mut tl = parse_first_decay(CO60_ENSDF).expect("parse co60");
+        let mass = MassNumber::new(204).expect("a");
+        let nuclide =
+            |z: u8| Nuclide::new(AtomicNumber::new(z).expect("z"), mass).expect("nuclide");
+        tl.parent.nuclide = nuclide(81);
+        tl.daughter = nuclide(82);
+        tl.branches.truncate(1);
+        tl.branches[0].transition_class = TransitionClass::UniqueForbidden(1);
+        tl.branches[0].endpoint_kev = Some(bspc_types::Uncertain::exact(763.4));
+        let grid = EnergyGrid::linear_kev(0.0, 763.4, 3).expect("grid");
+        let mean_kev = |config| {
+            let result = SpectrumEngine::new(config).compute_dataset(&tl, &grid);
+            result.expect("spectrum").mean_energy_kev
+        };
+        let analytical = mean_kev(PhysicsConfig::analytical());
+        let dirac = mean_kev(PhysicsConfig {
+            atomic_exchange: ExchangeKind::None,
+            radiative: RadiativeKind::Sirlin,
+            ..PhysicsConfig::standard_dirac()
+        });
+        assert!(
+            (analytical / dirac - 1.0).abs() < 3e-3,
+            "{analytical} {dirac}"
+        );
     }
 
     #[test]

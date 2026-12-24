@@ -63,7 +63,7 @@ The built-in registry (`crates/bspc-nuclear/data/shape_factors.json`) holds meas
 |---|---:|---:|---:|---:|---:|---|
 | Tc-99 | 0.0 | 295.82 | 98.45 | 99.15 (+0.71%) | 98.25 (-0.20%) | Paulsen et al., arXiv:2309.14014: 98.45(20) keV, measured directly |
 | I-129 | 39.6 | 151.20 | 37.00 | 35.92 (-2.91%) | 35.28 (-4.66%) | DDEP: 37(1) keV |
-| Cs-137 | 0.0 | 1175.63 | 284.90 | 273.76 (-3.91%) | 272.63 (-4.31%) | DDEP |
+| Cs-137 | 0.0 | 1175.63 | 284.90 | 273.79 (-3.90%) | 272.63 (-4.31%) | DDEP |
 
 The ⁹⁹Tc value is a direct measurement, 98.45 ± 0.20 keV, so compare it with `standard_dirac`. For ¹³⁷Cs, the registry entry approximates the measured shape. Above 520 keV, where the measurement was made, the shape agrees with BetaShape 2.2 to 0.6% (total variation). The difference in mean energy comes from lower energies.
 

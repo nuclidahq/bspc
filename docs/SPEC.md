@@ -77,7 +77,7 @@ All internal calculations use **natural relativistic units** ($\hbar = c = m_e =
 $$N(W)\,dW = K \, p \, W \, q^2 \, F_0(Z, W) \, L_0(Z, W) \, C(W) \, S_{\text{scr}}(Z, W) \, \eta_{\text{ex}}(Z, W) \, \bigl(1 + \delta_R(Z, W)\bigr) \, R_{\text{rec}}(W) \, dW$$
 
 Three built-in `PhysicsConfig` presets (all fully customizable):
-1. **`PhysicsConfig::analytical()`**: Fast closed-form baseline (point-nucleus $F_0$ + analytical $L_0$, Salvat/Rose screening, Sirlin radiative, recoil, allowed/unique/$C_{\text{exp}}$/$\xi$-approx).
+1. **`PhysicsConfig::analytical()`**: Fast baseline (point-nucleus $F_0$ + analytical $L_0$, numerical Dirac $\lambda_k$ for forbidden shapes that need them, Salvat/Rose screening, Sirlin radiative, recoil, allowed/unique/$C_{\text{exp}}$/$\xi$-approx).
 2. **`PhysicsConfig::standard_dirac()`**: Standard numerical Dirac formalism (2pF nucleus, self-consistent DHFS + Latter tail, Salvat `RADIAL` numerical Dirac solver, Mougeot atomic exchange, Woods–Saxon + CVC + experimental shape table, Sirlin radiative, EC with Mougeot/Bahcall overlap).
 3. **`PhysicsConfig::high_precision()`** *(recommended default for research)*: Everything in `standard_dirac()` plus:
    - **Full relativistic Dirac–Hartree–Fock (DHF)** atomic orbitals + **Löwdin non-orthogonal determinant exchange** (Nitescu et al. 2023) for highest accuracy below $10\text{ keV}$.

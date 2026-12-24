@@ -4,6 +4,9 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LeptonSolverKind {
     /// Fast analytical Fermi function $F_0 L_0$ with Rose (1936) screening.
+    ///
+    /// With a finite nucleus, the Coulomb ratios $\lambda_k$ of forbidden decays still come from the
+    /// Dirac equation, because the closed formula is for a point nucleus.
     Analytical,
     /// Numerical radial Dirac solver with uniform-sphere nucleus and Molière screening.
     DiracMoliere,

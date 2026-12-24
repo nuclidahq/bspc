@@ -127,7 +127,7 @@ cargo run --release -p bspc-cli -- compute benchmarks/golden/ensdf/Bi-210.ens \
 | `high_precision` | 2-param Fermi | Molière (Dirac) | Löwdin (2023) | Sirlin + $O(Z\alpha^2, Z^2\alpha^3)$ |
 | `dhfs` | Uniform sphere | Self-consistent DHFS SCF | Löwdin (2023) | Sirlin + $O(Z\alpha^2, Z^2\alpha^3)$ |
 
-All presets except `bare_fermi` include the atomic overlap correction (`PhysicsConfig::atomic_overlap`).
+All presets except `bare_fermi` include the atomic overlap correction (`PhysicsConfig::atomic_overlap`), and take the Coulomb ratios $\lambda_k$ of forbidden decays from the Dirac equation for a finite nucleus.
 
 ## Development & Verification
 

@@ -64,6 +64,8 @@ pub fn finite_size_l0(z_signed: f64, nuclear_radius_nat: f64, w: f64) -> f64 {
 
 /// Evaluate the analytical Coulomb ratio $\lambda_k(Z, W) = F_{k-1}(Z, W) / F_0(Z, W)$ ($k \ge 1$).
 ///
+/// This is for a point nucleus. For a finite nucleus, use [`crate::numerical_lambda_k`].
+///
 /// By definition $\lambda_1 \equiv 1$ and $\lim_{Z \to 0} \lambda_k(Z, W) = 1$ for all $k \ge 1$.
 #[inline]
 pub fn analytical_lambda_k(z_signed: f64, nuclear_radius_nat: f64, w: f64, k: u32) -> f64 {
