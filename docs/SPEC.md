@@ -13,7 +13,7 @@ Build `bspc`, an open-source (MIT), high-performance nuclear beta-decay and elec
 ### Non-Negotiable Pillars
 1. **Maximum Physical Fidelity & Transparency**:
    - Full Behrens–Bühring (1982) formalism + Hayen et al. (2018) precision corrections.
-   - Numerical radial Dirac wavefunctions (continuum & bound) in a 2-parameter Fermi nucleus (using Angeli–Marinova 2013 experimental RMS radii) + both **DHFS** (standard DHFS) and **full relativistic DHF** (state-of-the-art low-energy exchange via Löwdin non-orthogonal overlaps, Nitescu et al. 2023).
+   - Numerical radial Dirac wavefunctions (continuum & bound) in a uniform-sphere or 2-parameter Fermi nucleus, with Molière or self-consistent **DHFS** atomic potentials, and atomic exchange with orthogonal (Mougeot 2014) or Löwdin non-orthogonal overlaps (Nitescu et al. 2023).
    - Full Electron Capture (EC) subshell capture probabilities and $EC/\beta^+$ ratios.
    - Non-unique forbidden transitions via curated experimental shape factors, an optional one-nucleon model with exact lepton waves, or pluggable external many-body NMEs (shell model / QRPA).
    - **Zero silent fallbacks**: Every computed branch carries a structured `PhysicsProvenance` record detailing exact models, nuclear radii, shape-factor sources, and any ENSDF ambiguities.
@@ -37,7 +37,7 @@ flowchart TD
     TYPES --> ATOMIC
     TYPES --> NUCLEAR
     TYPES --> PHYSICS
-    MATH --> ATOMIC["bspc-atomic<br/>(2pF Nucleus, DHFS & DHF Potentials, Dirac Solver, Exchange)"]
+    MATH --> ATOMIC["bspc-atomic<br/>(2pF Nucleus, Molière & DHFS Potentials, Dirac Solver, Exchange)"]
     MATH --> NUCLEAR["bspc-nuclear<br/>(Woods-Saxon NMEs, CVC, Exp. Table, Custom NMEs)"]
     ATOMIC --> PHYSICS["bspc-physics<br/>(Behrens-Bühring, C(W), Radiative, Recoil, EC, Neutrinos)"]
     NUCLEAR --> PHYSICS
@@ -51,10 +51,10 @@ flowchart TD
 | `bspc-types` | Validated newtypes (`AtomicNumber`, `MassNumber`, `SpinParity`, `Uncertain<T>`, `EnergyGrid`), CODATA 2022 constants, `PhysicsProvenance`, error enums | `thiserror`, `serde` |
 | `bspc-math` | Complex $\Gamma(z)$, Dirac–Coulomb wavefunctions $(F_\kappa, G_\kappa)$, Wigner 3j/6j/9j, Gauss–Legendre/Clenshaw–Curtis quadrature, cubic splines, Brent root-finding | `num-complex` |
 | `bspc-ensdf` | Strict 80-col ENSDF parser, AME2020/NUBASE2020, Angeli–Marinova (2013) RMS radii, NIST/Larkins atomic binding energies, decay-scheme resolver & transition classifier | `bspc-types` |
-| `bspc-atomic` | 2pF/uniform nuclear charge distributions, self-consistent DHFS (Latter tail) & full DHF atomic potentials, Salvat `RADIAL` Dirac ODE solver (continuum & bound), Harston–Pyper/Mougeot & Löwdin non-orthogonal atomic exchange | `bspc-types`, `bspc-math` |
+| `bspc-atomic` | 2pF/uniform nuclear charge distributions, Molière & self-consistent DHFS atomic potentials (Latter tail), Runge–Kutta radial Dirac solver (continuum & bound), Harston–Pyper/Mougeot & Löwdin non-orthogonal atomic exchange | `bspc-types`, `bspc-math` |
 | `bspc-nuclear` | Radial Woods–Saxon + spin-orbit + Coulomb nucleon solver, one-nucleon transitions of the spherical shell model, first-forbidden shape factor from external matrix elements, experimental shape-factor registry | `bspc-types`, `bspc-math` |
-| `bspc-physics` | $F_0 L_0$, $\lambda_k, M_k, m_k$, allowed / unique / non-unique $C(W)$, Sirlin + $O(Z\alpha^2, Z^2\alpha^3)$ radiative corrections, recoil, weak magnetism, atomic mismatch $\Delta B$, EC ($P_K, P_{L1..3}, P_M$, $EC/\beta^+$), neutrino spectra | `bspc-types`, `bspc-math`, `bspc-atomic`, `bspc-nuclear` |
-| `bspc-engine` | Composable `SpectrumEngine`, presets (`Analytical`, `StandardDirac`, `HighPrecision`), linear & Monte Carlo uncertainty propagation, `rayon` batch runner | `rayon`, all core crates |
+| `bspc-physics` | $F_0 L_0$, $\lambda_k$, allowed / unique / non-unique $C(W)$, Sirlin + $O(Z\alpha^2, Z^2\alpha^3)$ radiative corrections, recoil, weak magnetism, atomic mismatch $\Delta B$, EC ($P_K, P_{L1..3}, P_M$, $EC/\beta^+$), neutrino spectra | `bspc-types`, `bspc-math`, `bspc-atomic`, `bspc-nuclear` |
+| `bspc-engine` | Composable `SpectrumEngine`, presets (section 3.1), linear & Monte Carlo uncertainty propagation, `rayon` batch runner | `rayon`, all core crates |
 | `bspc-py` | Zero-copy Python bindings, NumPy array views, rich dataclasses, `.pyi` type stubs | `pyo3`, `numpy`, `bspc-engine` |
 | `bspc-cli` | CLI for single-nuclide evaluation, full-ENSDF batch runs, and automated benchmark verification against IAEA LiveChart/DDEP | `clap`, `bspc-engine` |
 
@@ -76,14 +76,20 @@ All internal calculations use **natural relativistic units** ($\hbar = c = m_e =
 
 $$N(W)\,dW = K \, p \, W \, q^2 \, F_0(Z, W) \, L_0(Z, W) \, C(W) \, S_{\text{scr}}(Z, W) \, \eta_{\text{ex}}(Z, W) \, \bigl(1 + \delta_R(Z, W)\bigr) \, R_{\text{rec}}(W) \, dW$$
 
-Three built-in `PhysicsConfig` presets (all fully customizable):
-1. **`PhysicsConfig::analytical()`**: Fast baseline (point-nucleus $F_0$ + analytical $L_0$, numerical Dirac $\lambda_k$ for forbidden shapes that need them, Salvat/Rose screening, Sirlin radiative, recoil, allowed/unique/$C_{\text{exp}}$/$\xi$-approx).
-2. **`PhysicsConfig::standard_dirac()`**: Standard numerical Dirac formalism (2pF nucleus, self-consistent DHFS + Latter tail, Salvat `RADIAL` numerical Dirac solver, Mougeot atomic exchange, experimental shape table, Sirlin radiative, EC with Mougeot/Bahcall overlap).
-3. **`PhysicsConfig::high_precision()`** *(recommended default for research)*: Everything in `standard_dirac()` plus:
-   - **Full relativistic Dirac–Hartree–Fock (DHF)** atomic orbitals + **Löwdin non-orthogonal determinant exchange** (Nitescu et al. 2023) for highest accuracy below $10\text{ keV}$.
-   - **Angeli–Marinova (2013)** experimental nuclear RMS charge radii (falling back to Elton parameterization when unmeasured).
-   - **Atomic binding-energy mismatch** ($\Delta B_{\text{atom}}$) & **kinematic nuclear recoil** endpoint shift ($E_{\text{rec}}^{\max} = E_0^2 / 2 M_d c^2$).
-   - Higher-order **$O(Z\alpha^2, Z^2\alpha^3)$ radiative corrections** + Hayen et al. (2018) weak-magnetism & recoil terms.
+Built-in `PhysicsConfig` presets (all fully customizable):
+
+| Preset | Electron waves | Nucleus | Atomic potential | Exchange | Radiative |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `bare_fermi()` | Analytical $F_0$ | Point charge | None | None | None |
+| `analytical()` | Analytical $F_0 L_0$ | Uniform sphere | Rose (1936) screening | None | Sirlin |
+| `standard_dirac()` | Numerical Dirac | Uniform sphere | Molière | Mougeot (orthogonal) | Sirlin + $O(Z\alpha^2, Z^2\alpha^3)$ |
+| `high_precision()` | Numerical Dirac | 2-parameter Fermi | Molière | Löwdin (non-orthogonal) | Sirlin + $O(Z\alpha^2, Z^2\alpha^3)$ |
+| `dhfs()` | Numerical Dirac | Uniform sphere | Self-consistent DHFS | Löwdin (non-orthogonal) | Sirlin + $O(Z\alpha^2, Z^2\alpha^3)$ |
+
+- **Defaults**: `PhysicsConfig::default()` is `analytical()`. The command line uses `standard_dirac()`.
+- **In all presets except `bare_fermi()`**: kinematic recoil, weak magnetism, the average of the lepton waves over the nuclear volume, the atomic overlap correction, and the measured shape factors. The Coulomb ratios $\lambda_k$ of forbidden shapes come from the Dirac equation for a finite nucleus.
+- **Nuclear radii**: Angeli–Marinova (2013), if a `ReferenceTable` is attached and holds the nuclide. Otherwise, the parameterization of Elton (1961).
+- **Not implemented**: atomic orbitals from a full Dirac–Hartree–Fock calculation with non-local exchange.
 
 ### 3.2 ENSDF Parsing & Transition Classification
 - **Records**: Identification, Parent (`P`), Normalization (`N`), Level (`L`), Beta (`B`), EC/$\beta^+$ (`E`), Gamma (`G`), and Comment (`c`) records.
@@ -94,18 +100,19 @@ Three built-in `PhysicsConfig` presets (all fully customizable):
 - **Nuclear charge**: 2-parameter Fermi distribution $\rho(r) = \rho_0 / [1 + \exp((r-c)/a)]$ ($a = 0.523\text{ fm}$, $c$ solved to match experimental Angeli–Marinova $R_{\text{rms}}$ or Elton $R(A)$), plus uniform-sphere option.
 - **Atomic SCF**:
   - `DhfsPotential`: Relativistic Dirac–Hartree–Fock–Slater with Latter tail correction.
-  - `DhfPotential`: Relativistic Dirac–Hartree–Fock with exact non-local exchange potentials.
-  - Cached thread-safely per $(Z, \text{electronic configuration})$.
+  - The engine keeps the DHFS solutions in a thread-safe cache, one for each $(Z, R)$.
+- **Atomic potential without SCF**: `MoliereScreenedPotential`, an analytical Thomas–Fermi–Molière potential with Latter tail.
 
-### 3.4 Numerical Radial Dirac Equation Solver (Salvat `RADIAL` Method)
+### 3.4 Numerical Radial Dirac Equation Solver
 $$\frac{dP_\kappa}{dr} = -\frac{\kappa}{r} P_\kappa + \bigl(W + 1 - V(r)\bigr) Q_\kappa, \qquad \frac{dQ_\kappa}{dr} = -\bigl(W - 1 - V(r)\bigr) P_\kappa + \frac{\kappa}{r} Q_\kappa$$
 
-- **Grid**: Hybrid logarithmic inside/near the nucleus ($r \le 5R$) transitioning to linear in the asymptotic oscillatory zone.
-- **Integrator**: Piecewise power-series expansion (Salvat et al. 1995/2019), stable down to $E \sim 10\text{ eV}$ and up to $Z = 118$.
-- **Boundary & normalization**: Frobenius series at $r \to 0$ inside the finite nucleus; asymptotic matching at $r_{\text{match}}$ to exact Dirac–Coulomb $(F_\kappa, G_\kappa)$ for phase shift $\delta_\kappa$ and energy-scale normalization. Bound states via outward/inward shooting, node-counting bisection, and relativistic perturbative energy refinement ($|\Delta E / E| < 10^{-12}$).
+- **Grid**: logarithmic inside and near the nucleus, and linear in the outer oscillatory zone.
+- **Integrator**: classical 4th-order Runge–Kutta.
+- **Continuum states**: start from the power series at $r \to 0$, and match to the exact Dirac–Coulomb waves $(F_\kappa, G_\kappa)$ far from the atom. The match gives the phase shift $\delta_\kappa$ and the energy normalization.
+- **Bound states**: integrate outward and inward to the classical turning point. The number of nodes brackets the eigenvalue, and Brent's method finds it.
 
 ### 3.5 Behrens–Bühring Formalism, Shape Factors & Non-Unique NMEs
-- Exact inner Coulomb functions $F_0 L_0$, $\lambda_k$, $M_k(k_e, k_\nu)$, $m_k(k_e, k_\nu)$ extracted from the Coulomb amplitudes $\alpha_\kappa$ (leading coefficients at the origin) of normalized Dirac wavefunctions, as Behrens and Bühring define them.
+- Exact inner Coulomb functions $F_0 L_0$ and $\lambda_k$ extracted from the Coulomb amplitudes $\alpha_\kappa$ (leading coefficients at the origin) of normalized Dirac wavefunctions, as Behrens and Bühring define them.
 - **Allowed**: no measured beta spectrum is an input. The shape factor is the product of three effects:
   - The average of the lepton waves over the nuclear volume, for a uniform sphere (Wilkinson 1990). An independent numerical Dirac solution confirms it.
   - Weak magnetism, $1 \pm \frac{2}{3 M} \frac{b}{A c} (2 W - W_0 - 1/W)$, for Gamow–Teller transitions. For ¹⁴C, CVC gives $b$ from the width of the analog gamma transition, and the half-life gives $c$. For other decays, $b / A c$ is the value of a single spin flip, which is an estimate.
@@ -119,7 +126,7 @@ $$\frac{dP_\kappa}{dr} = -\frac{\kappa}{r} P_\kappa + \bigl(W + 1 - V(r)\bigr) Q
   4. **$\xi$-Approximation fallback** (explicitly flagged in `PhysicsProvenance`).
 
 ### 3.6 Atomic Exchange, Electron Capture & Uncertainty Propagation
-- **Atomic Exchange ($\beta^-$)**: Both Harston–Pyper / Mougeot orthogonalized exchange (`standard_dirac`) and full Löwdin non-orthogonal determinant exchange (`high_precision`, Nitescu et al. 2023). For unique forbidden decays, each partial wave $k$ has its own correction $1 + \eta_k$ from the $\kappa = \pm k$ orbitals (Mougeot 2023; arXiv:2007.13686).
+- **Atomic Exchange ($\beta^-$)**: Both Harston–Pyper / Mougeot orthogonalized exchange (`standard_dirac`) and Löwdin non-orthogonal exchange (`high_precision` and `dhfs`, Nitescu et al. 2023). For unique forbidden decays, each partial wave $k$ has its own correction $1 + \eta_k$ from the $\kappa = \pm k$ orbitals (Mougeot 2023; arXiv:2007.13686).
 - **Atomic Overlap ($\beta^\pm$)**: The daughter atom keeps the mean excitation energy $\Delta E_{\text{ex}} = \frac{1}{2}\,\partial^2 B_{\text{tot}} / \partial Z^2$ (Bahcall 1963), and the leptons share $E_0 - \Delta E_{\text{ex}}$. To first order this is the factor $r(Z, W) = 1 - 2 \Delta E_{\text{ex}} / (W_0 - W)$ of Hayen et al. (2018), but it stays positive near the endpoint.
 - **Electron Capture (EC)**: Subshell probabilities $P_K, P_{L1}, P_{L2}, P_{L3}, P_M, P_{N+}$ from bound Dirac Coulomb amplitudes $\beta_x$ (unique $L$-th forbidden capture uses all orbitals with $|\kappa| \le L + 1$), neutrino phase space $q_x = Q_{\text{EC}} - E_{\text{level}} - B_x^{\text{bind}}$, Bahcall/Vatai/Mougeot overlap & exchange $B_x$, and $EC/\beta^+$ ratio.
 - **Uncertainty Propagation**: Analytic linear Jacobian propagation (default) and seeded Monte Carlo propagation of ENSDF uncertainties $(Q, E_{\text{level}}, I_\beta, T_{1/2})$ to $\langle E_\beta \rangle$, $\log ft$, and per-bin spectrum uncertainties.
@@ -168,13 +175,16 @@ Downloads the datasets into `benchmarks/golden/` and verifies their SHA-256 chec
 - **Static Analysis**: `#![deny(unsafe_code)]` (all non-FFI crates), `#![deny(missing_docs)]`, `clippy::pedantic` + `clippy::nursery`, `cargo-deny`, `ruff`, `mypy --strict`.
 - **Performance Targets (`criterion` in CI)**:
   - Analytical spectrum (200 bins): **$< 0.5\text{ ms}$**
-  - Full numerical Dirac + DHFS/DHF + exchange (200 bins): **$< 15\text{ ms}$**
+  - Full numerical Dirac + exchange (200 bins): **$< 15\text{ ms}$**
   - Full ENSDF catalog (~3,000 nuclides via `rayon`): **$< 30\text{ s}$**
   - Zero-copy NumPy buffers via `rust-numpy`.
+  - These are targets. [BENCHMARKS.md](BENCHMARKS.md) has the measured times.
 
 ---
 
 ## 6. Step-by-Step Implementation Guide
+
+This is the original plan. The sections above describe what the code does now.
 
 ### Phase 0: Repository Scaffold, CI & Open-Data Benchmark Harvesting (~1–2 hours)
 1. Create MIT-licensed `bspc` repository with the 9-crate Cargo workspace and `pyproject.toml` (`maturin`).
@@ -193,9 +203,9 @@ Downloads the datasets into `benchmarks/golden/` and verifies their SHA-256 chec
 2. Build `bspc-py` (`PyO3` + `rust-numpy` + `.pyi` stubs) and `pytest` suite.
 3. **Exit Gate**: 100% Rust & Python coverage; analytical preset verified against allowed & unique forbidden Golden Nuclides.
 
-### Phase 3: Numerical Dirac Solver, DHFS & DHF Potentials, Exchange & EC (~5–9 hours)
-1. Implement `bspc-atomic`: 2pF nucleus, `DhfsPotential` (Latter tail), `DhfPotential` (full relativistic DHF), Salvat `RADIAL` continuum & bound Dirac solvers, and both Mougeot & Löwdin non-orthogonal atomic exchange.
-2. Implement numerical Behrens–Bühring extraction ($F_0 L_0, \lambda_k, M_k, m_k$), atomic mismatch $\Delta B_{\text{atom}}$, higher-order radiative & recoil corrections, and full Electron Capture ($P_K, P_{L1..3}, P_M$, $EC/\beta^+$).
+### Phase 3: Numerical Dirac Solver, Atomic Potentials, Exchange & EC (~5–9 hours)
+1. Implement `bspc-atomic`: 2pF nucleus, Molière and DHFS potentials (Latter tail), continuum & bound Dirac solvers, and both Mougeot & Löwdin non-orthogonal atomic exchange.
+2. Implement numerical Behrens–Bühring extraction ($F_0 L_0, \lambda_k$), atomic mismatch $\Delta B_{\text{atom}}$, higher-order radiative & recoil corrections, and full Electron Capture ($P_K, P_{L1..3}, P_M$, $EC/\beta^+$).
 3. **Exit Gate**: 100% coverage; Tier 1 (<$10^{-10}$), Tier 2, and Tier 3 benchmarks pass for allowed, unique forbidden, low-$E$ exchange, $\beta^+$, and EC.
 
 ### Phase 4: Non-Unique Forbidden Transitions & Uncertainty Propagation (~6–12 hours)
@@ -217,7 +227,7 @@ import bspc
 
 scheme = bspc.DecayScheme.from_ensdf("63Ni.ens")
 
-# Choose StandardDirac or state-of-the-art HighPrecision (DHF + Löwdin exchange)
+# high_precision: Fermi nucleus, Molière screening, Löwdin exchange
 engine = bspc.SpectrumEngine(bspc.PhysicsConfig.high_precision())
 result = engine.compute(scheme, grid=bspc.EnergyGrid.linear_kev(0.05, 67.0, 670))
 

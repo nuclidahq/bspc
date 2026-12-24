@@ -27,7 +27,7 @@ pub struct Diagnostic {
 pub struct PhysicsProvenance {
     /// Nuclear charge distribution and radius source (e.g. `"2pF (Angeli-Marinova 2013)"`).
     pub nuclear_radius_source: String,
-    /// Atomic potential model (e.g. `"DHFS + Latter tail"` or `"Relativistic DHF"`).
+    /// Atomic potential model (e.g. `"DHFS + Latter tail"`).
     pub atomic_potential_model: String,
     /// Atomic exchange model (e.g. `"Mougeot 2014"` or `"Löwdin Nitescu 2023"`).
     pub exchange_model: String,
