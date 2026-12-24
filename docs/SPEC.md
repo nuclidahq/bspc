@@ -116,6 +116,7 @@ $$\frac{dP_\kappa}{dr} = -\frac{\kappa}{r} P_\kappa + \bigl(W + 1 - V(r)\bigr) Q
 
 ### 3.6 Atomic Exchange, Electron Capture & Uncertainty Propagation
 - **Atomic Exchange ($\beta^-$)**: Both Harston–Pyper / Mougeot orthogonalized exchange (`standard_dirac`) and full Löwdin non-orthogonal determinant exchange (`high_precision`, Nitescu et al. 2023). For unique forbidden decays, each partial wave $k$ has its own correction $1 + \eta_k$ from the $\kappa = \pm k$ orbitals (Mougeot 2023; arXiv:2007.13686).
+- **Atomic Overlap ($\beta^\pm$)**: The daughter atom keeps the mean excitation energy $\Delta E_{\text{ex}} = \frac{1}{2}\,\partial^2 B_{\text{tot}} / \partial Z^2$ (Bahcall 1963), and the leptons share $E_0 - \Delta E_{\text{ex}}$. To first order this is the factor $r(Z, W) = 1 - 2 \Delta E_{\text{ex}} / (W_0 - W)$ of Hayen et al. (2018), but it stays positive near the endpoint.
 - **Electron Capture (EC)**: Subshell probabilities $P_K, P_{L1}, P_{L2}, P_{L3}, P_M, P_{N+}$ from bound Dirac Coulomb amplitudes $\beta_x$ (unique $L$-th forbidden capture uses all orbitals with $|\kappa| \le L + 1$), neutrino phase space $q_x = Q_{\text{EC}} - E_{\text{level}} - B_x^{\text{bind}}$, Bahcall/Vatai/Mougeot overlap & exchange $B_x$, and $EC/\beta^+$ ratio.
 - **Uncertainty Propagation**: Analytic linear Jacobian propagation (default) and seeded Monte Carlo propagation of ENSDF uncertainties $(Q, E_{\text{level}}, I_\beta, T_{1/2})$ to $\langle E_\beta \rangle$, $\log ft$, and per-bin spectrum uncertainties.
 

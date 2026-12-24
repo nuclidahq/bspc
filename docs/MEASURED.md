@@ -9,11 +9,11 @@ A cryogenic micro-calorimeter measured the ²¹⁰Pb branch to the 46.5 keV leve
 | Model | χ² | χ² below 1 keV | Best endpoint (keV) |
 |---|---:|---:|---:|
 | Published model of the authors | 215 | 12 | 16.80 ± 0.20 |
-| `bspc`: DHFS, no exchange | 349 | 74 | 15.97 ± 0.08 |
-| `bspc`: Molière, Mougeot exchange (`standard_dirac`) | 235 | 12 | 16.41 ± 0.08 |
-| `bspc`: Molière, Löwdin exchange (`high_precision`) | 236 | 13 | 16.44 ± 0.08 |
-| `bspc`: DHFS, Mougeot exchange | 236 | 13 | 16.40 ± 0.08 |
-| `bspc`: DHFS, Löwdin exchange (`dhfs`) | 236 | 13 | 16.43 ± 0.08 |
+| `bspc`: DHFS, no exchange | 301 | 63 | 16.16 ± 0.08 |
+| `bspc`: Molière, Mougeot exchange (`standard_dirac`) | 216 | 13 | 16.60 ± 0.08 |
+| `bspc`: Molière, Löwdin exchange (`high_precision`) | 218 | 14 | 16.62 ± 0.08 |
+| `bspc`: DHFS, Mougeot exchange | 216 | 12 | 16.59 ± 0.08 |
+| `bspc`: DHFS, Löwdin exchange (`dhfs`) | 218 | 14 | 16.61 ± 0.08 |
 
 The authors simulate the complete detector response. This comparison uses a Gaussian, so a small difference in χ² from the published model is expected. Points below 0 keV contain only the detector tail and are left out. The best endpoint is a separate fit; its error is statistical only.
 
@@ -37,14 +37,14 @@ The MAGNETO-ν experiment measured ²⁴¹Pu with a magnetic micro-calorimeter. 
 |---|---:|---:|
 | Published model, with atomic overlap | 372 | 22.273 ± 0.033 |
 | Published model, without atomic overlap | not given | 22.04 |
-| `bspc`: DHFS, no exchange | 1364 | 21.926 ± 0.007 |
-| `bspc`: Molière, Mougeot exchange (`standard_dirac`) | 372 | 22.026 ± 0.007 |
-| `bspc`: Molière, Löwdin exchange (`high_precision`) | 359 | 22.029 ± 0.007 |
-| `bspc`: DHFS, Mougeot exchange | 383 | 22.025 ± 0.007 |
-| `bspc`: DHFS, Löwdin exchange (`dhfs`) | 369 | 22.028 ± 0.007 |
+| `bspc`: DHFS, no exchange | 1364 | 22.144 ± 0.007 |
+| `bspc`: Molière, Mougeot exchange (`standard_dirac`) | 373 | 22.249 ± 0.007 |
+| `bspc`: Molière, Löwdin exchange (`high_precision`) | 360 | 22.252 ± 0.007 |
+| `bspc`: DHFS, Mougeot exchange | 383 | 22.248 ± 0.007 |
+| `bspc`: DHFS, Löwdin exchange (`dhfs`) | 370 | 22.251 ± 0.007 |
 
 - The measurement needs the exchange correction: without it, χ² is much larger.
-- `bspc` has no correction for atomic overlap, so compare its endpoint with 22.04 keV. With the decay energy as the endpoint, the calculated spectrum ends about 0.2 keV too high.
+- All `bspc` models include the atomic overlap correction: the daughter atom keeps 0.22 keV of the decay energy. The authors use the same approximation, so their endpoint is not an independent test of it.
 - The errors of the `bspc` endpoints are statistical only. The error of the authors includes the energy calibration.
 - The authors calibrated the energy of this channel with their own endpoint, and simulated the backgrounds from two and three simultaneous decays with their own beta spectrum. The shape of the spectrum is therefore a mostly independent test. The endpoint is a comparison with their model.
 - The authors report systematic effects below 6.5 keV, so this range is left out. Channel 1 is left out because its published backgrounds do not add up to the published fit.
@@ -61,63 +61,63 @@ The built-in registry (`crates/bspc-nuclear/data/shape_factors.json`) holds meas
 
 | Nuclide | Level | Endpoint | Published ⟨E⟩ | `analytical` | `standard_dirac` | Source |
 |---|---:|---:|---:|---:|---:|---|
-| Tc-99 | 0.0 | 295.82 | 98.45 | 99.19 (+0.75%) | 98.29 (-0.16%) | Paulsen et al., arXiv:2309.14014: 98.45(20) keV, measured directly |
-| I-129 | 39.6 | 151.20 | 37.00 | 35.95 (-2.84%) | 35.30 (-4.59%) | DDEP: 37(1) keV |
-| Cs-137 | 0.0 | 1175.63 | 284.90 | 273.79 (-3.90%) | 272.66 (-4.30%) | DDEP |
+| Tc-99 | 0.0 | 295.82 | 98.45 | 99.15 (+0.71%) | 98.25 (-0.20%) | Paulsen et al., arXiv:2309.14014: 98.45(20) keV, measured directly |
+| I-129 | 39.6 | 151.20 | 37.00 | 35.92 (-2.91%) | 35.28 (-4.66%) | DDEP: 37(1) keV |
+| Cs-137 | 0.0 | 1175.63 | 284.90 | 273.76 (-3.91%) | 272.63 (-4.31%) | DDEP |
 
 The ⁹⁹Tc value is a direct measurement, 98.45 ± 0.20 keV, so compare it with `standard_dirac`. For ¹³⁷Cs, the registry entry approximates the measured shape. Above 520 keV, where the measurement was made, the shape agrees with BetaShape 2.2 to 0.6% (total variation). The difference in mean energy comes from lower energies.
 
 ### Mean energies calculated from the shape factors
 
-Mougeot (2015) calculated the published values from the same formulas, without the exchange correction. Compare them with `analytical`. This table checks that the formulas were copied correctly, and that the spectrum calculation agrees. It is not a check against a measurement.
+Mougeot (2015) calculated the published values from the same formulas, without the exchange and overlap corrections. Compare them with `analytical`, where only the overlap correction is on. It lowers a mean energy by less than 0.1 keV. This table checks that the formulas were copied correctly, and that the spectrum calculation agrees. It is not a check against a measurement.
 
 | Nuclide | Level | Endpoint | Published ⟨E⟩ | `analytical` | `standard_dirac` | Source |
 |---|---:|---:|---:|---:|---:|---|
-| Cl-36 | 0.0 | 709.53 | 314.09 | 313.92 (-0.06%) | 313.61 (-0.15%) | Rotzinger et al. (2008) J. Low Temp. Phys. 151, 1087 |
-| K-42 | 1524.6 | 2000.80 | 769.42 | 767.86 (-0.20%) | 767.78 (-0.21%) | Mallikarjuna Rao et al. (1976) Curr. Sci. 45, 319 |
-| Sc-46 | 889.3 | 1477.20 | 657.73 | 656.73 (-0.15%) | 656.55 (-0.18%) | Wolfson (1956) Can. J. Phys. 34, 256 |
-| Co-58 | 0.0 | 1285.90 | 708.71 | 707.08 (-0.23%) | 707.00 (-0.24%) | Daniel (1958) Z. Phys. 150, 144 |
-| Fe-59 | 0.0 | 1565.00 | 582.92 | 582.11 (-0.14%) | 581.71 (-0.21%) | Raman et al. (1974) Phys. Rev. C 9, 2463 |
-| Ga-72 | 1464.3 | 2533.20 | 1066.96 | 1064.32 (-0.25%) | 1064.46 (-0.23%) | Langer & Smith (1960) Phys. Rev. 119, 1308 |
-| As-74 | 634.8 | 718.00 | 243.00 | 242.98 (-0.01%) | 242.19 (-0.33%) | Booij et al. (1971) Nucl. Phys. A 160, 337 |
-| As-76 | 559.1 | 2402.90 | 988.95 | 987.00 (-0.20%) | 987.13 (-0.18%) | Nagarajan et al. (1969) Nucl. Phys. A 137, 467 |
-| Rb-86 | 1076.8 | 699.20 | 234.61 | 234.60 (-0.00%) | 233.83 (-0.33%) | Daniel et al. (1968) Nucl. Phys. A 118, 689 |
-| Rb-87 | 0.0 | 283.30 | 56.65 | 56.55 (-0.18%) | 55.61 (-1.84%) | Grau Carles & Kossert (2007) Nucl. Instrum. Methods A 572, 760 |
-| Y-91 | 1204.8 | 339.50 | 100.27 | 100.21 (-0.06%) | 99.28 (-0.99%) | Johnson & Smith (1960) Phys. Rev. 118, 1315 |
-| Nb-94 | 1573.7 | 471.50 | 94.38 | 94.33 (-0.06%) | 93.28 (-1.17%) | Hocquenghem et al. (1968) J. Phys. (Paris) 29, 138 |
-| Mo-99 | 142.7 | 1214.50 | 440.80 | 440.67 (-0.03%) | 440.09 (-0.16%) | Nagarajan et al. (1971) Phys. Rev. C 3, 247 |
-| Mo-99 | 509.1 | 848.10 | 298.48 | 298.47 (-0.00%) | 297.66 (-0.28%) | Nagarajan et al. (1971) Phys. Rev. C 3, 247 |
-| Ag-111 | 0.0 | 1036.80 | 361.72 | 361.73 (+0.00%) | 360.95 (-0.21%) | Nagarajan et al. (1971) Phys. Rev. C 3, 254 |
-| Ag-111 | 342.1 | 694.70 | 226.07 | 226.08 (+0.00%) | 225.09 (-0.43%) | Nagarajan et al. (1971) Phys. Rev. C 3, 254 |
-| Sb-122 | 564.3 | 1419.60 | 522.73 | 522.60 (-0.03%) | 522.15 (-0.11%) | Hsue et al. (1968) Nucl. Phys. A 117, 686 |
-| Cs-135 | 0.0 | 268.70 | 61.57 | 61.42 (-0.24%) | 60.51 (-1.73%) | Lidofsky et al. (1953) Phys. Rev. 90, 387A |
-| Ba-139 | 165.9 | 2151.00 | 752.68 | 752.12 (-0.07%) | 752.32 (-0.05%) | Flothmann et al. (1975) Z. Phys. 272, 219 |
-| Ce-141 | 0.0 | 580.40 | 167.10 | 167.08 (-0.01%) | 165.90 (-0.72%) | Beekhuis & van Duinen (1968) Nucl. Phys. A 108, 382 |
-| Ce-141 | 145.4 | 435.00 | 122.55 | 122.47 (-0.07%) | 121.35 (-0.98%) | Beekhuis & van Duinen (1968) Nucl. Phys. A 108, 382 |
-| Pr-142 | 1575.6 | 586.60 | 182.48 | 182.48 (-0.00%) | 181.33 (-0.63%) | Hess et al. (1964) Nucl. Phys. 54, 673 |
-| Pr-143 | 0.0 | 934.10 | 313.01 | 313.10 (+0.03%) | 312.14 (-0.28%) | Persson & Reynolds (1965) Nucl. Phys. 66, 439 |
-| Ce-144 | 0.0 | 318.60 | 86.33 | 86.22 (-0.13%) | 85.23 (-1.27%) | Daniel & Kaschl (1966) Nucl. Phys. 76, 97 |
-| Pr-144 | 0.0 | 2997.40 | 1219.55 | 1217.04 (-0.21%) | 1218.77 (-0.06%) | Daniel & Kaschl (1966) Nucl. Phys. 76, 97 |
-| Pm-146 | 747.2 | 795.00 | 235.52 | 235.61 (+0.04%) | 234.44 (-0.46%) | Schupferling & Hoffmann (1974) Z. Phys. 266, 129 |
-| Nd-147 | 91.1 | 804.60 | 250.07 | 250.16 (+0.04%) | 249.02 (-0.42%) | Nagarajan et al. (1971) Nuovo Cimento A 3, 689 |
-| Nd-147 | 531.0 | 364.70 | 102.95 | 102.83 (-0.12%) | 101.80 (-1.12%) | Beekhuis et al. (1966) Nucl. Phys. 79, 220 |
-| Eu-152 | 344.3 | 1474.50 | 532.81 | 532.74 (-0.01%) | 532.33 (-0.09%) | Langer & Smith (1960) Phys. Rev. 119, 1308 |
-| Eu-154 | 123.1 | 1845.30 | 689.89 | 689.40 (-0.07%) | 689.62 (-0.04%) | Hansen et al. (1966) Nucl. Phys. 89, 571 |
-| Ho-166 | 0.0 | 1854.50 | 672.36 | 671.78 (-0.09%) | 672.01 (-0.05%) | Daniel & Kaschl (1966) Nucl. Phys. 76, 97 |
-| Tm-170 | 0.0 | 968.00 | 329.39 | 329.50 (+0.03%) | 328.50 (-0.27%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
-| Tm-170 | 84.3 | 883.70 | 297.13 | 297.17 (+0.01%) | 296.15 (-0.33%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
-| W-185 | 0.0 | 432.50 | 126.59 | 126.43 (-0.13%) | 125.44 (-0.91%) | Spejewski (1966) Nucl. Phys. 82, 481 |
-| Re-186 | 0.0 | 1069.50 | 361.45 | 361.54 (+0.02%) | 360.70 (-0.21%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
-| Re-186 | 137.2 | 932.30 | 308.22 | 308.26 (+0.01%) | 307.32 (-0.29%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
-| Re-188 | 0.0 | 2120.40 | 798.70 | 797.42 (-0.16%) | 798.91 (+0.03%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
-| Re-188 | 155.0 | 1965.30 | 731.69 | 730.78 (-0.12%) | 731.83 (+0.02%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
-| Ir-194 | 328.5 | 1918.50 | 701.04 | 700.21 (-0.12%) | 701.23 (+0.03%) | Deutsch et al. (1965) Kolloquium ueber Beta-Zerfall, Heidelberg, p. 257 |
-| Au-198 | 411.8 | 961.00 | 308.77 | 308.78 (+0.00%) | 307.90 (-0.28%) | Paul (1965) Nucl. Phys. 72, 326 |
-| Au-199 | 0.0 | 452.00 | 126.38 | 126.19 (-0.15%) | 125.24 (-0.91%) | Beekhuis & van Duinen (1968) Nucl. Phys. A 108, 382 |
-| Tl-206 | 0.0 | 1532.40 | 533.37 | 532.92 (-0.08%) | 533.28 (-0.02%) | Wiesner et al. (1972) Nucl. Phys. A 191, 166; Flothmann et al. (1970) Phys. Rev. Lett. 25, 1719 |
-| Tl-207 | 0.0 | 1418.00 | 495.65 | 495.35 (-0.06%) | 495.45 (-0.04%) | Trischuk & Kankeleit (1967) Nucl. Phys. A 90, 33 |
-| Pb-209 | 0.0 | 644.00 | 197.17 | 197.11 (-0.03%) | 196.08 (-0.55%) | Behrens et al. (1972) Z. Phys. 252, 349 |
-| Bi-210 | 0.0 | 1161.20 | 317.29 | 317.13 (-0.05%) | 316.47 (-0.26%) | Grau Carles (2005) Nucl. Instrum. Methods A 551, 312 |
+| Cl-36 | 0.0 | 709.53 | 314.09 | 313.87 (-0.07%) | 313.57 (-0.17%) | Rotzinger et al. (2008) J. Low Temp. Phys. 151, 1087 |
+| K-42 | 1524.6 | 2000.80 | 769.42 | 767.82 (-0.21%) | 767.75 (-0.22%) | Mallikarjuna Rao et al. (1976) Curr. Sci. 45, 319 |
+| Sc-46 | 889.3 | 1477.20 | 657.73 | 656.69 (-0.16%) | 656.51 (-0.19%) | Wolfson (1956) Can. J. Phys. 34, 256 |
+| Co-58 | 0.0 | 1285.90 | 708.71 | 707.03 (-0.24%) | 706.95 (-0.25%) | Daniel (1958) Z. Phys. 150, 144 |
+| Fe-59 | 0.0 | 1565.00 | 582.92 | 582.08 (-0.14%) | 581.68 (-0.21%) | Raman et al. (1974) Phys. Rev. C 9, 2463 |
+| Ga-72 | 1464.3 | 2533.20 | 1066.96 | 1064.28 (-0.25%) | 1064.42 (-0.24%) | Langer & Smith (1960) Phys. Rev. 119, 1308 |
+| As-74 | 634.8 | 718.00 | 243.00 | 242.94 (-0.03%) | 242.15 (-0.35%) | Booij et al. (1971) Nucl. Phys. A 160, 337 |
+| As-76 | 559.1 | 2402.90 | 988.95 | 986.95 (-0.20%) | 987.08 (-0.19%) | Nagarajan et al. (1969) Nucl. Phys. A 137, 467 |
+| Rb-86 | 1076.8 | 699.20 | 234.61 | 234.56 (-0.02%) | 233.79 (-0.35%) | Daniel et al. (1968) Nucl. Phys. A 118, 689 |
+| Rb-87 | 0.0 | 283.30 | 56.65 | 56.53 (-0.21%) | 55.59 (-1.87%) | Grau Carles & Kossert (2007) Nucl. Instrum. Methods A 572, 760 |
+| Y-91 | 1204.8 | 339.50 | 100.27 | 100.17 (-0.10%) | 99.24 (-1.03%) | Johnson & Smith (1960) Phys. Rev. 118, 1315 |
+| Nb-94 | 1573.7 | 471.50 | 94.38 | 94.30 (-0.08%) | 93.25 (-1.20%) | Hocquenghem et al. (1968) J. Phys. (Paris) 29, 138 |
+| Mo-99 | 142.7 | 1214.50 | 440.80 | 440.63 (-0.04%) | 440.04 (-0.17%) | Nagarajan et al. (1971) Phys. Rev. C 3, 247 |
+| Mo-99 | 509.1 | 848.10 | 298.48 | 298.43 (-0.02%) | 297.61 (-0.29%) | Nagarajan et al. (1971) Phys. Rev. C 3, 247 |
+| Ag-111 | 0.0 | 1036.80 | 361.72 | 361.68 (-0.01%) | 360.90 (-0.23%) | Nagarajan et al. (1971) Phys. Rev. C 3, 254 |
+| Ag-111 | 342.1 | 694.70 | 226.07 | 226.03 (-0.02%) | 225.04 (-0.45%) | Nagarajan et al. (1971) Phys. Rev. C 3, 254 |
+| Sb-122 | 564.3 | 1419.60 | 522.73 | 522.55 (-0.04%) | 522.10 (-0.12%) | Hsue et al. (1968) Nucl. Phys. A 117, 686 |
+| Cs-135 | 0.0 | 268.70 | 61.57 | 61.39 (-0.29%) | 60.48 (-1.77%) | Lidofsky et al. (1953) Phys. Rev. 90, 387A |
+| Ba-139 | 165.9 | 2151.00 | 752.68 | 752.07 (-0.08%) | 752.27 (-0.05%) | Flothmann et al. (1975) Z. Phys. 272, 219 |
+| Ce-141 | 0.0 | 580.40 | 167.10 | 167.04 (-0.03%) | 165.86 (-0.74%) | Beekhuis & van Duinen (1968) Nucl. Phys. A 108, 382 |
+| Ce-141 | 145.4 | 435.00 | 122.55 | 122.43 (-0.10%) | 121.31 (-1.01%) | Beekhuis & van Duinen (1968) Nucl. Phys. A 108, 382 |
+| Pr-142 | 1575.6 | 586.60 | 182.48 | 182.43 (-0.03%) | 181.28 (-0.66%) | Hess et al. (1964) Nucl. Phys. 54, 673 |
+| Pr-143 | 0.0 | 934.10 | 313.01 | 313.05 (+0.01%) | 312.08 (-0.30%) | Persson & Reynolds (1965) Nucl. Phys. 66, 439 |
+| Ce-144 | 0.0 | 318.60 | 86.33 | 86.18 (-0.17%) | 85.19 (-1.32%) | Daniel & Kaschl (1966) Nucl. Phys. 76, 97 |
+| Pr-144 | 0.0 | 2997.40 | 1219.55 | 1216.98 (-0.21%) | 1218.71 (-0.07%) | Daniel & Kaschl (1966) Nucl. Phys. 76, 97 |
+| Pm-146 | 747.2 | 795.00 | 235.52 | 235.57 (+0.02%) | 234.40 (-0.48%) | Schupferling & Hoffmann (1974) Z. Phys. 266, 129 |
+| Nd-147 | 91.1 | 804.60 | 250.07 | 250.12 (+0.02%) | 248.97 (-0.44%) | Nagarajan et al. (1971) Nuovo Cimento A 3, 689 |
+| Nd-147 | 531.0 | 364.70 | 102.95 | 102.79 (-0.16%) | 101.75 (-1.16%) | Beekhuis et al. (1966) Nucl. Phys. 79, 220 |
+| Eu-152 | 344.3 | 1474.50 | 532.81 | 532.68 (-0.02%) | 532.27 (-0.10%) | Langer & Smith (1960) Phys. Rev. 119, 1308 |
+| Eu-154 | 123.1 | 1845.30 | 689.89 | 689.34 (-0.08%) | 689.56 (-0.05%) | Hansen et al. (1966) Nucl. Phys. 89, 571 |
+| Ho-166 | 0.0 | 1854.50 | 672.36 | 671.71 (-0.10%) | 671.95 (-0.06%) | Daniel & Kaschl (1966) Nucl. Phys. 76, 97 |
+| Tm-170 | 0.0 | 968.00 | 329.39 | 329.44 (+0.01%) | 328.44 (-0.29%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
+| Tm-170 | 84.3 | 883.70 | 297.13 | 297.11 (-0.01%) | 296.09 (-0.35%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
+| W-185 | 0.0 | 432.50 | 126.59 | 126.37 (-0.17%) | 125.38 (-0.95%) | Spejewski (1966) Nucl. Phys. 82, 481 |
+| Re-186 | 0.0 | 1069.50 | 361.45 | 361.47 (+0.01%) | 360.63 (-0.23%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
+| Re-186 | 137.2 | 932.30 | 308.22 | 308.19 (-0.01%) | 307.25 (-0.31%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
+| Re-188 | 0.0 | 2120.40 | 798.70 | 797.35 (-0.17%) | 798.84 (+0.02%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
+| Re-188 | 155.0 | 1965.30 | 731.69 | 730.71 (-0.13%) | 731.75 (+0.01%) | van der Werf et al. (1969) Nucl. Phys. A 134, 215 |
+| Ir-194 | 328.5 | 1918.50 | 701.04 | 700.14 (-0.13%) | 701.16 (+0.02%) | Deutsch et al. (1965) Kolloquium ueber Beta-Zerfall, Heidelberg, p. 257 |
+| Au-198 | 411.8 | 961.00 | 308.77 | 308.71 (-0.02%) | 307.84 (-0.30%) | Paul (1965) Nucl. Phys. 72, 326 |
+| Au-199 | 0.0 | 452.00 | 126.38 | 126.14 (-0.19%) | 125.18 (-0.95%) | Beekhuis & van Duinen (1968) Nucl. Phys. A 108, 382 |
+| Tl-206 | 0.0 | 1532.40 | 533.37 | 532.85 (-0.10%) | 533.21 (-0.03%) | Wiesner et al. (1972) Nucl. Phys. A 191, 166; Flothmann et al. (1970) Phys. Rev. Lett. 25, 1719 |
+| Tl-207 | 0.0 | 1418.00 | 495.65 | 495.27 (-0.08%) | 495.38 (-0.05%) | Trischuk & Kankeleit (1967) Nucl. Phys. A 90, 33 |
+| Pb-209 | 0.0 | 644.00 | 197.17 | 197.05 (-0.06%) | 196.01 (-0.59%) | Behrens et al. (1972) Z. Phys. 252, 349 |
+| Bi-210 | 0.0 | 1161.20 | 317.29 | 317.08 (-0.07%) | 316.42 (-0.28%) | Grau Carles (2005) Nucl. Instrum. Methods A 551, 312 |
 
 ### Special cases
 

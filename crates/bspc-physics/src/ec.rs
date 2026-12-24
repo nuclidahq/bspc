@@ -364,6 +364,7 @@ fn competing_positron_phase_space(
         nuclear_radius_source: "EC/beta+ comparison".to_string(),
         half_life_sec: None,
         intensity_percent: None,
+        include_atomic_overlap: true,
         include_recoil: true,
         allowed_channel: RecoilChannel::GamowTeller,
         include_weak_magnetism: false,

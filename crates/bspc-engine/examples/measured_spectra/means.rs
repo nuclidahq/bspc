@@ -167,7 +167,8 @@ impl Comparison {
          (total variation). The difference in mean energy comes from lower energies.\n\n\
          ### Mean energies calculated from the shape factors\n\n\
          Mougeot (2015) calculated the published values from the same formulas, without the \
-         exchange correction. Compare them with `analytical`. This table checks that the formulas \
+         exchange and overlap corrections. Compare them with `analytical`, where only the overlap \
+         correction is on. It lowers a mean energy by less than 0.1 keV. This table checks that the formulas \
          were copied correctly, and that the spectrum calculation agrees. It is not a check \
          against a measurement.\n\n",
         );

@@ -124,6 +124,7 @@ Not compared: I-123 β⁺ (no endpoint or intensity).
 
 - By default, BetaShape uses a measured shape factor when it has one (option `ff=1` in the v3.0 manual). `bspc` has its own, smaller set. The options that IAEA used are not published with the spectra, so a difference can come from the choice of shape factor.
 - LiveChart uses BetaShape 2.2. Later versions exist, and version 2.3 changed how transitions are classified. These results do not describe the later versions.
+- BetaShape has the atomic overlap correction since version 2.3. It is off in `bspc` for this comparison, but on in all presets except `bare_fermi`.
 
 ## Sources
 

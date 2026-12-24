@@ -7,6 +7,7 @@ use bspc_types::{
     AtomicNumber, DecayMode, EnergyGrid, MassNumber, PhysicsProvenance, TransitionClass,
 };
 
+use crate::binding_energies::mean_atomic_excitation_kev;
 use crate::corrections::{
     CVC_WEAK_MAGNETISM_RATIO, RecoilChannel, recoil_correction, weak_magnetism_correction,
 };
@@ -38,6 +39,9 @@ pub struct BetaTransitionInput {
     pub half_life_sec: Option<f64>,
     /// Optional branching intensity in percent `0..=100` (for partial half-life in $\log ft$).
     pub intensity_percent: Option<f64>,
+    /// Whether the atom keeps a part of the decay energy, because the orbitals of the parent and
+    /// the daughter atom do not overlap completely.
+    pub include_atomic_overlap: bool,
     /// Whether to apply the leading-order kinematic nuclear recoil correction.
     pub include_recoil: bool,
     /// Operator of an allowed transition, which selects the recoil form and whether weak
@@ -58,7 +62,19 @@ impl BetaTransitionInput {
         }
         require_positive_energy(self.endpoint_kev)
     }
+
+    /// Mean energy in keV that stays in the electrons of the daughter atom.
+    fn atomic_excitation_kev(&self) -> f64 {
+        if !self.include_atomic_overlap {
+            return 0.0;
+        }
+        mean_atomic_excitation_kev(self.z_daughter).min(MAX_EXCITATION_SHARE * self.endpoint_kev)
+    }
 }
+
+/// Largest part of the decay energy that can go to the atom. When the decay energy is very small,
+/// the inner electrons cannot be excited, and the mean value for all electrons is too large.
+const MAX_EXCITATION_SHARE: f64 = 0.1;
 
 /// Computed observables and normalized energy distributions for a single beta branch.
 #[derive(Debug, Clone, PartialEq)]
@@ -67,13 +83,17 @@ pub struct BranchSpectrum {
     pub energy_kev: Vec<f64>,
     /// Normalized $\beta^\pm$ PDF $N_\beta(E)$ in $\text{keV}^{-1}$ ($\int_0^{E_0} N_\beta(E)\,dE = 1$).
     pub beta_pdf: Vec<f64>,
-    /// Normalized neutrino/antineutrino PDF $N_\nu(E_\nu) = N_\beta(E_0 - E_\nu)$ in $\text{keV}^{-1}$.
+    /// Normalized neutrino/antineutrino PDF $N_\nu(E_\nu) = N_\beta(E_0 - \Delta E_{\text{ex}} - E_\nu)$ in $\text{keV}^{-1}$.
     pub neutrino_pdf: Vec<f64>,
     /// Mean $\beta^\pm$ kinetic energy $\langle E_\beta \rangle$ in keV.
     pub mean_energy_kev: f64,
-    /// Mean neutrino/antineutrino energy $\langle E_\nu \rangle = E_0 - \langle E_\beta \rangle$ in keV.
+    /// Mean neutrino/antineutrino energy
+    /// $\langle E_\nu \rangle = E_0 - \Delta E_{\text{ex}} - \langle E_\beta \rangle$ in keV.
     pub neutrino_mean_energy_kev: f64,
-    /// Dimensionless phase-space integral $f = \int_1^{W_0} p W (W_0 - W)^2 F_0 L_0 C S_{\text{scr}} (1+\eta_T) (1+\delta_R) R_{\text{rec}}\,dW$.
+    /// Mean energy $\Delta E_{\text{ex}}$ in keV that stays in the electrons of the daughter atom.
+    pub atomic_excitation_kev: f64,
+    /// Dimensionless phase-space integral $f = \int_1^{W_0} p W (W_0 - W)^2 F_0 L_0 C S_{\text{scr}} (1+\eta_T) (1+\delta_R) R_{\text{rec}}\,dW$,
+    /// where $W_0$ is the energy that the electron and the neutrino share.
     pub phase_space_f: f64,
     /// $\log_{10}(f t_{1/2}^{\text{partial}})$ when half-life and intensity are provided.
     pub log_ft: Option<f64>,
@@ -112,13 +132,18 @@ struct TransitionSpectrum<'a> {
 }
 
 impl<'a> TransitionSpectrum<'a> {
-    fn new(input: &'a BetaTransitionInput, models: &'a SpectrumModels<'a>) -> Self {
+    /// Spectrum of an electron and a neutrino that share the energy `lepton_energy_kev`.
+    fn new(
+        input: &'a BetaTransitionInput,
+        models: &'a SpectrumModels<'a>,
+        lepton_energy_kev: f64,
+    ) -> Self {
         let context = TransitionContext {
             z_daughter: input.z_daughter,
             mass_number: input.mass_number,
             mode: input.mode,
             transition_class: input.transition_class,
-            w0: kev_to_total_w(input.endpoint_kev),
+            w0: kev_to_total_w(lepton_energy_kev),
             nuclear_radius_nat: fm_to_natural(input.nuclear_radius_fm),
         };
         Self {
@@ -272,7 +297,9 @@ pub fn compute_beta_branch(
     models: &SpectrumModels<'_>,
 ) -> Result<BranchSpectrum, PhysicsError> {
     input.validate()?;
-    let spectrum = TransitionSpectrum::new(input, models);
+    let atomic_excitation_kev = input.atomic_excitation_kev();
+    let lepton_energy_kev = input.endpoint_kev - atomic_excitation_kev;
+    let spectrum = TransitionSpectrum::new(input, models, lepton_energy_kev);
     let phase_space_f = spectrum.phase_space_integral();
     let mean_energy_kev = spectrum.mean_kinetic_energy(phase_space_f) * ELECTRON_MASS_KEV;
 
@@ -288,10 +315,11 @@ pub fn compute_beta_branch(
         // The neutrino takes the energy that the electron leaves.
         neutrino_pdf: energies
             .iter()
-            .map(|&e| density_per_kev(input.endpoint_kev - e))
+            .map(|&e| density_per_kev(lepton_energy_kev - e))
             .collect(),
         mean_energy_kev,
-        neutrino_mean_energy_kev: (input.endpoint_kev - mean_energy_kev).max(0.0),
+        neutrino_mean_energy_kev: (lepton_energy_kev - mean_energy_kev).max(0.0),
+        atomic_excitation_kev,
         phase_space_f,
         log_ft: log_ft(phase_space_f, input.half_life_sec, input.intensity_percent),
         provenance: spectrum.provenance(),
@@ -350,6 +378,7 @@ mod tests {
             nuclear_radius_source: "Elton".to_string(),
             half_life_sec: None,
             intensity_percent: None,
+            include_atomic_overlap: false,
             include_recoil: true,
             allowed_channel: RecoilChannel::GamowTeller,
             include_weak_magnetism: false,
@@ -385,6 +414,7 @@ mod tests {
             nuclear_radius_source: "Elton".to_string(),
             half_life_sec: None,
             intensity_percent: None,
+            include_atomic_overlap: false,
             include_recoil: true,
             allowed_channel: RecoilChannel::GamowTeller,
             include_weak_magnetism: false,
@@ -404,6 +434,64 @@ mod tests {
         let bp = compute_beta_branch(&input, &grid, &models).expect("bp");
         assert!(bp.beta_pdf[0].abs() < 1e-300);
         assert!(bp.beta_pdf.iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn electron_neutrino_and_daughter_atom_share_the_decay_energy() {
+        let (fermi, screening, exchange, radiative, shape) = standard_models();
+        let models = SpectrumModels {
+            fermi: &fermi,
+            coulomb_ratios: &fermi,
+            screening: &screening,
+            exchange: &exchange,
+            radiative: &radiative,
+            shape: &shape,
+        };
+        let without_overlap = BetaTransitionInput {
+            z_daughter: AtomicNumber::new(29).expect("Cu"),
+            mass_number: MassNumber::new(63).expect("63"),
+            mode: DecayMode::BetaMinus,
+            transition_class: TransitionClass::Allowed,
+            endpoint_kev: 66.98,
+            nuclear_radius_fm: 5.0,
+            nuclear_radius_source: "Elton".to_string(),
+            half_life_sec: None,
+            intensity_percent: None,
+            include_atomic_overlap: false,
+            include_recoil: true,
+            allowed_channel: RecoilChannel::GamowTeller,
+            include_weak_magnetism: false,
+        };
+        let with_overlap = BetaTransitionInput {
+            include_atomic_overlap: true,
+            ..without_overlap.clone()
+        };
+        let excitation_kev = mean_atomic_excitation_kev(with_overlap.z_daughter);
+        let last_kev = 66.98 - 0.5 * excitation_kev;
+        let grid = EnergyGrid::from_vec(vec![0.0, last_kev]).expect("grid");
+        let compute = |input| compute_beta_branch(input, &grid, &models).expect("63Ni");
+        let (without, with) = (compute(&without_overlap), compute(&with_overlap));
+
+        assert_eq!(without.atomic_excitation_kev, 0.0);
+        assert_eq!(with.atomic_excitation_kev, excitation_kev);
+        for spectrum in [&without, &with] {
+            let total_kev = spectrum.mean_energy_kev
+                + spectrum.neutrino_mean_energy_kev
+                + spectrum.atomic_excitation_kev;
+            assert!((total_kev - 66.98).abs() < 1e-10);
+        }
+        assert!(with.mean_energy_kev < without.mean_energy_kev);
+        assert!(with.phase_space_f < without.phase_space_f);
+        // The spectrum ends before the decay energy
+        assert!(without.beta_pdf[1] > 0.0);
+        assert_eq!(with.beta_pdf[1], 0.0);
+
+        // A very small decay energy cannot excite the inner electrons
+        let small = BetaTransitionInput {
+            endpoint_kev: 0.1,
+            ..with_overlap
+        };
+        assert!((small.atomic_excitation_kev() - 0.01).abs() < 1e-15);
     }
 
     #[test]
@@ -430,6 +518,7 @@ mod tests {
             nuclear_radius_source: "Elton".to_string(),
             half_life_sec: Some(14.268 * 86_400.0),
             intensity_percent: Some(100.0),
+            include_atomic_overlap: false,
             include_recoil: true,
             allowed_channel: RecoilChannel::GamowTeller,
             include_weak_magnetism: false,
@@ -489,6 +578,7 @@ mod tests {
             transition_class: TransitionClass::NonUniqueForbidden(1),
             half_life_sec: None,
             intensity_percent: None,
+            include_atomic_overlap: false,
             include_recoil: false,
             allowed_channel: RecoilChannel::GamowTeller,
             include_weak_magnetism: false,
@@ -506,6 +596,7 @@ mod tests {
 
         // Forbidden transition with recoil enabled skips allowed-only weak magnetism
         let nu_rec = BetaTransitionInput {
+            include_atomic_overlap: false,
             include_recoil: true,
             allowed_channel: RecoilChannel::GamowTeller,
             include_weak_magnetism: false,

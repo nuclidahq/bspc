@@ -382,9 +382,10 @@ fn run_beta_validation(
                 .branches
                 .iter()
                 .map(|b| {
-                    (b.spectrum.mean_energy_kev + b.spectrum.neutrino_mean_energy_kev
-                        - b.endpoint_kev)
-                        .abs()
+                    let spectrum = &b.spectrum;
+                    let lepton_energy =
+                        spectrum.mean_energy_kev + spectrum.neutrino_mean_energy_kev;
+                    (lepton_energy + spectrum.atomic_excitation_kev - b.endpoint_kev).abs()
                 })
                 .fold(0.0_f64, f64::max);
 
@@ -754,7 +755,7 @@ fn render_markdown(report: &ValidationReport) -> String {
     );
     let _ = writeln!(
         md,
-        "| Max energy-conservation residual $|\\langle E_\\beta \\rangle + \\langle E_\\nu \\rangle - E_0|$ | **{:.2e} keV** |\n",
+        "| Max energy-conservation residual $|\\langle E_\\beta \\rangle + \\langle E_\\nu \\rangle + \\Delta E_{{\\text{{ex}}}} - E_0|$ | **{:.2e} keV** |\n",
         s.max_energy_conservation_err_kev
     );
 

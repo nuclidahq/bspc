@@ -274,6 +274,7 @@ impl SpectrumEngine {
             nuclear_radius_source: radius.source.to_string(),
             half_life_sec: dataset.parent.half_life_sec.map(|u| u.value),
             intensity_percent: Some(intensity_percent),
+            include_atomic_overlap: self.config.atomic_overlap,
             include_recoil: self.config.nuclear_recoil,
             allowed_channel: allowed_channel(
                 &dataset.parent.spin_parities,
@@ -465,6 +466,10 @@ mod tests {
         let mut an_ex = PhysicsConfig::analytical();
         an_ex.atomic_exchange = ExchangeKind::Mougeot;
         assert!(mean(an_ex) < an);
+        // The atomic overlap takes energy from the electron and the neutrino.
+        let mut an_no_overlap = PhysicsConfig::analytical();
+        an_no_overlap.atomic_overlap = false;
+        assert!(mean(an_no_overlap) > an);
 
         // Dirac modes: screening and the finite nuclear size are applied.
         let sd = mean(PhysicsConfig::standard_dirac());

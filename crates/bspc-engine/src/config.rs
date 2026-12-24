@@ -51,6 +51,11 @@ pub struct PhysicsConfig {
     pub atomic_screening: bool,
     /// Atomic exchange correction scheme for $\beta^-$ decay, in every lepton-solver mode.
     pub atomic_exchange: ExchangeKind,
+    /// Include the energy that stays in the daughter atom, because the orbitals of the parent and
+    /// the daughter atom do not overlap completely.
+    ///
+    /// Applies to beta branches. It lowers the end of the spectrum by about 30 to 230 eV.
+    pub atomic_overlap: bool,
     /// Radiative correction model.
     pub radiative: RadiativeKind,
     /// Include leading-order kinematic nuclear recoil correction.
@@ -75,6 +80,7 @@ impl PhysicsConfig {
             finite_nuclear_size: true,
             atomic_screening: true,
             atomic_exchange: ExchangeKind::None,
+            atomic_overlap: true,
             radiative: RadiativeKind::Sirlin,
             nuclear_recoil: true,
             weak_magnetism: false,
@@ -91,6 +97,7 @@ impl PhysicsConfig {
             finite_nuclear_size: true,
             atomic_screening: true,
             atomic_exchange: ExchangeKind::Mougeot,
+            atomic_overlap: true,
             radiative: RadiativeKind::SirlinHigherOrder,
             nuclear_recoil: true,
             weak_magnetism: false,
@@ -107,6 +114,7 @@ impl PhysicsConfig {
             finite_nuclear_size: true,
             atomic_screening: true,
             atomic_exchange: ExchangeKind::Lowdin,
+            atomic_overlap: true,
             radiative: RadiativeKind::SirlinHigherOrder,
             nuclear_recoil: true,
             weak_magnetism: false,
@@ -123,6 +131,7 @@ impl PhysicsConfig {
             finite_nuclear_size: true,
             atomic_screening: true,
             atomic_exchange: ExchangeKind::Lowdin,
+            atomic_overlap: true,
             radiative: RadiativeKind::SirlinHigherOrder,
             nuclear_recoil: true,
             weak_magnetism: false,
@@ -131,13 +140,14 @@ impl PhysicsConfig {
         }
     }
 
-    /// Bare point-nucleus Fermi preset (no finite size, screening, exchange, radiative, or recoil).
+    /// Bare point-nucleus Fermi preset (no finite size, screening, exchange, overlap, radiative, or recoil).
     pub const fn bare_fermi() -> Self {
         Self {
             lepton_solver: LeptonSolverKind::Analytical,
             finite_nuclear_size: false,
             atomic_screening: false,
             atomic_exchange: ExchangeKind::None,
+            atomic_overlap: false,
             radiative: RadiativeKind::None,
             nuclear_recoil: false,
             weak_magnetism: false,

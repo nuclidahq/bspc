@@ -197,6 +197,12 @@ impl PyBranchResult {
         self.inner.spectrum.mean_energy_kev
     }
 
+    /// Mean energy in keV that stays in the electrons of the daughter atom.
+    #[getter]
+    const fn atomic_excitation_kev(&self) -> f64 {
+        self.inner.spectrum.atomic_excitation_kev
+    }
+
     /// Computed $\log_{10}(f t_{1/2})$ if half-life is available.
     #[getter]
     const fn log_ft(&self) -> Option<f64> {

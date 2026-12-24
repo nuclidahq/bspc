@@ -24,10 +24,10 @@ const DETECTOR: Detector = Detector {
 /// Fitted energies (keV). The authors report systematic effects below 6.5 keV. Above 35 keV there
 /// are few counts, all from the background.
 const FITTED_ENERGIES: std::ops::Range<f64> = 6.5..35.0;
-/// Endpoint (keV) that the authors find without the atomic overlap correction, which `bspc` does
-/// not have. With this correction they find 22.273(33) keV.
-const PUBLISHED_ENDPOINT_KEV: f64 = 22.04;
-/// Largest accepted difference from that endpoint (keV): the error that the authors give.
+/// Endpoint (keV) that the authors find with the atomic overlap correction. Without it they find
+/// 22.04 keV.
+const PUBLISHED_ENDPOINT_KEV: f64 = 22.273;
+/// Error (keV) that the authors give, which is the largest accepted difference.
 const ENDPOINT_LIMIT_KEV: f64 = 0.033;
 /// Largest accepted chi-square of the checked model (285 points; the published model gives 372).
 const CHI2_LIMIT: f64 = 420.0;
@@ -153,8 +153,8 @@ impl Comparison {
              deviation, {} keV.\n\n\
              | Model | χ² | Best endpoint (keV) |\n\
              |---|---:|---:|\n\
-             | Published model, with atomic overlap | {:.0} | 22.273 ± 0.033 |\n\
-             | Published model, without atomic overlap | not given | {PUBLISHED_ENDPOINT_KEV:.2} |\n",
+             | Published model, with atomic overlap | {:.0} | {PUBLISHED_ENDPOINT_KEV:.3} ± {ENDPOINT_LIMIT_KEV:.3} |\n\
+             | Published model, without atomic overlap | not given | 22.04 |\n",
             FITTED_ENERGIES.start,
             FITTED_ENERGIES.end,
             self.points,
@@ -173,9 +173,9 @@ impl Comparison {
         }
         md.push_str(
             "\n- The measurement needs the exchange correction: without it, χ² is much larger.\n\
-             - `bspc` has no correction for atomic overlap, so compare its endpoint with 22.04 keV. \
-             With the decay energy as the endpoint, the calculated spectrum ends about 0.2 keV too \
-             high.\n\
+             - All `bspc` models include the atomic overlap correction: the daughter atom keeps \
+             0.22 keV of the decay energy. The authors use the same approximation, so their endpoint \
+             is not an independent test of it.\n\
              - The errors of the `bspc` endpoints are statistical only. The error of the authors \
              includes the energy calibration.\n\
              - The authors calibrated the energy of this channel with their own endpoint, and \
