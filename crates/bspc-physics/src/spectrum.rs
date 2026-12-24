@@ -9,9 +9,10 @@ use bspc_types::{
 
 use crate::binding_energies::mean_atomic_excitation_kev;
 use crate::corrections::{
-    CVC_WEAK_MAGNETISM_RATIO, RecoilChannel, recoil_correction, weak_magnetism_correction,
+    RecoilChannel, nuclear_volume_correction, recoil_correction, weak_magnetism_correction,
 };
 use crate::error::{PhysicsError, require_positive_energy};
+use crate::fermi::signed_z;
 use crate::log_ft::log_ft;
 use crate::traits::{
     CoulombRatioModel, ExchangeModel, FermiFunctionModel, RadiativeModel, ScreeningModel,
@@ -47,9 +48,11 @@ pub struct BetaTransitionInput {
     /// Operator of an allowed transition, which selects the recoil form and whether weak
     /// magnetism applies (ignored for forbidden transitions).
     pub allowed_channel: RecoilChannel,
-    /// Whether to apply the leading CVC weak-magnetism correction to allowed Gamow-Teller
-    /// transitions.
-    pub include_weak_magnetism: bool,
+    /// Whether to average the lepton waves of an allowed transition over the nuclear volume.
+    pub include_nuclear_volume: bool,
+    /// Weak-magnetism ratio $b / (A c)$ of an allowed Gamow-Teller transition, or `None` to leave
+    /// this correction out.
+    pub weak_magnetism_ratio: Option<f64>,
 }
 
 impl BetaTransitionInput {
@@ -169,7 +172,9 @@ impl<'a> TransitionSpectrum<'a> {
             * self.screening(w)
             * self.radiative_correction(w)
             * self.nuclear_shape_with_exchange(w)
-            * (self.recoil(w) * self.weak_magnetism(w));
+            * self.nuclear_volume(w)
+            * self.recoil(w)
+            * self.weak_magnetism(w);
         density.max(0.0)
     }
 
@@ -243,15 +248,33 @@ impl<'a> TransitionSpectrum<'a> {
         )
     }
 
+    /// Average of the lepton waves over the nuclear volume. The shape factors of forbidden
+    /// transitions have their own nuclear matrix elements for this.
+    fn nuclear_volume(&self, w: f64) -> f64 {
+        if !self.input.include_nuclear_volume || !self.is_allowed() {
+            return 1.0;
+        }
+        let context = &self.context;
+        nuclear_volume_correction(
+            w,
+            context.w0,
+            signed_z(context.z_daughter, context.mode),
+            context.nuclear_radius_nat,
+            self.input.allowed_channel,
+        )
+    }
+
     /// Weak magnetism, which only allowed Gamow-Teller transitions have at leading order.
     fn weak_magnetism(&self, w: f64) -> f64 {
         let is_allowed_gamow_teller =
             self.is_allowed() && self.input.allowed_channel == RecoilChannel::GamowTeller;
-        if !self.input.include_weak_magnetism || !is_allowed_gamow_teller {
-            return 1.0;
-        }
         let context = &self.context;
-        weak_magnetism_correction(w, context.w0, context.mode, CVC_WEAK_MAGNETISM_RATIO)
+        self.input
+            .weak_magnetism_ratio
+            .filter(|_| is_allowed_gamow_teller)
+            .map_or(1.0, |ratio| {
+                weak_magnetism_correction(w, context.w0, context.mode, ratio)
+            })
     }
 
     fn is_allowed(&self) -> bool {
@@ -384,7 +407,8 @@ mod tests {
             include_atomic_overlap: false,
             include_recoil: true,
             allowed_channel: RecoilChannel::GamowTeller,
-            include_weak_magnetism: false,
+            include_nuclear_volume: false,
+            weak_magnetism_ratio: None,
         };
         assert!(compute_beta_branch(&input, &grid, &models).is_err());
 
@@ -420,7 +444,8 @@ mod tests {
             include_atomic_overlap: false,
             include_recoil: true,
             allowed_channel: RecoilChannel::GamowTeller,
-            include_weak_magnetism: false,
+            include_nuclear_volume: false,
+            weak_magnetism_ratio: None,
         };
 
         // Electrons: finite and continuous at E = 0, and the antineutrino has the same value at E0
@@ -463,7 +488,8 @@ mod tests {
             include_atomic_overlap: false,
             include_recoil: true,
             allowed_channel: RecoilChannel::GamowTeller,
-            include_weak_magnetism: false,
+            include_nuclear_volume: false,
+            weak_magnetism_ratio: None,
         };
         let with_overlap = BetaTransitionInput {
             include_atomic_overlap: true,
@@ -502,6 +528,25 @@ mod tests {
         assert!((small.atomic_excitation_kev() - 0.01).abs() < 1e-15);
     }
 
+    fn p32_input() -> BetaTransitionInput {
+        BetaTransitionInput {
+            z_daughter: AtomicNumber::new(16).expect("S"),
+            mass_number: MassNumber::new(32).expect("32"),
+            mode: DecayMode::BetaMinus,
+            transition_class: TransitionClass::Allowed,
+            endpoint_kev: 1710.66,
+            nuclear_radius_fm: 4.2,
+            nuclear_radius_source: "Elton".to_string(),
+            half_life_sec: Some(14.268 * 86_400.0),
+            intensity_percent: Some(100.0),
+            include_atomic_overlap: false,
+            include_recoil: true,
+            allowed_channel: RecoilChannel::GamowTeller,
+            include_nuclear_volume: false,
+            weak_magnetism_ratio: None,
+        }
+    }
+
     #[test]
     fn computes_normalized_p32_and_sr90_and_non_unique_warning() {
         let (fermi, screening, exchange, radiative, shape) = standard_models();
@@ -516,21 +561,7 @@ mod tests {
 
         // 32P -> 32S (Allowed, E0 = 1710.66 keV, <E_beta> ~ 694.9 keV, T1/2 = 14.268 d)
         let grid = EnergyGrid::linear_kev(0.0, 1720.0, 861).expect("grid");
-        let p32 = BetaTransitionInput {
-            z_daughter: AtomicNumber::new(16).expect("S"),
-            mass_number: MassNumber::new(32).expect("32"),
-            mode: DecayMode::BetaMinus,
-            transition_class: TransitionClass::Allowed,
-            endpoint_kev: 1710.66,
-            nuclear_radius_fm: 4.2,
-            nuclear_radius_source: "Elton".to_string(),
-            half_life_sec: Some(14.268 * 86_400.0),
-            intensity_percent: Some(100.0),
-            include_atomic_overlap: false,
-            include_recoil: true,
-            allowed_channel: RecoilChannel::GamowTeller,
-            include_weak_magnetism: false,
-        };
+        let p32 = p32_input();
         let res = compute_beta_branch(&p32, &grid, &models).expect("p32");
         let area_b = integrate_trapezoid(&res.energy_kev, &res.beta_pdf).expect("trap");
         let area_nu = integrate_trapezoid(&res.energy_kev, &res.neutrino_pdf).expect("trap");
@@ -549,7 +580,7 @@ mod tests {
 
         // Weak magnetism (+0.5 %/MeV slope) hardens an allowed GT beta- spectrum slightly
         let p32_wm = BetaTransitionInput {
-            include_weak_magnetism: true,
+            weak_magnetism_ratio: Some(3.69),
             ..p32.clone()
         };
         let res_wm = compute_beta_branch(&p32_wm, &grid, &models).expect("p32 wm");
@@ -562,7 +593,7 @@ mod tests {
             ..p32.clone()
         };
         let p32_f_wm = BetaTransitionInput {
-            include_weak_magnetism: true,
+            weak_magnetism_ratio: Some(3.69),
             ..p32_f.clone()
         };
         let res_f = compute_beta_branch(&p32_f, &grid, &models).expect("p32 F");
@@ -589,7 +620,8 @@ mod tests {
             include_atomic_overlap: false,
             include_recoil: false,
             allowed_channel: RecoilChannel::GamowTeller,
-            include_weak_magnetism: false,
+            include_nuclear_volume: false,
+            weak_magnetism_ratio: None,
             ..p32
         };
         let res_nu = compute_beta_branch(&nu, &grid, &bare).expect("nu");
@@ -607,10 +639,41 @@ mod tests {
             include_atomic_overlap: false,
             include_recoil: true,
             allowed_channel: RecoilChannel::GamowTeller,
-            include_weak_magnetism: false,
+            include_nuclear_volume: false,
+            weak_magnetism_ratio: None,
             ..nu
         };
         let res_nu_rec = compute_beta_branch(&nu_rec, &grid, &bare).expect("nu_rec");
         assert!((res_nu_rec.mean_energy_kev - res_nu.mean_energy_kev).abs() < 1.0);
+    }
+
+    #[test]
+    fn nuclear_volume_lowers_the_mean_energy_of_an_allowed_electron_spectrum() {
+        let grid = EnergyGrid::linear_kev(0.0, 1710.66, 3).expect("grid");
+        let fermi = AnalyticalFermiModel {
+            include_finite_size: true,
+        };
+        let models = SpectrumModels {
+            fermi: &fermi,
+            coulomb_ratios: &fermi,
+            screening: &NoScreening,
+            exchange: &NoExchange,
+            radiative: &NoRadiative,
+            shape: &StandardShapeModel,
+        };
+        let mean = |include_nuclear_volume, transition_class| {
+            let input = BetaTransitionInput {
+                transition_class,
+                include_nuclear_volume,
+                ..p32_input()
+            };
+            let spectrum = compute_beta_branch(&input, &grid, &models).expect("spectrum");
+            spectrum.mean_energy_kev
+        };
+        let allowed = TransitionClass::Allowed;
+        let change = mean(true, allowed) / mean(false, allowed) - 1.0;
+        assert!((-1.0e-3..-1.0e-4).contains(&change), "{change}");
+        let forbidden = TransitionClass::UniqueForbidden(1);
+        assert_eq!(mean(true, forbidden), mean(false, forbidden));
     }
 }

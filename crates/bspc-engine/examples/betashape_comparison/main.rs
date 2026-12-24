@@ -16,6 +16,11 @@
 //! cargo run --release -p bspc-engine --example betashape_comparison -- --write
 //! ```
 
+#[path = "../common/livechart.rs"]
+mod livechart;
+mod precise_measurements;
+mod unique_slopes;
+
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
@@ -24,16 +29,14 @@ use std::process::ExitCode;
 use std::sync::Arc;
 
 use bspc_engine::{ExchangeKind, PhysicsConfig, SpectrumEngine};
-use bspc_ensdf::{
-    BranchContinuation, DecayBranch, DecayDataset, NormalizationRecord, ParentRecord,
-    ReferenceTable,
-};
-use bspc_types::constants::ELECTRON_MASS_KEV;
-use bspc_types::{
-    AtomicNumber, DecayMode, EnergyGrid, MassNumber, Nuclide, TransitionClass, Uncertain,
-};
+use bspc_ensdf::{DecayDataset, ReferenceTable};
+use bspc_types::{DecayMode, EnergyGrid, TransitionClass};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
+
+use livechart::{LiveChartFile, Reference, build_dataset, read_reference};
+use precise_measurements::MeasuredComparison;
+use unique_slopes::UniqueSlope;
 
 /// Fraction of the peak density above which the pointwise deviation is evaluated.
 const BULK_FRACTION: f64 = 0.1;
@@ -42,48 +45,6 @@ const BULK_FRACTION: f64 = 0.1;
 const LIMIT_FACTOR: f64 = 1.1;
 /// Absolute margin (percent) added to every written limit.
 const LIMIT_FLOOR: f64 = 0.05;
-
-#[derive(Debug, Deserialize)]
-struct LiveChartFile {
-    nuclide: String,
-    #[serde(default)]
-    bin_beta: BTreeMap<String, Vec<BinRow>>,
-    #[serde(default)]
-    decay_rads: BTreeMap<String, Vec<BranchRow>>,
-}
-
-#[derive(Debug, Deserialize)]
-struct BinRow {
-    p_energy: String,
-    bin_en: String,
-    dn_de: String,
-}
-
-#[derive(Debug, Deserialize)]
-struct BranchRow {
-    #[serde(default)]
-    p_energy: String,
-    #[serde(default)]
-    max_energy: String,
-    #[serde(default)]
-    energy_ec: String,
-    #[serde(default)]
-    intensity_beta: String,
-    #[serde(default)]
-    transition_type: String,
-    #[serde(default)]
-    daughter_level_energy: String,
-    #[serde(default)]
-    p_z: String,
-    #[serde(default)]
-    p_n: String,
-}
-
-/// Reference spectrum of the parent ground state on the `BetaShape` energy grid.
-struct Reference {
-    energy_kev: Vec<f64>,
-    density: Vec<f64>,
-}
 
 /// Shape difference between two unit-area spectra, in percent.
 #[derive(Debug, Clone, Copy)]
@@ -122,113 +83,16 @@ fn trapz(xs: &[f64], ys: &[f64]) -> f64 {
         .sum()
 }
 
-fn is_ground_state(p_energy: &str) -> bool {
-    p_energy.trim().parse::<f64>().is_ok_and(|e| e == 0.0)
-}
-
-/// Read the ground-state spectrum above `E = 0`.
-///
-/// Files can also hold an isomer's spectrum, which must not be mixed in. The `E = 0` point is left
-/// out because atomic exchange makes a rise there that is much narrower than one bin, so the
-/// trapezoid rule would give it too much weight.
-fn read_reference(rows: &[BinRow]) -> Reference {
-    let (energy_kev, density) = rows
-        .iter()
-        .filter(|r| is_ground_state(&r.p_energy))
-        .map(|r| {
-            (
-                r.bin_en.trim().parse::<f64>().expect("bin_en"),
-                r.dn_de.trim().parse::<f64>().expect("dn_de"),
-            )
-        })
-        .filter(|&(e, _)| e > 0.0)
-        .unzip();
-    Reference {
-        energy_kev,
-        density,
-    }
-}
-
-/// `LiveChart` transition type (`A`, `1U`, `2NU`, ...). A blank type is treated as allowed.
-fn transition_class(code: &str) -> TransitionClass {
-    let code = code.trim();
-    let order = |n: &str| n.parse::<u8>().expect("forbiddenness order");
-    match (code.strip_suffix("NU"), code.strip_suffix('U')) {
-        (Some(n), _) => TransitionClass::NonUniqueForbidden(order(n)),
-        (None, Some(n)) => TransitionClass::UniqueForbidden(order(n)),
-        (None, None) => {
-            assert!(matches!(code, "" | "A"), "unknown transition type {code}");
-            TransitionClass::Allowed
-        }
-    }
-}
-
-/// Build a decay dataset from the branch inputs that `LiveChart` publishes with the spectrum.
-fn build_dataset(rows: &[BranchRow], mode: DecayMode) -> Option<DecayDataset> {
-    let number = |s: &str| s.trim().parse::<f64>().ok();
-    let ground: Vec<&BranchRow> = rows
-        .iter()
-        .filter(|r| is_ground_state(&r.p_energy))
-        .collect();
-    let first = ground.first()?;
-    let z: u8 = first.p_z.trim().parse().ok()?;
-    let n: u16 = first.p_n.trim().parse().ok()?;
-    let mass = MassNumber::new(n + u16::from(z)).ok()?;
-    let nuclide = |z: u8| Nuclide::new(AtomicNumber::new(z).ok()?, mass).ok();
-    // LiveChart gives the EC energy for beta-plus branches: the positron endpoint is 2 m_e lower.
-    let endpoint = |r: &BranchRow| {
-        number(&r.max_energy)
-            .or_else(|| number(&r.energy_ec).map(|e| e - 2.0 * ELECTRON_MASS_KEV))
-            .filter(|&e| e > 0.0)
-    };
-    let daughter_z = if mode == DecayMode::BetaMinus {
-        z + 1
-    } else {
-        z - 1
-    };
-    let branches: Vec<DecayBranch> = ground
-        .iter()
-        .filter_map(|r| {
-            Some(DecayBranch {
-                mode,
-                daughter_level_kev: Uncertain::exact(
-                    number(&r.daughter_level_energy).unwrap_or(0.0),
-                ),
-                daughter_level_offset: None,
-                daughter_spin_parities: Vec::new(),
-                endpoint_kev: Some(Uncertain::exact(endpoint(r)?)),
-                intensity_percent: Some(Uncertain::exact(number(&r.intensity_beta)?)),
-                log_ft: None,
-                transition_class: transition_class(&r.transition_type),
-                ensdf_uniqueness: None,
-                continuation: BranchContinuation::default(),
-                diagnostics: Vec::new(),
-            })
-        })
-        .collect();
-    (!branches.is_empty()).then_some(DecayDataset {
-        dsid: "LiveChart".to_string(),
-        daughter: nuclide(daughter_z)?,
-        parent: ParentRecord {
-            nuclide: nuclide(z)?,
-            level_energy_kev: Uncertain::exact(0.0),
-            energy_offset: None,
-            spin_parities: Vec::new(),
-            half_life_sec: None,
-            q_value_kev: None,
-        },
-        normalization: NormalizationRecord::default(),
-        branches,
-    })
-}
-
+/// Distance of a calculated spectrum from the reference spectrum.
 fn deviation(engine: &SpectrumEngine, ds: &DecayDataset, reference: &Reference) -> Deviation {
     let xs = &reference.energy_kev;
     let grid = EnergyGrid::from_vec(xs.clone()).expect("reference grid");
-    let ours = engine
-        .compute_dataset(ds, &grid)
-        .expect("compute spectrum")
-        .total_beta_pdf;
+    let calculated = engine.compute_dataset(ds, &grid).expect("compute spectrum");
+    compare(xs, &calculated.total_beta_pdf, &reference.density)
+}
+
+/// Distance between the shapes of two spectra on the same energies.
+fn compare(xs: &[f64], ours: &[f64], theirs: &[f64]) -> Deviation {
     let unit = |ys: &[f64]| {
         let area = trapz(xs, ys);
         ys.iter().map(|y| y / area).collect::<Vec<f64>>()
@@ -237,7 +101,7 @@ fn deviation(engine: &SpectrumEngine, ds: &DecayDataset, reference: &Reference) 
         let ey: Vec<f64> = xs.iter().zip(ys).map(|(e, y)| e * y).collect();
         trapz(xs, &ey)
     };
-    let (ours, theirs) = (unit(&ours), unit(&reference.density));
+    let (ours, theirs) = (unit(ours), unit(theirs));
     let diff: Vec<f64> = ours
         .iter()
         .zip(&theirs)
@@ -274,19 +138,25 @@ fn dominant_class(ds: &DecayDataset) -> String {
         .map_or_else(String::new, |(label, _)| label)
 }
 
-/// Compare every `LiveChart` spectrum that has branch inputs. Returns rows and skipped spectra.
-fn compare_all(golden: &Path) -> (Vec<Row>, Vec<String>) {
+/// Measured nuclear charge radii.
+fn read_radii(golden: &Path) -> Arc<ReferenceTable> {
     let csv = fs::read_to_string(golden.join("ground_states_ame_am2013.csv"))
         .expect("benchmark data is missing: run `python tools/harvest_benchmarks.py`");
-    let table = Arc::new(ReferenceTable::from_livechart_csv(&csv).expect("parse csv"));
-    let engine = |config: PhysicsConfig| {
-        // BetaShape 2.2 has no atomic overlap correction.
-        let config = PhysicsConfig {
-            atomic_overlap: false,
-            ..config
-        };
-        SpectrumEngine::new(config).with_reference_table(Arc::clone(&table))
+    Arc::new(ReferenceTable::from_livechart_csv(&csv).expect("parse csv"))
+}
+
+/// Engine for a comparison with `BetaShape` 2.2, which has no atomic overlap correction.
+fn engine_without_overlap(config: PhysicsConfig, radii: &Arc<ReferenceTable>) -> SpectrumEngine {
+    let config = PhysicsConfig {
+        atomic_overlap: false,
+        ..config
     };
+    SpectrumEngine::new(config).with_reference_table(Arc::clone(radii))
+}
+
+/// Compare every `LiveChart` spectrum that has branch inputs. Returns rows and skipped spectra.
+fn compare_all(golden: &Path, radii: &Arc<ReferenceTable>) -> (Vec<Row>, Vec<String>) {
+    let engine = |config| engine_without_overlap(config, radii);
     let analytical = engine(PhysicsConfig::analytical());
     let dirac = engine(PhysicsConfig::standard_dirac());
     let dirac_no_exchange = engine(PhysicsConfig {
@@ -351,10 +221,15 @@ fn median(rows: &[&Row], f: impl Fn(&Row) -> f64) -> f64 {
     }
 }
 
-fn render(rows: &[Row], skipped: &[String]) -> String {
+fn render(
+    rows: &[Row],
+    skipped: &[String],
+    measured: &[MeasuredComparison],
+    slopes: &[UniqueSlope],
+) -> String {
     let mut md = String::from(
         "# Comparison with BetaShape 2.2\n\n\
-         Generated by `crates/bspc-engine/examples/betashape_comparison.rs`. Do not edit by hand.\n\n\
+         Generated by `crates/bspc-engine/examples/betashape_comparison`. Do not edit by hand.\n\n\
          The reference is the IAEA LiveChart `bin_beta` data, which IAEA calculates with BetaShape 2.2 \
          ([LiveChart guide](https://www-nds.iaea.org/relnsd/vcharthtml/guide.html)). Both codes use the \
          same endpoints, intensities, and transition types (LiveChart `decay_rads`). BetaShape is a \
@@ -404,6 +279,8 @@ fn render(rows: &[Row], skipped: &[String]) -> String {
     if !skipped.is_empty() {
         let _ = writeln!(md, "\nNot compared: {}.", skipped.join(", "));
     }
+    md.push_str(&precise_measurements::render(measured));
+    md.push_str(&unique_slopes::render(slopes));
     md.push_str(
         "\n## Read this before you use the numbers\n\n\
          - By default, BetaShape uses a measured shape factor when it has one (option `ff=1` in the \
@@ -412,7 +289,11 @@ fn render(rows: &[Row], skipped: &[String]) -> String {
          - LiveChart uses BetaShape 2.2. Later versions exist, and version 2.3 changed how \
          transitions are classified. These results do not describe the later versions.\n\
          - BetaShape has the atomic overlap correction since version 2.3. It is off in `bspc` for this \
-         comparison, but on in all presets except `bare_fermi`.\n\n\
+         comparison, but on in all presets except `bare_fermi`.\n\
+         - For allowed decays, `bspc` averages the lepton waves over the nuclear volume and includes \
+         weak magnetism. These effects come from theory and are not fitted to a spectrum. They \
+         increased the median difference from BetaShape for allowed decays from 0.21% to 0.23%, \
+         which suggests that the LiveChart spectra do not contain them.\n\n\
          ## Sources\n\n\
          - Spectra and branch data: IAEA Nuclear Data Section, LiveChart of Nuclides, based on ENSDF.\n\
          - BetaShape: X. Mougeot, Appl. Radiat. Isot. 201, 111018 (2023), \
@@ -454,8 +335,16 @@ fn main() -> ExitCode {
     let has = |flag: &str| std::env::args().any(|a| a == flag);
     let root = repo_root();
     let limits_path = root.join("benchmarks/betashape_limits.json");
-    let (rows, skipped) = compare_all(&root.join("benchmarks/golden"));
-    let md = render(&rows, &skipped);
+    let golden = root.join("benchmarks/golden");
+    let radii = read_radii(&golden);
+    let (rows, skipped) = compare_all(&golden, &radii);
+    let bspc = engine_without_overlap(PhysicsConfig::standard_dirac(), &radii);
+    let md = render(
+        &rows,
+        &skipped,
+        &precise_measurements::compare_all(&golden, &bspc),
+        &unique_slopes::fit_all(&golden, &radii),
+    );
     println!("{md}");
 
     if has("--write") {

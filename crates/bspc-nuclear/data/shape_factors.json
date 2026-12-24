@@ -274,10 +274,10 @@
       "parent_z": 59,
       "parent_a": 144,
       "daughter_level_kev": 0.0,
-      "reference": "Daniel & Kaschl (1966) Nucl. Phys. 76, 97",
-      "param": {"Polynomial": {"a": 0.0376, "b": -0.118, "c": -0.0077}},
-      "measured_range_kev": [350.0, 2860.0],
-      "published_mean": {"endpoint_kev": 2997.4, "mean_energy_kev": 1219.55}
+      "reference": "Derbin et al., arXiv:2506.03716",
+      "param": {"Polynomial": {"a": -0.0301, "b": -0.101, "c": 0.0}},
+      "measured_range_kev": [250.0, 2997.4],
+      "note": "The fit includes finite nuclear size, screening, and radiative correction. It replaces the measurement of Daniel & Kaschl (1966)."
     },
     {
       "parent_z": 61,
@@ -481,10 +481,10 @@
       "parent_z": 83,
       "parent_a": 210,
       "daughter_level_kev": 0.0,
-      "reference": "Grau Carles (2005) Nucl. Instrum. Methods A 551, 312",
-      "param": {"Polynomial": {"a": -0.47, "b": 0.0, "c": 0.065}},
-      "measured_range_kev": [60.0, 600.0],
-      "published_mean": {"endpoint_kev": 1161.2, "mean_energy_kev": 317.29}
+      "reference": "Alekseev et al. (2020) Phys. Rev. C 102, 064329",
+      "param": {"Polynomial": {"a": -0.4470, "b": 0.0, "c": 0.0552}},
+      "measured_range_kev": [100.0, 1162.0],
+      "note": "The fit includes finite nuclear size, screening, and radiative correction. It replaces 1 - 0.47 W + 0.065 W^2 (Grau Carles 2005)."
     }
   ]
 }

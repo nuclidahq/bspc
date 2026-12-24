@@ -7,16 +7,16 @@ use std::sync::Arc;
 
 use bspc_ensdf::{DecayBranch, DecayDataset, ReferenceTable, elton_rms_radius_fm};
 use bspc_nuclear::{
-    ExperimentalShapeRegistry, NuclearMatrixElementProvider, ShapeFactorEntry,
-    woods_saxon_first_non_unique_entry,
+    ExperimentalShapeRegistry, NuclearLevel, NuclearMatrixElementProvider, ShapeFactorEntry,
+    SingleParticleTransition,
 };
 use bspc_physics::{
     AnalyticalFermiModel, BetaTransitionInput, BranchSpectrum, CoulombRatioModel,
     CustomNuclearShapeModel, DiracExchangeModel, EcTransitionInput, ExchangeModel, ExchangeScheme,
     ExchangeSettings, FermiFunctionModel, NoExchange, NoRadiative, NoScreening, RadiativeModel,
-    RecoilChannel, RoseScreeningModel, ScreeningModel, ShapeFactorModel,
+    RecoilChannel, RoseScreeningModel, ScreeningModel, ShapeFactorModel, SingleParticleShapeModel,
     SirlinHigherOrderRadiativeModel, SirlinRadiativeModel, SpectrumModels, StandardShapeModel,
-    TabulatedDiracModel, compute_beta_branch, compute_ec_branch,
+    TabulatedDiracModel, compute_beta_branch, compute_ec_branch, weak_magnetism_ratio,
 };
 use bspc_types::constants::kev_to_total_w;
 use bspc_types::{AtomicNumber, DecayMode, EnergyGrid, Nuclide, SpinParity, TransitionClass};
@@ -29,6 +29,9 @@ use crate::results::{BranchResult, DecayResult, EcBranchOutput};
 
 /// Number of energies in the table of numerical Dirac Fermi functions and Coulomb ratios.
 const DIRAC_TABLE_NODES: usize = 20;
+
+/// Number of energies in the table when it gives only the Coulomb ratios, which change slowly.
+const COULOMB_RATIO_TABLE_NODES: usize = 10;
 
 /// Number of energies in the table of atomic exchange corrections.
 const EXCHANGE_TABLE_NODES: usize = 24;
@@ -73,28 +76,59 @@ impl SpectrumEngine {
         self
     }
 
-    /// Look up a curated experimental or many-body shape factor for a non-unique transition,
-    /// optionally falling back to Woods-Saxon + $\Lambda_{\text{CVC}}$ for unmeasured 1NU branches.
-    fn lookup_custom_shape(
-        &self,
-        parent: Nuclide,
-        daughter: Nuclide,
-        transition_class: TransitionClass,
-        daughter_level_kev: f64,
-        w0: f64,
-        r_nuc_fm: f64,
-    ) -> Option<ShapeFactorEntry> {
-        let TransitionClass::NonUniqueForbidden(order) = transition_class else {
+    /// Look up a measured or many-body shape factor for an allowed or a non-unique transition.
+    fn supplied_shape(&self, parent: Nuclide, branch: &DecayBranch) -> Option<ShapeFactorEntry> {
+        if matches!(branch.transition_class, TransitionClass::UniqueForbidden(_)) {
             return None;
-        };
-        let measured_or_supplied = self
-            .nme_provider
-            .as_ref()
-            .and_then(|provider| provider.lookup(parent, daughter_level_kev));
-        if measured_or_supplied.is_some() || !self.config.use_woods_saxon_fallback || order != 1 {
-            return measured_or_supplied;
         }
-        woods_saxon_first_non_unique_entry(parent, daughter, daughter_level_kev, w0, r_nuc_fm)
+        let provider = self.nme_provider.as_ref()?;
+        provider.lookup(parent, branch.daughter_level_kev.value)
+    }
+
+    /// One-nucleon model of a first-forbidden branch, if it is switched on and can describe the
+    /// measured spins of the two levels.
+    fn single_particle_transition(
+        &self,
+        dataset: &DecayDataset,
+        branch: &DecayBranch,
+    ) -> Option<SingleParticleTransition> {
+        let is_first_forbidden = branch.transition_class == TransitionClass::NonUniqueForbidden(1);
+        // The lepton waves are regular at the center only in a nucleus with a finite size.
+        let can_calculate = self.config.use_woods_saxon_fallback && self.config.finite_nuclear_size;
+        if !is_first_forbidden || !can_calculate {
+            return None;
+        }
+        let parent = NuclearLevel {
+            nuclide: dataset.parent.nuclide,
+            spin_parity: *dataset.parent.spin_parities.first()?,
+        };
+        let daughter = NuclearLevel {
+            nuclide: dataset.daughter,
+            spin_parity: *branch.daughter_spin_parities.first()?,
+        };
+        SingleParticleTransition::between(parent, daughter)
+    }
+
+    /// Choose the shape factor: supplied if known, then the one-nucleon model, then the closed
+    /// formulas.
+    fn shape_model(
+        &self,
+        supplied: Option<ShapeFactorEntry>,
+        dataset: &DecayDataset,
+        branch: &DecayBranch,
+        w0: f64,
+        potentials: Option<&PotentialPair>,
+    ) -> Box<dyn ShapeFactorModel> {
+        if let Some(entry) = supplied {
+            return Box::new(CustomNuclearShapeModel::new(entry));
+        }
+        let Some(transition) = self.single_particle_transition(dataset, branch) else {
+            return Box::new(StandardShapeModel);
+        };
+        let potentials = potentials.expect("forbidden decays build the atomic potentials");
+        let daughter = potentials.daughter.as_ref();
+        let model = SingleParticleShapeModel::build(&transition, daughter, w0);
+        Box::new(model.expect("validated beta branch"))
     }
 
     /// Resolve the nuclear charge radius: measured if known, otherwise parameterized.
@@ -145,18 +179,32 @@ impl SpectrumEngine {
         Box::new(model.expect("validated beta branch"))
     }
 
-    /// Solve the Dirac equation for the electron, or return `None` for the analytical solver.
+    /// Whether a shape factor with these partial waves takes its Coulomb ratios $\lambda_k$ from the
+    /// Dirac equation, also with the analytical Fermi function.
+    ///
+    /// The closed formula for $\lambda_k$ is for a point nucleus. For $\lambda_2$ it is 1% too low at
+    /// $Z = 40$ and 8% too low at $Z = 82$.
+    const fn needs_dirac_coulomb_ratios(&self, max_partial_wave: u32) -> bool {
+        self.config.finite_nuclear_size && max_partial_wave > 1
+    }
+
+    /// Solve the Dirac equation for the electron, or return `None` when closed formulas are enough.
     fn dirac_model(
         &self,
         input: &BetaTransitionInput,
         potentials: Option<&PotentialPair>,
         max_partial_wave: u32,
     ) -> Option<TabulatedDiracModel> {
-        let label = match self.config.lepton_solver {
-            LeptonSolverKind::Analytical => return None,
-            LeptonSolverKind::DiracFermi2p => "Dirac (Fermi-2p + Moliere)",
-            LeptonSolverKind::DiracDhfs => "Dirac (Uniform-sphere + DHFS SCF)",
-            LeptonSolverKind::DiracMoliere => "Dirac (Uniform-sphere + Moliere)",
+        let (label, n_nodes) = match self.config.lepton_solver {
+            LeptonSolverKind::Analytical if !self.needs_dirac_coulomb_ratios(max_partial_wave) => {
+                return None;
+            }
+            LeptonSolverKind::Analytical => ("Dirac Coulomb ratios", COULOMB_RATIO_TABLE_NODES),
+            LeptonSolverKind::DiracFermi2p => ("Dirac (Fermi-2p + Moliere)", DIRAC_TABLE_NODES),
+            LeptonSolverKind::DiracDhfs => ("Dirac (Uniform-sphere + DHFS SCF)", DIRAC_TABLE_NODES),
+            LeptonSolverKind::DiracMoliere => {
+                ("Dirac (Uniform-sphere + Moliere)", DIRAC_TABLE_NODES)
+            }
         };
         let potentials = potentials.expect("Dirac solver builds the atomic potentials");
         let model = TabulatedDiracModel::build(
@@ -164,40 +212,38 @@ impl SpectrumEngine {
             input.mode,
             kev_to_total_w(input.endpoint_kev),
             max_partial_wave,
-            DIRAC_TABLE_NODES,
+            n_nodes,
             label,
         );
         Some(model.expect("validated beta branch"))
     }
 
-    /// Evaluate a single $\beta^\pm$ branch with the models that the configuration selects.
+    /// Evaluate a validated $\beta^\pm$ branch with the models that the configuration selects.
     fn evaluate_beta_branch(
         &self,
         input: &BetaTransitionInput,
         grid: &EnergyGrid,
         z_parent: AtomicNumber,
         potentials: Option<&PotentialPair>,
-        custom_shape: Option<ShapeFactorEntry>,
-    ) -> Result<BranchSpectrum, EngineError> {
-        input.validate()?;
-        let shape: Box<dyn ShapeFactorModel> = match custom_shape {
-            Some(entry) => Box::new(CustomNuclearShapeModel::new(entry)),
-            None => Box::new(StandardShapeModel),
-        };
+        shape: &dyn ShapeFactorModel,
+    ) -> BranchSpectrum {
         let max_partial_wave = shape.max_partial_wave(input.transition_class);
         let exchange = self.exchange_model(input, z_parent, potentials, max_partial_wave);
         let dirac = self.dirac_model(input, potentials, max_partial_wave);
         let analytical = AnalyticalFermiModel {
             include_finite_size: self.config.finite_nuclear_size,
         };
-        let analytical: (&dyn FermiFunctionModel, &dyn CoulombRatioModel) =
-            (&analytical, &analytical);
-        let (fermi, coulomb_ratios) = dirac.as_ref().map_or(analytical, |m| (m, m));
+        let coulomb_ratios: &dyn CoulombRatioModel = match &dirac {
+            Some(dirac) => dirac,
+            None => &analytical,
+        };
         // The Dirac solutions already contain the screening of the atomic potential.
-        let screening: &dyn ScreeningModel = if dirac.is_none() && self.config.atomic_screening {
-            &RoseScreeningModel
-        } else {
-            &NoScreening
+        let (fermi, screening): (&dyn FermiFunctionModel, &dyn ScreeningModel) = match &dirac {
+            Some(dirac) if self.config.lepton_solver != LeptonSolverKind::Analytical => {
+                (dirac, &NoScreening)
+            }
+            _ if self.config.atomic_screening => (&analytical, &RoseScreeningModel),
+            _ => (&analytical, &NoScreening),
         };
         let models = SpectrumModels {
             fermi,
@@ -205,14 +251,27 @@ impl SpectrumEngine {
             screening,
             exchange: exchange.as_ref(),
             radiative: radiative_model(self.config.radiative),
-            shape: shape.as_ref(),
+            shape,
         };
-        compute_beta_branch(input, grid, &models).map_err(EngineError::from)
+        compute_beta_branch(input, grid, &models).expect("validated beta branch")
+    }
+
+    /// Whether a branch of `dataset` needs $\lambda_k$ of the finite nucleus.
+    fn uses_dirac_coulomb_ratios(&self, dataset: &DecayDataset) -> bool {
+        dataset.branches.iter().any(|branch| {
+            let supplied_waves = self
+                .nme_provider
+                .as_ref()
+                .and_then(|p| p.lookup(dataset.parent.nuclide, branch.daughter_level_kev.value))
+                .map_or(1, |entry| entry.param.max_partial_wave());
+            let is_forbidden = branch.transition_class != TransitionClass::Allowed;
+            self.config.finite_nuclear_size && (is_forbidden || supplied_waves > 1)
+        })
     }
 
     /// Build the optional atomic potentials for the beta branches and for the EC branches.
     ///
-    /// Beta branches need potentials for numerical Dirac solvers or atomic exchange, and use the
+    /// Beta branches need potentials for numerical Dirac solutions or atomic exchange, and use the
     /// configured screening and nuclear-size options. EC branches always use the screened,
     /// finite-size atom: a bare or point-nucleus atom gives no physical capture probabilities.
     fn build_dataset_potentials(
@@ -226,6 +285,7 @@ impl SpectrumEngine {
         };
         let beta = if self.config.lepton_solver != LeptonSolverKind::Analytical
             || self.config.atomic_exchange != ExchangeKind::None
+            || self.uses_dirac_coulomb_ratios(dataset)
         {
             Some(build(&self.config)?)
         } else {
@@ -264,6 +324,7 @@ impl SpectrumEngine {
             return Ok(None);
         };
         let parent = dataset.parent.nuclide;
+        let supplied_shape = self.supplied_shape(parent, branch);
         let input = BetaTransitionInput {
             z_daughter: dataset.daughter.z(),
             mass_number: dataset.daughter.a(),
@@ -280,18 +341,17 @@ impl SpectrumEngine {
                 &dataset.parent.spin_parities,
                 &branch.daughter_spin_parities,
             ),
-            include_weak_magnetism: self.config.weak_magnetism,
+            // A supplied shape factor already contains the nuclear volume and weak magnetism.
+            include_nuclear_volume: self.config.finite_nuclear_size && supplied_shape.is_none(),
+            weak_magnetism_ratio: (self.config.weak_magnetism && supplied_shape.is_none()).then(
+                || weak_magnetism_ratio(dataset.daughter.z(), dataset.daughter.a(), branch.mode),
+            ),
         };
-        let custom_shape = self.lookup_custom_shape(
-            parent,
-            dataset.daughter,
-            branch.transition_class,
-            branch.daughter_level_kev.value,
-            kev_to_total_w(endpoint.value),
-            radius.uniform_fm(),
-        );
+        input.validate()?;
+        let w0 = kev_to_total_w(endpoint.value);
+        let shape = self.shape_model(supplied_shape, dataset, branch, w0, potentials);
         let spectrum =
-            self.evaluate_beta_branch(&input, grid, parent.z(), potentials, custom_shape)?;
+            self.evaluate_beta_branch(&input, grid, parent.z(), potentials, shape.as_ref());
         Ok(Some(BranchResult {
             mode: branch.mode,
             transition_class: branch.transition_class,
@@ -551,7 +611,94 @@ mod tests {
             assert!((ratio - 1.0).abs() < 5.0e-3, "{entry:?}: {ratio}");
             checked += 1;
         }
-        assert_eq!(checked, 45);
+        assert_eq!(checked, 43);
+    }
+
+    /// ¹⁴C, an allowed decay with strong weak magnetism.
+    fn c14_dataset() -> DecayDataset {
+        let mut ds = parse_first_decay(CO60_ENSDF).expect("parse co60");
+        let mass = MassNumber::new(14).expect("a");
+        let nuclide =
+            |z: u8| Nuclide::new(AtomicNumber::new(z).expect("z"), mass).expect("nuclide");
+        ds.parent.nuclide = nuclide(6);
+        ds.daughter = nuclide(7);
+        ds.branches.truncate(1);
+        let branch = &mut ds.branches[0];
+        branch.transition_class = TransitionClass::Allowed;
+        branch.daughter_level_kev = bspc_types::Uncertain::exact(0.0);
+        branch.endpoint_kev = Some(bspc_types::Uncertain::exact(156.476));
+        ds
+    }
+
+    #[test]
+    fn c14_spectrum_has_strong_weak_magnetism() {
+        let grid = EnergyGrid::linear_kev(0.0, 156.476, 3).expect("grid");
+        let mean = |weak_magnetism| {
+            let config = PhysicsConfig {
+                weak_magnetism,
+                ..PhysicsConfig::analytical()
+            };
+            let result = SpectrumEngine::new(config).compute_dataset(&c14_dataset(), &grid);
+            result.expect("spectrum").mean_energy_kev
+        };
+        // The negative slope moves the mean energy down by about 1%.
+        let change = mean(true) / mean(false) - 1.0;
+        assert!((-0.02..-0.005).contains(&change), "{change}");
+    }
+
+    #[test]
+    fn supplied_shape_factor_of_an_allowed_decay_replaces_the_calculated_one() {
+        let supplied = |param: &str| {
+            let json = format!(
+                r#"{{"entries":[{{"parent_z":6,"parent_a":14,"daughter_level_kev":0.0,
+                "reference":"user","param":{param}}}]}}"#
+            );
+            Arc::new(ExperimentalShapeRegistry::from_json(&json).expect("registry"))
+        };
+        let grid = EnergyGrid::linear_kev(0.0, 156.476, 3).expect("grid");
+        let mean = |param: &str, weak_magnetism| {
+            let config = PhysicsConfig {
+                weak_magnetism,
+                ..PhysicsConfig::analytical()
+            };
+            let engine = SpectrumEngine::new(config).with_nme_provider(supplied(param));
+            let result = engine.compute_dataset(&c14_dataset(), &grid);
+            result.expect("spectrum").mean_energy_kev
+        };
+        let constant = r#"{"Polynomial":{"a":0.0,"b":0.0,"c":0.0}}"#;
+        assert_eq!(mean(constant, true), mean(constant, false));
+        // This shape uses the second partial wave, so the engine needs the atomic potential.
+        let second_wave = r#"{"SecondNonUnique":{"c0":1.0,"c1":0.5}}"#;
+        assert!(mean(second_wave, true) > 0.0);
+    }
+
+    #[test]
+    fn analytical_preset_uses_finite_nucleus_coulomb_ratios() {
+        // 204Tl, where the point-nucleus lambda_2 gives a mean energy that is 1% too low
+        let mut tl = parse_first_decay(CO60_ENSDF).expect("parse co60");
+        let mass = MassNumber::new(204).expect("a");
+        let nuclide =
+            |z: u8| Nuclide::new(AtomicNumber::new(z).expect("z"), mass).expect("nuclide");
+        tl.parent.nuclide = nuclide(81);
+        tl.daughter = nuclide(82);
+        tl.branches.truncate(1);
+        tl.branches[0].transition_class = TransitionClass::UniqueForbidden(1);
+        tl.branches[0].endpoint_kev = Some(bspc_types::Uncertain::exact(763.4));
+        let grid = EnergyGrid::linear_kev(0.0, 763.4, 3).expect("grid");
+        let mean_kev = |config| {
+            let result = SpectrumEngine::new(config).compute_dataset(&tl, &grid);
+            result.expect("spectrum").mean_energy_kev
+        };
+        let analytical = mean_kev(PhysicsConfig::analytical());
+        let dirac = mean_kev(PhysicsConfig {
+            atomic_exchange: ExchangeKind::None,
+            radiative: RadiativeKind::Sirlin,
+            ..PhysicsConfig::standard_dirac()
+        });
+        assert!(
+            (analytical / dirac - 1.0).abs() < 3e-3,
+            "{analytical} {dirac}"
+        );
     }
 
     #[test]
@@ -715,51 +862,63 @@ mod tests {
         ));
     }
 
+    /// Beta decay of 141Ce to the first excited state of 141Pr, 7/2- to 5/2+ or 7/2+.
+    fn ce141_to(level_kev: &str, spin: &str) -> DecayDataset {
+        let text = format!(
+            concat!(
+                "141PR   141CE B- DECAY (32.508 D)                                               \n",
+                "141CE  P 0.0         7/2-              32.508 D  13             580.4     11    \n",
+                "141PR  N 1.0         1.0       1         1.0                                    \n",
+                "141PR  L {:<10}  {:<18}                                                \n",
+                "141PR  B             100       7.0                                          1   \n",
+            ),
+            level_kev, spin
+        );
+        let mut dataset = parse_first_decay(&text).expect("parse ce141");
+        dataset.branches[0].transition_class = TransitionClass::NonUniqueForbidden(1);
+        dataset
+    }
+
     #[test]
-    fn woods_saxon_fallback_wiring() {
-        let nuc = |z: u8, a: u16| {
-            Nuclide::new(
-                AtomicNumber::new(z).expect("z"),
-                MassNumber::new(a).expect("a"),
-            )
-            .expect("nuclide")
+    fn single_particle_model_needs_its_switch_and_a_finite_nucleus() {
+        let dataset = ce141_to("145.4434", "7/2+");
+        let finds_model = |config: PhysicsConfig, dataset: &DecayDataset| {
+            SpectrumEngine::new(config)
+                .single_particle_transition(dataset, &dataset.branches[0])
+                .is_some()
         };
-        let nu1 = TransitionClass::NonUniqueForbidden(1);
-        let mut cfg = PhysicsConfig::analytical();
-        cfg.use_woods_saxon_fallback = true;
-        let engine = SpectrumEngine::new(cfg);
+        let mut config = PhysicsConfig::analytical();
+        config.use_woods_saxon_fallback = false;
+        assert!(!finds_model(config, &dataset));
+        config.use_woods_saxon_fallback = true;
+        assert!(finds_model(config, &dataset));
+        config.finite_nuclear_size = false;
+        assert!(!finds_model(config, &dataset));
 
-        // Registry hit (210Bi) wins over the fallback
-        let bi = engine
-            .lookup_custom_shape(nuc(83, 210), nuc(84, 210), nu1, 0.0, 3.2, 7.2)
-            .expect("210Bi registry entry");
-        assert!(!bi.reference.contains("Woods-Saxon"));
+        config.finite_nuclear_size = true;
+        let mut allowed = dataset.clone();
+        allowed.branches[0].transition_class = TransitionClass::Allowed;
+        assert!(!finds_model(config, &allowed));
+        let mut unknown_spin = dataset;
+        unknown_spin.branches[0].daughter_spin_parities.clear();
+        assert!(!finds_model(config, &unknown_spin));
+        unknown_spin.parent.spin_parities.clear();
+        assert!(!finds_model(config, &unknown_spin));
+    }
 
-        // Unmeasured 141Ce -> 141Pr (1f7/2 -> 1d5/2) uses the single-particle estimate
-        let ce = engine
-            .lookup_custom_shape(nuc(58, 141), nuc(59, 141), nu1, 1000.0, 1.9, 6.2)
-            .expect("141Ce estimate");
-        assert!(ce.reference.contains("Woods-Saxon"));
-
-        // 60Co -> 60Ni orbitals (0f5/2 -> 0f7/2) cannot form a 1NU pair: no estimate
-        let mut ds = parse_first_decay(CO60_ENSDF).expect("parse co60");
-        ds.branches[0].transition_class = nu1;
-        assert!(
-            engine
-                .lookup_custom_shape(ds.parent.nuclide, ds.daughter, nu1, 0.0, 2.0, 4.8)
-                .is_none()
-        );
-        let grid = EnergyGrid::linear_kev(0.0, 400.0, 81).expect("grid");
-        let res = engine.compute_dataset(&ds, &grid).expect("compute");
-        let orig_ep = ds.branches[0].endpoint_kev.expect("ep").value;
-        assert!((res.branches[0].endpoint_kev - orig_ep).abs() < 1e-12);
-
-        // Fallback disabled: no estimate
-        let no_ws = SpectrumEngine::new(PhysicsConfig::analytical());
-        assert!(
-            no_ws
-                .lookup_custom_shape(nuc(58, 141), nuc(59, 141), nu1, 1000.0, 1.9, 6.2)
-                .is_none()
-        );
+    #[test]
+    fn supplied_shape_wins_over_the_single_particle_model() {
+        let dataset = ce141_to("145.4434", "7/2+");
+        let grid = EnergyGrid::linear_kev(0.0, 440.0, 89).expect("grid");
+        let mut config = PhysicsConfig::analytical();
+        config.use_woods_saxon_fallback = true;
+        let shape_of = |config: PhysicsConfig| {
+            let result = SpectrumEngine::new(config).compute_dataset(&dataset, &grid);
+            let branch = result.expect("compute").branches.remove(0);
+            branch.spectrum.provenance.shape_factor_source
+        };
+        assert!(shape_of(config).contains("Beekhuis"));
+        config.use_experimental_shapes = false;
+        assert!(shape_of(config).contains("1f7/2 -> 0g7/2"));
     }
 }

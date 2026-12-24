@@ -11,10 +11,10 @@ Production-grade **ENSDF beta-decay and electron-capture spectrum library** in *
   - Atomic overlap: the daughter atom keeps a mean excitation energy of 30 to 230 eV, because its orbitals differ from those of the parent atom (Bahcall 1963; Hayen et al. 2018).
   - Relativistic Electron Capture ($P_K, P_{L_1}, P_{L_2}, P_{L_3}, P_M, P_{N+}$, Bahcall/Vatai $B_x$, unique 1st-forbidden $L_3$, competing $EC/\beta^+$ ratios, and atomic $K$/$L$ X-ray & Auger relaxation).
   - Sirlin (1967) $O(\alpha)$ + Sirlin–Zucchini / Wilkinson $O(Z\alpha^2, Z^2\alpha^3)$ radiative corrections, Knipp–Uhlenbeck–Bloch internal bremsstrahlung, and kinematic nuclear recoil.
-  - Non-unique forbidden nuclear structure: radial Woods–Saxon + spin-orbit + Coulomb nucleon solver, Wigner 3j/9j single-particle form factors, $\Lambda_{\text{CVC}}$, curated experimental shape-factor registry, and pluggable `NuclearMatrixElementProvider` trait.
+  - Non-unique forbidden nuclear structure: radial Woods–Saxon + spin-orbit + Coulomb nucleon solver, optional one-nucleon model of first-forbidden decays with exact lepton waves ([comparison with measurements](docs/FIRST_FORBIDDEN.md)), curated experimental shape-factor registry, and pluggable `NuclearMatrixElementProvider` trait.
   - Linear sensitivity and Gaussian Monte Carlo uncertainty propagation (random seed unless given; the seed used is returned).
 - **Strict Empirical Validation**: Validated across all 81 harvested LNHB DDEP ENSDF files and IAEA LiveChart / AME2020 / Angeli–Marinova (2013) reference datasets.
-- **Measured Spectra**: Compared with the ²¹⁰Pb spectrum measured from 0 keV, with the ²⁴¹Pu spectrum, and with published shape factors ([docs/MEASURED.md](docs/MEASURED.md)).
+- **Measured Spectra**: Compared with the ²¹⁰Pb spectrum measured from 0 keV, with the ²⁴¹Pu spectrum, and with published shape factors ([docs/MEASURED.md](docs/MEASURED.md)). [docs/BETASHAPE.md](docs/BETASHAPE.md) gives the distance of BetaShape 2.2 from recent precise measurements of ²¹⁰Bi, ⁹⁹Tc, and ¹⁴⁴Pr.
 - **Engineering Quality**: SOLID trait-driven architecture, `#![deny(unsafe_code)]` across all 8 core Rust crates, **100.00% Rust line & region coverage**, and **100.00% Python branch coverage**.
 
 ## Benchmark Data
@@ -127,7 +127,7 @@ cargo run --release -p bspc-cli -- compute benchmarks/golden/ensdf/Bi-210.ens \
 | `high_precision` | 2-param Fermi | Molière (Dirac) | Löwdin (2023) | Sirlin + $O(Z\alpha^2, Z^2\alpha^3)$ |
 | `dhfs` | Uniform sphere | Self-consistent DHFS SCF | Löwdin (2023) | Sirlin + $O(Z\alpha^2, Z^2\alpha^3)$ |
 
-All presets except `bare_fermi` include the atomic overlap correction (`PhysicsConfig::atomic_overlap`).
+All presets except `bare_fermi` include the atomic overlap correction (`PhysicsConfig::atomic_overlap`), and take the Coulomb ratios $\lambda_k$ of forbidden decays from the Dirac equation for a finite nucleus.
 
 ## Development & Verification
 

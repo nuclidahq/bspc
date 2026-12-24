@@ -190,7 +190,7 @@ impl CoulombRatioModel for TabulatedDiracModel {
 #[cfg(test)]
 mod tests {
     use bspc_atomic::{BareNuclearPotential, UniformSphereNucleus};
-    use bspc_types::constants::fm_to_natural;
+    use bspc_types::constants::{fm_to_natural, kev_to_total_w};
     use bspc_types::{MassNumber, TransitionClass};
 
     use crate::fermi::{AnalyticalFermiModel, analytical_lambda_k};
@@ -227,6 +227,31 @@ mod tests {
         );
         assert!(numerical_fl_k(&pot, w, 1, DecayMode::ElectronCapture).is_err());
         assert!(numerical_lambda_k(&pot, w, 2, DecayMode::ElectronCapture).is_err());
+    }
+
+    #[test]
+    fn lambda_2_matches_an_independent_dirac_solution() {
+        // Reference: Runge-Kutta integration (SciPy DOP853) for a uniformly charged sphere without
+        // screening, with the amplitude from the average over eight periods.
+        let references = [
+            (40, 4.27, 45.57, 1.203_65),
+            (40, 4.27, 2164.6, 0.931_64),
+            (82, 5.48, 15.27, 2.992_91),
+            (82, 5.48, 725.2, 0.662_45),
+        ];
+        for (z, rms_fm, kinetic_kev, expected) in references {
+            let z = AtomicNumber::new(z).expect("z");
+            let radius_fm = (5.0_f64 / 3.0).sqrt() * rms_fm;
+            let nucleus = UniformSphereNucleus::new(z, radius_fm).expect("nucleus");
+            let pot = BareNuclearPotential::new(nucleus);
+            let w = kev_to_total_w(kinetic_kev);
+            let lambda_2 = numerical_lambda_k(&pot, w, 2, DecayMode::BetaMinus).expect("lambda_2");
+            let error = (lambda_2 / expected - 1.0).abs();
+            assert!(
+                error < 2e-4,
+                "{z:?} {kinetic_kev} keV: {lambda_2} vs {expected}"
+            );
+        }
     }
 
     #[test]

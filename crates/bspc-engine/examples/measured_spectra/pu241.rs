@@ -8,13 +8,16 @@ use bspc_ensdf::ReferenceTable;
 use rayon::prelude::*;
 use serde::Deserialize;
 
-use crate::atomic_models::{AtomicModel, CHECKED_MODEL, MODELS};
+use crate::atomic_models::{CHECKED_MODEL, MODELS};
+use crate::betashape::BetaShape;
 use crate::detector::Detector;
 use crate::fit::{EndpointScan, FittedEndpoint, Measurement, chi_square};
-use crate::transition::first_forbidden_branch;
+use crate::transition::{SpectrumModel, first_forbidden_branch};
 
 /// Data file below `benchmarks/golden/`.
 pub const FILE: &str = "measured/pu241_lee2026.json";
+/// `BetaShape` 2.2 spectrum below `benchmarks/golden/`.
+pub const BETASHAPE_FILE: &str = "livechart/241pu.json";
 /// The authors fit a resolution of 0.736(14) keV for Channel 0.
 const DETECTOR: Detector = Detector {
     sigma: 0.736,
@@ -34,9 +37,9 @@ const CHI2_LIMIT: f64 = 420.0;
 
 /// Endpoints for the fit of the endpoint.
 const ENDPOINT_SCAN: EndpointScan = EndpointScan {
-    start_kev: 21.8,
+    start_kev: 21.6,
     step_kev: 0.05,
-    count: 9,
+    count: 17,
 };
 /// Name of the 241Pu signal in the published fit. All other components are backgrounds.
 const SIGNAL: &str = "pu241";
@@ -82,25 +85,24 @@ impl PublishedData {
     }
 }
 
-/// Results of one atomic model.
-struct ModelResult {
-    name: &'static str,
+/// Fit of one calculation to the measurement.
+struct FitResult {
+    name: String,
     best_endpoint: FittedEndpoint,
     /// Chi-square with the best endpoint.
     chi_square: f64,
 }
 
-impl ModelResult {
-    fn new(model: &AtomicModel, measurement: &Measurement, radii: &Arc<ReferenceTable>) -> Self {
-        let engine = model.engine(radii);
+impl FitResult {
+    fn new(name: String, model: &dyn SpectrumModel, measurement: &Measurement) -> Self {
         let chi_square_at = |endpoint_kev: f64| {
             let decay = first_forbidden_branch(94, 241, 0.0, endpoint_kev);
-            let spectrum = DETECTOR.measured_spectrum(&engine, &decay, &measurement.energies_kev);
+            let spectrum = DETECTOR.measured_spectrum(model, &decay, &measurement.energies_kev);
             chi_square(&measurement.fit_residuals(&spectrum))
         };
         let best_endpoint = ENDPOINT_SCAN.best_endpoint(chi_square_at);
         Self {
-            name: model.name,
+            name,
             chi_square: chi_square_at(best_endpoint.energy_kev),
             best_endpoint,
         }
@@ -111,19 +113,24 @@ impl ModelResult {
 pub struct Comparison {
     points: usize,
     published_chi_square: f64,
-    models: Vec<ModelResult>,
+    betashape: FitResult,
+    models: Vec<FitResult>,
 }
 
 impl Comparison {
-    pub fn new(json: &str, radii: &Arc<ReferenceTable>) -> Self {
+    pub fn new(json: &str, betashape: &BetaShape, radii: &Arc<ReferenceTable>) -> Self {
         let published: PublishedData = serde_json::from_str(json).expect("parse 241Pu data");
         let measurement = published.measurement();
         Self {
             points: measurement.counts.len(),
             published_chi_square: chi_square(&published.published_residuals()),
+            betashape: FitResult::new("BetaShape 2.2".into(), betashape, &measurement),
             models: MODELS
                 .par_iter()
-                .map(|model| ModelResult::new(model, &measurement, radii))
+                .map(|model| {
+                    let name = format!("`bspc`: {}", model.name);
+                    FitResult::new(name, &model.engine(radii), &measurement)
+                })
                 .collect(),
         }
     }
@@ -161,10 +168,10 @@ impl Comparison {
             DETECTOR.sigma,
             self.published_chi_square
         );
-        for model in &self.models {
+        for model in std::iter::once(&self.betashape).chain(&self.models) {
             let _ = writeln!(
                 md,
-                "| `bspc`: {} | {:.0} | {:.3} ± {:.3} |",
+                "| {} | {:.0} | {:.3} ± {:.3} |",
                 model.name,
                 model.chi_square,
                 model.best_endpoint.energy_kev,
@@ -173,6 +180,10 @@ impl Comparison {
         }
         md.push_str(
             "\n- The measurement needs the exchange correction: without it, χ² is much larger.\n\
+             - BetaShape 2.2 does not agree with this measurement. Its spectrum is almost the same \
+             as a spectrum without exchange and with the shape factor 1 − 1.9582W + 0.96078W² of an \
+             older measurement (1 to 21 keV). That shape factor increases the density near the \
+             endpoint by 17%, which this measurement does not show.\n\
              - All `bspc` models include the atomic overlap correction: the daughter atom keeps \
              0.22 keV of the decay energy. The authors use the same approximation, so their endpoint \
              is not an independent test of it.\n\
