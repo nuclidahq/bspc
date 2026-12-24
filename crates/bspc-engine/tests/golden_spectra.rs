@@ -78,8 +78,12 @@ fn validates_dirac_exchange_on_low_energy_golden_nuclides() {
     let dir = golden_dir();
     let ref_csv = fs::read_to_string(dir.join("ground_states_ame_am2013.csv")).expect("csv");
     let ref_table = Arc::new(ReferenceTable::from_livechart_csv(&ref_csv).expect("parse csv"));
-    let engine =
-        SpectrumEngine::new(PhysicsConfig::standard_dirac()).with_reference_table(ref_table);
+    // The evaluated means also exclude the atomic overlap correction.
+    let config = PhysicsConfig {
+        atomic_overlap: false,
+        ..PhysicsConfig::standard_dirac()
+    };
+    let engine = SpectrumEngine::new(config).with_reference_table(ref_table);
 
     // (LNHB filename, expected <E_beta> keV from IAEA LiveChart/DDEP, max relative diff %)
     // The evaluated means exclude atomic exchange; exchange lowers the 63Ni mean by about 1.8%

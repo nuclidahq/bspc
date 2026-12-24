@@ -16,7 +16,8 @@ pub mod spectrum;
 pub mod traits;
 
 pub use binding_energies::{
-    atomic_binding_mismatch_kev, experimental_binding_energy_kev, total_atomic_binding_kev,
+    atomic_binding_mismatch_kev, experimental_binding_energy_kev, mean_atomic_excitation_kev,
+    total_atomic_binding_kev,
 };
 pub use bremsstrahlung::{
     InternalBremsstrahlungResult, compute_internal_bremsstrahlung, kub_lewis_ford_kernel,

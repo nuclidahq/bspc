@@ -123,11 +123,35 @@ pub fn experimental_binding_energy_kev(z: AtomicNumber, n: u8, kappa: i32) -> Op
     if ev > 0.0 { Some(ev * 1.0e-3) } else { None }
 }
 
+/// Terms $(a, n)$ of the total atomic binding energy $B_{\text{tot}}(Z) = \sum a Z^n$ in eV.
+const BINDING_TERMS_EV: [(f64, f64); 2] = [(14.4381, 2.39), (1.55468e-6, 5.35)];
+
 /// Relativistic total atomic electron binding energy $B_{\text{tot}}(Z)$ in keV
 /// (Huang, Aoyagi, Chen & Crasemann 1976 / AME2020 parameterization).
 pub fn total_atomic_binding_kev(z: AtomicNumber) -> f64 {
     let zf = f64::from(z.value());
-    (14.4381 * zf.powf(2.39) + 1.55468e-6 * zf.powf(5.35)) * 1.0e-3
+    BINDING_TERMS_EV
+        .iter()
+        .map(|(coefficient, power)| coefficient * zf.powf(*power))
+        .sum::<f64>()
+        * 1.0e-3
+}
+
+/// Mean excitation energy of the daughter atom after a $\beta^\pm$ decay, in keV:
+/// $\overline{\Delta E}_{\text{ex}} = \frac{1}{2}\,\partial^2 B_{\text{tot}} / \partial Z^2$ (Bahcall 1963).
+///
+/// The nuclear charge changes suddenly, so the electrons still have the orbitals of the parent
+/// atom, which overlap only partly with those of the daughter atom. The atom is then left with
+/// shake-up and shake-off excitations. The energy is relative to the neutral daughter atom, as is a
+/// decay energy from atomic masses. For tritium the exact value is 38.2 eV: 13.6 eV of excitation
+/// and 24.6 eV to ionize helium. This smooth formula gives 31.4 eV.
+pub fn mean_atomic_excitation_kev(z_daughter: AtomicNumber) -> f64 {
+    let zf = f64::from(z_daughter.value());
+    let second_derivative_ev: f64 = BINDING_TERMS_EV
+        .iter()
+        .map(|(coefficient, power)| coefficient * power * (power - 1.0) * zf.powf(power - 2.0))
+        .sum();
+    0.5 * second_derivative_ev * 1.0e-3
 }
 
 /// Atomic electron binding energy mismatch $\Delta B_{\text{atom}} = B(Z_d) - B(Z_p)$ in keV.
@@ -137,6 +161,10 @@ pub fn atomic_binding_mismatch_kev(z_parent: AtomicNumber, z_daughter: AtomicNum
 
 #[cfg(test)]
 mod tests {
+    use bspc_atomic::{DhfsPotential, UniformSphereNucleus};
+    use bspc_math::integrate_trapezoid;
+    use bspc_types::constants::{ELECTRON_MASS_KEV, FINE_STRUCTURE_ALPHA};
+
     use super::*;
 
     #[test]
@@ -162,6 +190,43 @@ mod tests {
         let am = AtomicNumber::new(95).expect("Am");
         assert!(experimental_binding_energy_kev(am, 1, -1).is_none());
     }
+
+    #[test]
+    fn atomic_excitation_agrees_with_published_values_and_with_orbitals() {
+        let excitation_ev =
+            |z: u8| 1.0e3 * mean_atomic_excitation_kev(AtomicNumber::new(z).expect("z"));
+        // Second derivative of Hayen et al., Rev. Mod. Phys. 90, 015008 (2018)
+        for z in [2_u8, 7, 28, 56, 84, 95] {
+            let zf = f64::from(z);
+            let second_derivative = 44.2 * zf.powf(0.41) + 2.3196e-7 * zf.powf(4.45);
+            assert!(
+                (2.0 * excitation_ev(z) / second_derivative - 1.0).abs() < 0.08,
+                "Z={z}"
+            );
+        }
+
+        // The energy of the parent orbitals in the daughter atom is -alpha <1/r> for each unit of
+        // charge, so half the change of alpha <1/r> between the atoms is the excitation energy.
+        let attraction_ev = |z: u8| {
+            let nucleus = UniformSphereNucleus::new(AtomicNumber::new(z).expect("z"), 3.0);
+            let atom = DhfsPotential::solve_scf(nucleus.expect("nucleus"), 100, 1.0e-5);
+            let orbitals = atom.expect("converged atom").orbitals;
+            let inverse_radius = orbitals.iter().map(|(subshell, orbital)| {
+                let density: Vec<f64> = (0..orbital.r_grid.len())
+                    .map(|i| orbital.p_grid[i].hypot(orbital.q_grid[i]).powi(2) / orbital.r_grid[i])
+                    .collect();
+                let mean = integrate_trapezoid(&orbital.r_grid, &density).expect("grid");
+                f64::from(subshell.electrons) * mean
+            });
+            inverse_radius.sum::<f64>() * FINE_STRUCTURE_ALPHA * ELECTRON_MASS_KEV * 1.0e3
+        };
+        let from_orbitals = 0.25 * (attraction_ev(17) - attraction_ev(15));
+        assert!(
+            (excitation_ev(16) / from_orbitals - 1.0).abs() < 0.03,
+            "{from_orbitals}"
+        );
+    }
+
     #[test]
     fn binding_mismatch_of_nickel_and_copper() {
         let nickel = AtomicNumber::new(28).expect("Ni");

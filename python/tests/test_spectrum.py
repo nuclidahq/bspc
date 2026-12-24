@@ -42,6 +42,7 @@ def test_sr90_spectrum_and_numpy_arrays() -> None:
     assert b.mode == "BetaMinus"
     assert b.transition_class == "1U"
     assert abs(b.endpoint_kev - 545.9) < 0.1
+    assert 0.09 < b.atomic_excitation_kev < 0.12
     assert abs(b.intensity_percent - 100.0) < 0.1
     assert b.log_ft is not None
     assert b.beta_pdf.shape == (561,)
@@ -55,7 +56,8 @@ def test_dirac_presets_and_electron_capture() -> None:
     grid_ni = bspc.EnergyGrid.linear_kev(0.0, 70.0, 141)
     dirac_engine = bspc.SpectrumEngine(bspc.PhysicsConfig.standard_dirac())
     ni_res = dirac_engine.compute(ni63, grid_ni)
-    assert abs(ni_res.mean_energy_kev - 17.44) < 0.5
+    # The evaluated mean has no exchange and no atomic overlap: both make the mean lower.
+    assert 0.0 < 17.44 - ni_res.mean_energy_kev < 0.6
 
     h3 = bspc.DecayDataset.from_ensdf_file(str(GOLDEN_DIR / "ensdf" / "H-3.ens"))[0]
     grid_h3 = bspc.EnergyGrid.linear_kev(0.0, 19.0, 96)

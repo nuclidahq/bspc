@@ -279,7 +279,14 @@ fn compare_all(golden: &Path) -> (Vec<Row>, Vec<String>) {
     let csv = fs::read_to_string(golden.join("ground_states_ame_am2013.csv"))
         .expect("benchmark data is missing: run `python tools/harvest_benchmarks.py`");
     let table = Arc::new(ReferenceTable::from_livechart_csv(&csv).expect("parse csv"));
-    let engine = |c: PhysicsConfig| SpectrumEngine::new(c).with_reference_table(Arc::clone(&table));
+    let engine = |config: PhysicsConfig| {
+        // BetaShape 2.2 has no atomic overlap correction.
+        let config = PhysicsConfig {
+            atomic_overlap: false,
+            ..config
+        };
+        SpectrumEngine::new(config).with_reference_table(Arc::clone(&table))
+    };
     let analytical = engine(PhysicsConfig::analytical());
     let dirac = engine(PhysicsConfig::standard_dirac());
     let dirac_no_exchange = engine(PhysicsConfig {
@@ -403,7 +410,9 @@ fn render(rows: &[Row], skipped: &[String]) -> String {
          v3.0 manual). `bspc` has its own, smaller set. The options that IAEA used are not \
          published with the spectra, so a difference can come from the choice of shape factor.\n\
          - LiveChart uses BetaShape 2.2. Later versions exist, and version 2.3 changed how \
-         transitions are classified. These results do not describe the later versions.\n\n\
+         transitions are classified. These results do not describe the later versions.\n\
+         - BetaShape has the atomic overlap correction since version 2.3. It is off in `bspc` for this \
+         comparison, but on in all presets except `bare_fermi`.\n\n\
          ## Sources\n\n\
          - Spectra and branch data: IAEA Nuclear Data Section, LiveChart of Nuclides, based on ENSDF.\n\
          - BetaShape: X. Mougeot, Appl. Radiat. Isot. 201, 111018 (2023), \
