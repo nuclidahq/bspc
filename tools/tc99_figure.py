@@ -1,10 +1,8 @@
-"""Read two 99Tc beta spectra, measured with magnetic calorimeters, from a vector figure.
+"""Read the 99Tc beta spectra, measured with magnetic calorimeters, from a vector figure.
 
 The authors give no data file, but their figure keeps the measured histograms with bins of 0.16 keV.
-Two laboratories measured the spectrum with different detectors and analysed their own data:
-
-- PTB (Berlin), set 2 of the article;
-- LNHB (Saclay), set 3 of the article.
+Two laboratories, PTB (Berlin) and LNHB (Saclay), measured the spectrum with different detectors.
+Each laboratory analysed its own data and the data of the other one, so there are four data sets.
 
 The positions in the figure are rounded to 0.25 points, which is 0.22 keV. The heights are therefore
 averaged over bins of 1 keV. The X-ray and gamma lines of the calibration sources are in the figure
@@ -29,9 +27,6 @@ ARCHIVE_URL = "https://arxiv.org/e-print/2309.14014v3"
 FIGURE = "Figure3_MMCComparison_Ed.eps"
 FIGURE_BIN_KEV = 0.16
 
-# Fill color of the histogram of each laboratory.
-FILL_COLORS = {"PTB": "0.6 0.4 0.4 rg", "LNHB": "0.6 0.8 0.6 rg"}
-
 # Position of the axes in the figure (points).
 X_AT_0_KEV = 56.75
 X_AT_400_KEV = 510.25
@@ -46,6 +41,24 @@ POINTS_PER_KEV = (X_AT_400_KEV - X_AT_0_KEV) / 400.0
 POINTS_PER_COUNT = (Y_AT_0_COUNTS - Y_AT_8000_COUNTS) / 8000.0
 # The figure has fewer different positions than bins, so it shows only this part of the bins.
 VISIBLE_PART_OF_BINS = FIGURE_BIN_KEV / (POSITION_STEP / POINTS_PER_KEV)
+
+
+@dataclass(frozen=True)
+class DataSet:
+    """One of the data sets of the article and the fill color of its histogram."""
+
+    measured_by: str
+    analysed_by: str
+    fill_color: str
+
+
+# Sets 1 to 4 of the article.
+DATA_SETS = (
+    DataSet("PTB", "LNHB", "0.8 0.6 0.8 rg"),
+    DataSet("PTB", "PTB", "0.6 0.4 0.4 rg"),
+    DataSet("LNHB", "LNHB", "0.6 0.8 0.6 rg"),
+    DataSet("LNHB", "PTB", "0.6 0.8 0.8 rg"),
+)
 
 
 @dataclass(frozen=True)
@@ -92,20 +105,24 @@ def statistical_error(counts: float) -> float:
     return math.sqrt(max(counts, 1.0) / VISIBLE_PART_OF_BINS)
 
 
+def data_set_json(data_set: DataSet, commands: str) -> dict[str, object]:
+    """Convert the histogram of one data set to a JSON object."""
+    counts = counts_in_kev_bins(histogram_steps(commands, data_set.fill_color))
+    return {
+        "measured_by": data_set.measured_by,
+        "analysed_by": data_set.analysed_by,
+        "energy_kev": [k + 0.5 for k in counts],
+        "counts": [round(n, 1) for n in counts.values()],
+        "error_counts": [round(statistical_error(n), 1) for n in counts.values()],
+    }
+
+
 def tc99_json(archive: bytes) -> bytes:
     """Convert the figure in the arXiv source archive to one JSON document."""
     commands = figure_file(archive, FIGURE).decode("latin-1").partition("%%EndPageSetup")[2]
-    laboratories = {}
-    for laboratory, fill_color in FILL_COLORS.items():
-        counts = counts_in_kev_bins(histogram_steps(commands, fill_color))
-        laboratories[laboratory] = {
-            "energy_kev": [k + 0.5 for k in counts],
-            "counts": [round(n, 1) for n in counts.values()],
-            "error_counts": [round(statistical_error(n), 1) for n in counts.values()],
-        }
     payload = {
         "source": "https://doi.org/10.1103/PhysRevC.110.055503",
         "license": "CC-BY-4.0",
-        "laboratories": laboratories,
+        "data_sets": [data_set_json(data_set, commands) for data_set in DATA_SETS],
     }
     return (json.dumps(payload, indent=1) + "\n").encode("utf-8")

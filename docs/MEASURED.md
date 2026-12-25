@@ -56,46 +56,58 @@ The MAGNETO-ν experiment measured ²⁴¹Pu with a magnetic micro-calorimeter. 
 
 ## ⁹⁹Tc
 
-Two laboratories, LNHB and PTB, measured ⁹⁹Tc with different magnetic calorimeters. This comparison uses bins of 1 keV between 10 and 280 keV without the lines of the calibration sources (number of points: 232 for LNHB, 244 for PTB). The scale and the endpoint of each calculated spectrum are free. The authors find an endpoint of 295.82 ± 0.16 keV.
+Two laboratories, PTB and LNHB, measured ⁹⁹Tc with different magnetic calorimeters. Each laboratory analysed its own data and the data of the other one. This comparison uses bins of 1 keV between 10 and 280 keV without the lines of the calibration sources. The scale and the endpoint of each calculated spectrum are free. The authors find an endpoint of 295.82 ± 0.16 keV.
 
-| Model | χ², LNHB | Best endpoint (keV), LNHB | χ², PTB | Best endpoint (keV), PTB |
+### χ² per point
+
+| Model | PTB data, LNHB analysis (240 points) | PTB data, PTB analysis (240 points) | LNHB data, LNHB analysis (210 points) | LNHB data, PTB analysis (210 points) |
 |---|---:|---:|---:|---:|
-| BetaShape 2.2 | 4903 | 299.05 ± 0.07 | 3382 | 298.79 ± 0.08 |
-| `bspc`: DHFS, no exchange | 1077 | 295.22 ± 0.07 | 533 | 295.26 ± 0.08 |
-| `bspc`: Molière, Mougeot exchange (`standard_dirac`) | 305 | 295.70 ± 0.07 | 164 | 295.68 ± 0.08 |
-| `bspc`: Molière, Löwdin exchange (`high_precision`) | 303 | 295.70 ± 0.07 | 164 | 295.68 ± 0.08 |
-| `bspc`: DHFS, Mougeot exchange | 308 | 295.71 ± 0.07 | 163 | 295.69 ± 0.08 |
-| `bspc`: DHFS, Löwdin exchange (`dhfs`) | 306 | 295.72 ± 0.07 | 162 | 295.69 ± 0.08 |
+| BetaShape 2.2 | 6.47 | 14.22 | 21.95 | 16.84 |
+| `bspc`: DHFS, no exchange | 4.72 | 2.17 | 3.06 | 2.31 |
+| `bspc`: Molière, Mougeot exchange (`standard_dirac`) | 2.19 | 0.65 | 1.13 | 0.98 |
+| `bspc`: Molière, Löwdin exchange (`high_precision`) | 2.18 | 0.65 | 1.12 | 0.97 |
+| `bspc`: DHFS, Mougeot exchange | 2.17 | 0.65 | 1.14 | 0.98 |
+| `bspc`: DHFS, Löwdin exchange (`dhfs`) | 2.16 | 0.65 | 1.13 | 0.97 |
+
+### Best endpoint (keV)
+
+| Model | PTB data, LNHB analysis (240 points) | PTB data, PTB analysis (240 points) | LNHB data, LNHB analysis (210 points) | LNHB data, PTB analysis (210 points) |
+|---|---:|---:|---:|---:|
+| BetaShape 2.2 | 298.07 ± 0.09 | 298.86 ± 0.08 | 299.03 ± 0.07 | 298.94 ± 0.08 |
+| `bspc`: DHFS, no exchange | 294.54 ± 0.09 | 295.27 ± 0.08 | 295.31 ± 0.07 | 295.24 ± 0.08 |
+| `bspc`: Molière, Mougeot exchange (`standard_dirac`) | 294.95 ± 0.09 | 295.69 ± 0.08 | 295.71 ± 0.07 | 295.65 ± 0.08 |
+| `bspc`: Molière, Löwdin exchange (`high_precision`) | 294.95 ± 0.09 | 295.69 ± 0.08 | 295.71 ± 0.07 | 295.65 ± 0.08 |
+| `bspc`: DHFS, Mougeot exchange | 294.96 ± 0.09 | 295.70 ± 0.08 | 295.73 ± 0.07 | 295.66 ± 0.08 |
+| `bspc`: DHFS, Löwdin exchange (`dhfs`) | 294.96 ± 0.09 | 295.70 ± 0.08 | 295.73 ± 0.07 | 295.67 ± 0.08 |
 
 - Not independent: the shape factor q² + 0.644p² in `bspc` comes from fits of the authors to these measurements above 70 keV. The spectrum from 10 to 70 keV tests the exchange correction and the shape factor outside its fitted range.
-- The measurement needs the exchange correction: without it, χ² is much larger.
+- The measurement needs the exchange correction: without it, χ² is much larger for each data set.
+- The LNHB analysis of the PTB data does not agree with the other three data sets, and no model describes it well. The authors say that the PTB measurement stopped and was started again, which caused inconsistencies in the data. PTB corrected them. LNHB used only the largest continuous part, about three quarters of the data.
 - BetaShape 2.2 does not agree with these measurements. It uses q² + 0.54p² from a measurement of 1974 (55 to 250 keV), and an endpoint of 297.5 keV. The authors conclude that this shape is obsolete.
-- The LNHB counts between 12 and 20 keV are about 2% larger than the PTB counts. This increases χ² for LNHB in all models.
-- χ² for PTB is smaller than the number of points, thus the errors are too large. The article gives no errors. They are calculated here from the counts in the figure.
+- The article gives no errors. They are calculated here from the counts in the figure. For the PTB analysis of the PTB data they are too large, because χ² per point is smaller than 1.
 - The errors of the endpoints are statistical only.
 
 ### Measured excess below 10 keV (percent)
 
-Difference between the counts and each calculated spectrum, which has the published endpoint and its scale from 10 to 280 keV. LNHB has no usable counts below 3 keV, because the figure is cut off there.
+Difference between the counts and a calculated spectrum, which has the published endpoint and its scale from 10 to 280 keV. The four models with exchange differ by less than 0.5 points, so the table shows only one of them. A dash shows a range without usable bins, because of calibration lines or because the figure is cut off.
 
-| Model | Laboratory | 1–2 keV | 2–3 keV | 3–4 keV | 4–6 keV | 6–10 keV |
-|---|---|---:|---:|---:|---:|---:|
-| BetaShape 2.2 | LNHB | – | – | +4.8 | +2.7 | -1.4 |
-| BetaShape 2.2 | PTB | +18.3 | +4.4 | +2.3 | -0.2 | -3.7 |
-| `bspc`: DHFS, no exchange | LNHB | – | – | +15.8 | +13.3 | +8.4 |
-| `bspc`: DHFS, no exchange | PTB | +31.3 | +15.7 | +13.2 | +10.3 | +5.8 |
-| `bspc`: Molière, Mougeot exchange (`standard_dirac`) | LNHB | – | – | +6.6 | +5.9 | +3.0 |
-| `bspc`: Molière, Mougeot exchange (`standard_dirac`) | PTB | +15.9 | +4.8 | +4.1 | +2.6 | +0.9 |
-| `bspc`: Molière, Löwdin exchange (`high_precision`) | LNHB | – | – | +6.4 | +5.8 | +3.0 |
-| `bspc`: Molière, Löwdin exchange (`high_precision`) | PTB | +15.5 | +4.6 | +4.0 | +2.5 | +0.9 |
-| `bspc`: DHFS, Mougeot exchange | LNHB | – | – | +6.6 | +5.8 | +3.0 |
-| `bspc`: DHFS, Mougeot exchange | PTB | +16.1 | +4.8 | +4.1 | +2.6 | +0.9 |
-| `bspc`: DHFS, Löwdin exchange (`dhfs`) | LNHB | – | – | +6.4 | +5.7 | +3.0 |
-| `bspc`: DHFS, Löwdin exchange (`dhfs`) | PTB | +15.7 | +4.6 | +4.0 | +2.5 | +0.9 |
+| Model | Data set | 1–2 keV | 2–4 keV | 4–6 keV | 6–10 keV |
+|---|---|---:|---:|---:|---:|
+| BetaShape 2.2 | PTB data, LNHB analysis | +10.3 | +5.3 | +3.0 | -1.7 |
+| BetaShape 2.2 | PTB data, PTB analysis | +18.0 | +3.1 | -0.4 | -3.9 |
+| BetaShape 2.2 | LNHB data, LNHB analysis | – | – | +2.6 | -1.5 |
+| BetaShape 2.2 | LNHB data, PTB analysis | – | – | -2.3 | -4.2 |
+| `bspc`: DHFS, no exchange | PTB data, LNHB analysis | +22.8 | +16.9 | +14.1 | +8.2 |
+| `bspc`: DHFS, no exchange | PTB data, PTB analysis | +31.3 | +14.5 | +10.4 | +5.8 |
+| `bspc`: DHFS, no exchange | LNHB data, LNHB analysis | – | – | +13.5 | +8.6 |
+| `bspc`: DHFS, no exchange | LNHB data, PTB analysis | – | – | +8.0 | +5.6 |
+| `bspc`: DHFS, Mougeot exchange | PTB data, LNHB analysis | +8.5 | +6.7 | +6.0 | +3.3 |
+| `bspc`: DHFS, Mougeot exchange | PTB data, PTB analysis | +16.1 | +4.5 | +2.6 | +1.0 |
+| `bspc`: DHFS, Mougeot exchange | LNHB data, LNHB analysis | – | – | +5.9 | +3.1 |
+| `bspc`: DHFS, Mougeot exchange | LNHB data, PTB analysis | – | – | +0.8 | +0.2 |
 
-- Both measured spectra are higher than each `bspc` spectrum below 6 keV. The authors find the same with their own calculation, for ⁹⁹Tc and for ¹⁵¹Sm. They suspect the calculation of the exchange correction.
-- The size of the excess is not certain: between 3 and 9 keV the LNHB counts are 2% to 4% larger than the PTB counts. This difference is as large as the excess for PTB.
-- The ²¹⁰Pb measurement above does not show such an excess.
+- The excess below 6 keV depends more on the analysis than on the detector. From 4 to 6 keV it is about 6% in both analyses of LNHB, and 1% to 3% in both analyses of PTB. These data thus do not show clearly that the calculation is too low.
+- The authors also find an excess below 6 keV with their own calculation, and a similar one for ¹⁵¹Sm. They suggest that the calculation of the exchange correction can be the cause. The ²¹⁰Pb measurement above does not show such an excess.
 - BetaShape is nearer to zero in part of this range because its shape factor gives more electrons at low energy. It does not describe the spectrum above 10 keV.
 
 ## ¹⁴C: a prediction without beta data

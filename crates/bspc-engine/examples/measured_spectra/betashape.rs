@@ -24,6 +24,26 @@ const USED_PART_OF_SPECTRUM: f64 = 0.95;
 /// limit the range of the ratio.
 const NEGLIGIBLE_INTENSITY_PERCENT: f64 = 0.01;
 
+/// Properties of a `LiveChart` spectrum that its file does not give.
+pub struct SpectrumProperties {
+    /// Difference (keV) between the endpoints of the spectrum and those in the `LiveChart` table.
+    pub endpoint_correction_kev: f64,
+    /// Shape factors in the spectrum that depend on the endpoint, if there are any.
+    pub shape_factors: Option<ExperimentalShapeRegistry>,
+    /// Radiative correction in the spectrum.
+    pub radiative: RadiativeKind,
+}
+
+impl Default for SpectrumProperties {
+    fn default() -> Self {
+        Self {
+            endpoint_correction_kev: 0.0,
+            shape_factors: None,
+            radiative: PhysicsConfig::standard_dirac().radiative,
+        }
+    }
+}
+
 pub struct BetaShape {
     bspc: SpectrumEngine,
     /// Ratio of the `BetaShape` density to the `bspc` density.
@@ -33,16 +53,12 @@ pub struct BetaShape {
 }
 
 impl BetaShape {
-    /// `endpoint_correction_kev` is the difference between the endpoints of the `LiveChart` spectrum
-    /// and those in the `LiveChart` table. `shape_factors` are those in `BetaShape` that depend on the
-    /// endpoint, if there are any.
     pub fn new(
         livechart_json: &str,
-        endpoint_correction_kev: f64,
-        shape_factors: Option<ExperimentalShapeRegistry>,
+        properties: SpectrumProperties,
         radii: &Arc<ReferenceTable>,
     ) -> Self {
-        let shape_factors = shape_factors.map(Arc::new);
+        let shape_factors = properties.shape_factors.map(Arc::new);
         let engine = |config| {
             let engine = SpectrumEngine::new(config).with_reference_table(Arc::clone(radii));
             match &shape_factors {
@@ -53,6 +69,7 @@ impl BetaShape {
         // These are the corrections that BetaShape 2.2 also has in its spectra.
         let like_betashape = engine(PhysicsConfig {
             atomic_overlap: false,
+            radiative: properties.radiative,
             use_experimental_shapes: false,
             ..PhysicsConfig::standard_dirac()
         });
@@ -60,7 +77,7 @@ impl BetaShape {
         let (mut decay, betashape) = file.beta_minus();
         let endpoints = decay.branches.iter_mut();
         for endpoint in endpoints.filter_map(|branch| branch.endpoint_kev.as_mut()) {
-            endpoint.value += endpoint_correction_kev;
+            endpoint.value += properties.endpoint_correction_kev;
         }
         let bspc = CalculatedSpectrum::new(&like_betashape, &decay, &betashape.energy_kev).density;
         let lowest_endpoint_kev = decay
