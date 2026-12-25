@@ -32,7 +32,7 @@ exchange correction at low energy and the shape factor of \nuc{99}{Tc}.}
 
 \subsection{Results for the spectra}
 \Cref{tab:betashape} and \cref{fig:distances} give the distances. The median is \SI{0.32}{\percent}. The distance is below
-\SI{0.5}{\percent} for 58 of the 96~spectra and below \SI{1}{\percent} for 82~of them.
+\SI{0.5}{\percent} for 59 of the 96~spectra and below \SI{1}{\percent} for 82~of them.
 
 \begin{table}[tbp]\centering\small
 \caption{Median distance (TV, \si{\percent}) from BetaShape~2.2 for three versions of the calculation.}
@@ -40,9 +40,9 @@ exchange correction at low energy and the shape factor of \nuc{99}{Tc}.}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
 Main type of transition & Spectra & Closed formulas & Dirac, no exchange & \texttt{standard\_dirac} \\ \midrule
-Allowed & 39 & 0.37 & 0.40 & 0.23 \\
-Non-unique forbidden & 39 & 0.23 & 0.23 & 0.42 \\
-Unique forbidden & 18 & 0.34 & 0.40 & 0.42 \\ \midrule
+Allowed & 39 & 0.37 & 0.40 & 0.25 \\
+Non-unique forbidden & 39 & 0.23 & 0.25 & 0.43 \\
+Unique forbidden & 18 & 0.34 & 0.41 & 0.42 \\ \midrule
 All & 96 & 0.30 & 0.37 & 0.32 \\
 \bottomrule
 \end{tabular}
@@ -54,7 +54,7 @@ distribution.}
 \fullfigure{mean_energies}{means}{Difference of the mean energies of \bspc{} and BetaShape~2.2.}
 
 \paragraph{Exchange.} For allowed decays, the exchange correction decreases the median distance from
-\SI{0.40}{\percent} to \SI{0.23}{\percent}. For non-unique decays it has the opposite effect: the calculation
+\SI{0.40}{\percent} to \SI{0.25}{\percent}. For non-unique decays it has the opposite effect: the calculation
 without exchange is nearer to BetaShape~2.2. \Cref{fig:exchangeratio} shows the first case. The LiveChart spectra of allowed
 decays thus contain an exchange correction, and those of the non-unique decays do not. The measurements in
 \cref{sec:measurements} show that the correction is necessary there also.
@@ -69,7 +69,7 @@ several of them contain an additional measured factor $1+aW$ (for example \nuc{4
 
 \paragraph{Largest differences.} Six spectra differ by more than \SI{1.55}{\percent}:
 \begin{itemize}
-\item \nuc{172}{Tm} (\SI{7.9}{\percent}) and \nuc{124}{Sb} (\SI{3.2}{\percent}): the programs use different
+\item \nuc{172}{Tm} (\SI{7.8}{\percent}) and \nuc{124}{Sb} (\SI{3.2}{\percent}): the programs use different
 shape factors. The published formulas for these nuclides have inconsistencies in print, and we could not find which
 version the LiveChart spectra use.
 \item \nuc{207}{Bi} \bplus{} (\SI{3.8}{\percent}): a branch with a very small intensity. We do not know the reason.
@@ -86,7 +86,7 @@ DDEP~\cite{ensdf,ddep}. The median of the absolute difference is \SI{0.69}{\perc
 78~values agree within \SI{2}{\percent}. With closed formulas and no exchange, the median is
 \SI{0.35}{\percent}. This does not show that the simpler model is better. The evaluated values are also
 calculations, and most of them have no exchange correction. The more
-complete calculation gives mean energies that are lower than the evaluated ones by \SI{0.6}{\percent} (median), because
+complete calculation gives mean energies that are lower than the evaluated ones by \SI{0.65}{\percent} (median), because
 exchange adds electrons at low energy.
 
 All differences above \SI{5}{\percent} are for non-unique forbidden decays. There are two groups:

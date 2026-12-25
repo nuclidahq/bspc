@@ -339,15 +339,15 @@ def verification(data):
     for entry, colour in zip(checks["matching_radius"], (AQUA, ORANGE, BLUE), strict=False):
         ax.semilogx(
             entry["energy_kev"],
-            1e3 * np.array(entry["error"]),
+            1e5 * np.array(entry["error"]),
             color=colour,
             linewidth=1.0,
             label=rf"$Z={entry['z']}$",
         )
     reference_line(ax, 0)
-    ax.set_ylim(-2.2, 3.2)
+    ax.set_ylim(-5, 8)
     ax.set_xlabel(ENERGY_LABEL)
-    ax.set_ylabel(r"Relative error ($10^{-3}$)")
+    ax.set_ylabel(r"Relative difference ($10^{-5}$)")
     ax.legend(ncols=3, loc="upper left", columnspacing=1)
     panel_title(ax, "(c) Screened atom: normalization radius")
 

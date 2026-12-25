@@ -5,7 +5,7 @@
 at the center (extended nucleus) or from the exact exponent $\gamma$ (point nucleus). For the continuum, there are
 160~steps in the nucleus, about 40~steps for each factor $e$ in the radius up to $r\approx1/p$, and about
 25~steps for each radian of the wave after that. At the last radius $r_m$ the solution is
-compared with the Dirac--Coulomb waves of the ionic charge, which gives the normalization and the phase. $r_m$ is
+compared with Dirac--Coulomb waves (\cref{sec:matching}), which gives the normalization and the phase. $r_m$ is
 the radius at which $p\,r=\max(60,\,12|y|+8|\kappa|,\,25p)$. For bound states, the program
 integrates from both sides, counts the nodes, and finds the energy with the method of Brent.
 
@@ -27,11 +27,12 @@ limit of the automatic test.}\label{tab:verification}
 Quantity & Compared with & Found \\
 \midrule
 Continuum waves, point charge, $Z\le92$, \SI{1}{keV} to \SI{5}{MeV} & Exact Fermi function & \num{5e-5} \\
+Normalization in a screened atom, $Z=29$, 54 and 83 & Normalization outside the atom & \num{3e-5} \\
 Binding energies, point charge, 10 orbitals, $Z\le92$ & Exact Sommerfeld formula & \num{1e-5} \\
 $\lambda_2$, $Z=40$ and 82 & Independent solution with another integrator (SciPy, DOP853) & $<\num{2e-4}$ \\
 $F_0L_0$, uniform sphere, $Z=29$ & Formula of Wilkinson & $<\num{1e-3}$ \\
 Average over the nucleus & Numerical Dirac waves in a sphere, both decay types & $<\num{1.6e-4}$ \\
-Table of $F_0L_0$, $Z=39$ & Direct solutions & $<\num{5e-4}$ \\
+Table of $F_0L_0$, $Z=29$, 39 and 83 & Direct solutions & \num{8e-4} \\
 Excitation energy of the atom, $Z=16$ & Orbitals of the DHFS atom & $<\SI{3}{\percent}$ \\
 Lepton part of the one-nucleon model, $Z=40$ and 83, electrons and positrons & Direct sum over all spins without a
 multipole expansion & $<\num{4e-3}$ \\
@@ -47,17 +48,15 @@ Energy conservation, 78 spectra & Sum of electron, neutrino and atom & \SI{2e-13
 \num{e-4} in all cases (panels a and b).
 
 \fullfigure{verification}{verification}{Numerical errors. (a, b)~Comparison with the exact solutions
-for a point charge. Values below \num{e-15} are drawn at this limit. (c)~Error of $F_0L_0$ in a screened atom that comes from the radius at which the wave is
-normalized. (d)~Error of the spline table of the exchange correction as a function of its size.}
+for a point charge. Values below \num{e-15} are drawn at this limit. (c)~Change of $F_0L_0$ in a screened atom when the wave is normalized at $15\,a_0$ and not at $r_m$. (d)~Error of the spline table of the exchange correction as a function of its size.}
 
-Panel~(c) shows the largest numerical error that we found. We found it during the preparation of this report. For kinetic energies above about \SI{5}{keV}, the
-radius $r_m$ is still inside the atom, where the potential is not yet that of an ion. The normalization
-of the wave is then not exact. We compared the result with a normalization at $15\,a_0$, outside the atom. The error of
-$F_0L_0$ oscillates with the energy. Its largest value is \SI{0.08}{\percent} for $Z=29$,
-\SI{0.14}{\percent} for $Z=54$ and \SI{0.18}{\percent} for $Z=83$, near \SI{100}{keV}. The distance that this
-error causes between two spectra (\cref{eq:tv}) is below \SI{0.1}{\percent}. It is smaller than the differences in the comparisons below, but
-it is larger than the other numerical errors, and it can be removed. Version 0.1.0 still has it. The fluctuations above \SI{1}{MeV} in
-panel~(c), below \num{5e-4}, come partly from the comparison solution.
+The normalization in a screened atom needs special care. For kinetic energies above about \SI{5}{keV}, the
+radius $r_m$ is still inside the atom, where the potential is not yet that of an ion. It is not necessary to integrate
+farther out. In a slowly changing potential, the amplitude of a wave with unit flux depends only on the local potential
+(WKB approximation). The program thus compares the solution with the Coulomb waves of the charge $Z(r_m)$ that gives the
+potential at this radius, $V(r_m)=-\alpha Z(r_m)/r_m$. Panel~(c) compares the result with a normalization at $15\,a_0$, outside the atom. The
+difference of $F_0L_0$ is below \num{3e-5} from \SI{1}{keV} to \SI{3}{MeV}. If the charge of the ion is used at $r_m$, the error is up to
+\SI{0.18}{\percent}. An earlier version of the program had this error; we found it with this test.
 
 \subsection{Uncertainty of the input data}
 The program propagates the uncertainties of the endpoints and intensities to the spectrum, with numerical
