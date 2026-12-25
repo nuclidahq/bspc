@@ -1,0 +1,102 @@
+\section{General formalism}\label{sec:formalism}
+
+\subsection{Units and constants}
+All equations use natural units, $\hbar=c=\me=1$. $W$ is the total energy of the electron or positron,
+$p=\sqrt{W^2-1}$ its momentum, $E=(W-1)\,\me c^2$ its kinetic energy, and $q=W_0-W$ the energy of the
+neutrino. $W_0$ is the total energy of the leptons. $Z$ is the atomic number of the daughter, $A$ the mass
+number, and $R$ the nuclear radius. The constants are the CODATA~2022 values~\cite{codata2022}:
+$\me c^2=\SI{510.99895}{keV}$, $\alpha=1/137.035999$, $\hbar c=\SI{197.32698}{MeV.fm}$. In these units the
+unit of length is \SI{386.159}{fm}. The ratio of the axial and vector couplings is $g_A=1.2754$.
+
+\subsection{The beta spectrum}
+The program calculates the number of electrons or positrons per unit of energy in one branch as
+\begin{equation}\label{eq:spectrum}
+\frac{\dd N}{\dd W} \propto p\,W\,(W_0-W)^2\; F_0L_0\;C(W)\;[1+\eta(W)]\;
+[1+\delta_R(W)]\;R_N(W)\;C_V(W)\;C_\mathrm{WM}(W).
+\end{equation}
+The first three factors are the phase space of three particles. The other factors are:
+\begin{description}[leftmargin=2.2em,style=sameline]
+\item[$F_0L_0$] the Coulomb effect of the extended nucleus and of the atomic electrons on the lepton at the
+  nucleus (\cref{sec:fermi,sec:atom});
+\item[$C(W)$] the shape factor, which is 1 for allowed decays (\cref{sec:forbidden});
+\item[$1+\eta$] the exchange of the beta electron with an atomic electron (\cref{sec:exchange});
+\item[$1+\delta_R$] the radiative correction (\cref{sec:radiative});
+\item[$R_N$] the recoil of the nucleus (\cref{sec:recoil});
+\item[$C_V$] the average of the lepton waves over the nucleus (\cref{sec:volume});
+\item[$C_\mathrm{WM}$] weak magnetism (\cref{sec:magnetism}).
+\end{description}
+In a forbidden decay, more than one partial wave of the electron contributes, and each wave has its own
+exchange correction $\eta_k$ in $C(W)$. The overlap of the atomic states changes $W_0$
+(\cref{sec:overlap}).
+
+The energy of the antineutrino is the energy that the electron does not have. The program therefore
+obtains the neutrino spectrum from the electron spectrum of the same branch,
+\begin{equation}
+N_\nu(E_\nu)=N_\beta(E_0-\Eex-E_\nu),
+\end{equation}
+where $E_0$ is the endpoint and $\Eex$ the mean excitation energy of the daughter atom. The
+radiative correction in this relation is that of the electron. The spectrum of a nuclide is the sum of its branches with their
+intensities (\cref{fig:neutrino}).
+
+\fullfigure{neutrino_spectra}{neutrino}{Electron and antineutrino spectra of three medical and
+industrial nuclides, normalized to one decay. \nuc{137}{Cs} and \nuc{131}{I} have more than one branch. The
+steps in the antineutrino spectra are the endpoints of the branches, where the electron has very little energy.}
+
+\subsection{Fermi function and Coulomb amplitudes}\label{sec:fermi}
+The electron wave in a central field has radial components $P_\kappa=r\,g_\kappa$ and
+$Q_\kappa=r\,f_\kappa$, which obey the Dirac equation
+\begin{align}\label{eq:dirac}
+\frac{\dd P}{\dd r} &= -\frac{\kappa}{r}P+\bigl[W+1-V(r)\bigr]Q, &
+\frac{\dd Q}{\dd r} &= \phantom{-}\frac{\kappa}{r}Q-\bigl[W-1-V(r)\bigr]P .
+\end{align}
+$V$ is the potential energy of the electron in the field of the nucleus and of the atomic electrons. For
+a positron, $V$ has the opposite sign. We write $k=|\kappa|$. The Coulomb amplitude $\alpha_\kappa$ is the
+leading coefficient of the wave at the center of the nucleus, for a wave with the standard normalization
+per unit of energy at large distance~\cite{behrens1982}. The program calculates
+\begin{equation}\label{eq:fl}
+F_{k-1}L_{k-1}=\frac{\pi\,[(2k-1)!!]^2}{2\,p\,W\,p^{2(k-1)}}\,\bigl(\alpha_{-k}^2+\alpha_{+k}^2\bigr),
+\qquad
+\lambda_k=\frac{F_{k-1}L_{k-1}}{F_0L_0}.
+\end{equation}
+Without a Coulomb field, $F_{k-1}L_{k-1}=\lambda_k=1$. \Cref{fig:fermi} shows $F_0L_0$, and
+\cref{fig:lambda} shows $\lambda_2$ and $\lambda_3$.
+
+\fullfigure{fermi_functions}{fermi}{Fermi function $F_0L_0$ of the uniform sphere in a screened
+atom (Moli\`ere potential). The attraction increases the number of electrons at low energy, and the
+repulsion almost removes the positrons at low energy.}
+
+A faster option (preset \texttt{analytical}) uses closed formulas. The Fermi function of a point
+nucleus~\cite{fermi1934} at the radius $R$ is
+\begin{equation}
+F_{k-1}=\left[\frac{(2k)!}{(k-1)!}\right]^2(2pR)^{2(\gamma_k-k)}\,e^{\pi y}\,
+\frac{|\Gamma(\gamma_k+iy)|^2}{\Gamma(2\gamma_k+1)^2},\qquad
+\gamma_k=\sqrt{k^2-(\aZ)^2},\quad y=\frac{\aZ W}{p},
+\end{equation}
+and the correction for the finite nucleus is~\cite{wilkinson1990}
+\begin{equation}
+L_0=1+\frac{13}{60}(\aZ)^2-\frac{WR\,\aZ\,(41-26\gamma)}{15(2\gamma-1)}
+-\frac{\aZ R\,\gamma\,(17-2\gamma)}{30\,W(2\gamma-1)},\qquad \gamma=\gamma_1 .
+\end{equation}
+There is no simple formula of this type for $\lambda_k$ of an extended nucleus. The formula for a point nucleus gives a
+$\lambda_2$ that is \SI{1}{\percent} too low at $Z=40$ and \SI{8}{\percent} too low at $Z=82$. All
+presets with an extended nucleus thus use $\lambda_k$ from the Dirac waves.
+
+\fullfigure{coulomb_ratios}{lambda}{Coulomb ratios $\lambda_2$ and $\lambda_3$ for electrons. The
+closed formula for a point nucleus is accurate for light nuclei (left). For $Z=83$ it is too low above
+\SI{100}{keV}. The atomic electrons decrease $\lambda_k$ at low energy, because a wave
+with $k\ge2$ is far from the nucleus and feels less attraction.}
+
+\subsection{Nuclear charge and radius}
+Three charge distributions are available: a point charge, a uniform sphere, and a Fermi distribution
+$\rho(r)\propto[1+e^{(r-c)/a}]^{-1}$ with $a=\SI{0.523}{fm}$. The measured root-mean-square radius
+$r_\mathrm{rms}$ fixes the parameters: $R=\sqrt{5/3}\,r_\mathrm{rms}$ for the sphere, and a numerical
+solution for $c$. The radii are those of Angeli and Marinova~\cite{angeli2013}. For a nuclide without a
+measured radius, the program uses the formula of Elton~\cite{elton1961},
+$R=1.123A^{1/3}+2.352A^{-1/3}-2.070A^{-1}$ (in fm).
+
+\subsection{Integrated quantities}
+The phase-space integral $f=\int_1^{W_0}(\dots)\,\dd W$ of \cref{eq:spectrum} uses a Gauss--Legendre
+rule with 16~points in each of 16~intervals. The comparative half-life is
+$\log ft=\log_{10}(f\,T_{1/2}\,/\,I)$ with the half-life $T_{1/2}$ in seconds and the intensity $I$ of
+the branch. The mean energies come from the same rule. At zero kinetic energy, the \bminus{} density is not zero,
+because $p\,F_0$ has a finite limit. The \bplus{} density is zero there.

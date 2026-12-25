@@ -1,0 +1,104 @@
+\section{Corrections to the spectrum}\label{sec:corrections}
+
+\Cref{fig:corrections} shows how much each correction changes the normalized spectrum of four allowed
+decays. Atomic exchange is the largest effect for electrons at low energy, and screening is the largest one for positrons.
+The other corrections change the shape by less than about \SI{1}{\percent} in most of the spectrum, with larger values near
+the endpoint.
+
+\fullfigure{corrections}{corrections}{Change of the normalized spectrum by each correction, for four
+allowed decays. A constant factor does not change a normalized spectrum, so it does not appear here. Top: atomic, Coulomb
+and radiative effects. Bottom: smaller effects, with a different scale.}
+
+\subsection{Radiative correction}\label{sec:radiative}
+The outer radiative correction describes virtual photons and the emission of real photons. The first
+order is the universal function of Sirlin~\cite{sirlin1967},
+\begin{equation}
+1+\delta_1=1+\frac{\alpha}{2\pi}\,g(W,W_0),
+\end{equation}
+\begin{align}
+g={}&3\ln\frac{m_p}{\me}-\frac34
++4\left(\frac{\tanh^{-1}\!\beta}{\beta}-1\right)\left[\frac{W_0-W}{3W}-\frac32+\ln 2(W_0-W)\right]\\
+&+\frac4\beta\,L\!\left(\frac{2\beta}{1+\beta}\right)
++\frac{\tanh^{-1}\!\beta}{\beta}\left[2(1+\beta^2)+\frac{(W_0-W)^2}{6W^2}-4\tanh^{-1}\!\beta\right],\nonumber
+\end{align}
+with $\beta=p/W$ and the Spence function $L(x)=\int_0^x t^{-1}\ln(1-t)\,\dd t$. The next orders
+are~\cite{sirlinzucchini1986,sirlin1987,jaus1987,hayen2018}
+\begin{equation}
+\delta_2=\mp Z\alpha^2\left[\ln\frac{m_p}{\me}-\frac53\ln 2W+\frac{43}{18}\right],\qquad
+\delta_3=Z^2\alpha^3\,(0.64\ln 2W+1),
+\end{equation}
+with the upper sign for \bminus{} decay. The factor in the spectrum is
+$1+\delta_R=(1+\delta_1)(1+\delta_2+\delta_3)$. \Cref{fig:radiative} shows it. The expression for
+$\delta_3$ is a leading parameterization. The logarithm in $g$ diverges at the endpoint, where many
+soft photons are important. The program does not sum these photons, because the density there is
+almost zero.
+
+The spectrum with this correction belongs to a detector that does not measure the emitted photon. A calorimeter that
+absorbs the photon measures the sum of the energies. This difference is not in the program.
+
+\fullfigure{radiative}{radiative}{Outer radiative correction. The term of the order $Z\alpha^2$ is negative for
+electrons and positive for positrons. It is almost constant, so it changes the $\log ft$ value more than the shape.}
+
+\subsection{Recoil of the nucleus}\label{sec:recoil}
+The nucleus takes a small part of the energy. To first order in the inverse mass
+$1/M_N$~\cite{wilkinson1990,hayen2018}
+\begin{equation}
+R_N(W)=1+\frac{3W-W_0-a\,(W-1/W)}{M_N},
+\end{equation}
+with the angular correlation $a=+1$ for Fermi decays and $a=-1/3$ for Gamow--Teller decays, and
+$M_N\approx A\,u-Z\me$. The change of the shape is below about \num{e-3} for all nuclides except the
+lightest.
+
+\subsection{Average over the nuclear volume}\label{sec:volume}
+$F_0L_0$ describes the electron at the center of the nucleus, but the decay can occur in all of its
+volume. There the electron wave is weaker, and the phases of the lepton waves are different. For a uniform sphere, this
+gives~\cite{wilkinson1990}
+\begin{equation}\label{eq:volume}
+C_V(W)=1+C_0+C_1W+C_2W^2,
+\end{equation}
+\begin{equation*}
+C_0=-\frac{233}{630}(\aZ)^2-\frac{(W_0R)^2}{5}+a_1W_0R\,\aZ,\quad
+C_1=b_1R\,\aZ+c_1W_0R^2,\quad C_2=-c_1R^2,
+\end{equation*}
+with $(a_1,b_1,c_1)=(-\frac6{35},-\frac{13}{35},\frac4{15})$ for Fermi decays and
+$(\frac2{35},-\frac{21}{35},\frac49)$ for Gamow--Teller decays. We confirmed these coefficients with an independent
+numerical calculation (\cref{tab:verification}). The program applies the factor to allowed decays
+only. It does not apply it when a measured shape factor is used, because the measurement already
+contains the effect.
+
+\subsection{Weak magnetism}\label{sec:magnetism}
+The vector current has a magnetic part, which interferes with the axial current. For Gamow--Teller
+decays~\cite{holstein1974,hayen2018}
+\begin{equation}\label{eq:magnetism}
+C_\mathrm{WM}(W)=1\pm\frac{2}{3M}\,\frac{b}{Ac}\left(2W-W_0-\frac1W\right),
+\end{equation}
+with $+$ for \bminus{}, $-$ for \bplus{}, and the nucleon mass $M$. The ratio $b/Ac$ depends on the
+nuclear states. For one nucleon that changes only its spin, it is $(\mu_p-\mu_n)/g_A=4.706/1.2754=3.69$. This
+gives a slope of about \SI{0.5}{\percent} per MeV, as in the classic test with
+\nuc{12}{B} and \nuc{12}{N}~\cite{lee1963}. The program uses this value for all allowed decays except \nuc{14}{C}. It is
+an estimate: the true value depends on the orbital part of the transition and can differ by a factor of about two or more.
+
+In \nuc{14}{C} the Gamow--Teller matrix element $c$ almost cancels, so weak magnetism is about 70~times
+stronger. Here the conserved vector current gives $b$ without a nuclear model. The M1 gamma transition
+between the analog states in \nuc{14}{N} has the width
+$\Gamma=\alpha E_\gamma^3b^2/(6M_N^2)$. With $\Gamma=\SI{6.7(3)}{meV}$ and
+$E_\gamma=\SI{2312.8}{keV}$, and with $c$ from $\log ft=9.04$, we obtain the magnitude of $b/Ac$. The
+sign is negative, from published shell-model calculations~\cite{gehrlein2026}.
+
+\subsection{Overlap of the atomic states}\label{sec:overlap}
+The nuclear charge changes suddenly. The electrons of the parent are then not in an eigenstate of the
+daughter atom, and the atom keeps a mean excitation energy~\cite{bahcall1963}
+\begin{equation}\label{eq:excitation}
+\Eex=\frac12\,\frac{\partial^2B(Z)}{\partial Z^2},\qquad
+B(Z)=\num{14.4381}\,Z^{2.39}+\num{1.55468e-6}\,Z^{5.35}\ \text{(eV)},
+\end{equation}
+where $B$ is the total binding energy of the electrons, in the usual parameterization of calculated
+values~\cite{huang1976}. The leptons share the energy
+$E_0-\Eex$. To first order this is equal to the factor $1-2\Eex/(W_0-W)$ of Ref.~\cite{hayen2018}, but
+it stays positive near the endpoint. $\Eex$ is \SIrange{30}{230}{eV} (\cref{fig:overlap}). For
+\nuc{3}{H} we use the exact value for one electron, \SI{38.2}{eV}. For sulfur, orbitals of the
+self-consistent atom give the same energy within \SI{3}{\percent}.
+
+\fullfigure{atomic_overlap}{overlap}{Left: mean excitation energy of the daughter atom. Right: effect on the
+density of the leptons before normalization, for three decays with a low endpoint. The effect
+is several percent for \nuc{210}{Pb} and \nuc{241}{Pu}.}

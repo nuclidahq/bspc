@@ -9,7 +9,7 @@ use bspc_nuclear::ExperimentalShapeRegistry;
 use bspc_types::{AtomicNumber, DecayMode, EnergyGrid};
 use rayon::prelude::*;
 
-use crate::transition::{first_forbidden_branch, nuclide};
+use crate::transition::{non_unique_branch, nuclide};
 
 /// A transition with a mean energy that was measured or evaluated.
 struct PublishedMean {
@@ -96,7 +96,8 @@ fn calculated_mean_kev(
     radii: &Arc<ReferenceTable>,
 ) -> f64 {
     let (z, a) = (transition.parent_z, transition.parent_a);
-    let mut decay = first_forbidden_branch(z, a, transition.level_kev, transition.endpoint_kev);
+    let parent = nuclide(z, a);
+    let mut decay = non_unique_branch(parent, 1, transition.level_kev, transition.endpoint_kev);
     // 58Co is the only positron emitter in the registry.
     if z == 27 {
         decay.daughter = nuclide(z - 1, a);

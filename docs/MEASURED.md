@@ -54,6 +54,62 @@ The MAGNETO-ν experiment measured ²⁴¹Pu with a magnetic micro-calorimeter. 
 - The authors calibrated the energy of this channel with their own endpoint, and simulated the backgrounds from two and three simultaneous decays with their own beta spectrum. The shape of the spectrum is therefore a mostly independent test. The endpoint is a comparison with their model.
 - The authors report systematic effects below 6.5 keV, so this range is left out. Channel 1 is left out because its published backgrounds do not add up to the published fit.
 
+## ⁹⁹Tc
+
+Two laboratories, PTB and LNHB, measured ⁹⁹Tc with different magnetic calorimeters. Each laboratory analysed its own data and the data of the other one. This comparison uses bins of 1 keV between 10 and 280 keV without the lines of the calibration sources. The scale and the endpoint of each calculated spectrum are free. The authors find an endpoint of 295.82 ± 0.16 keV.
+
+### χ² per point
+
+| Model | PTB data, LNHB analysis (240 points) | PTB data, PTB analysis (240 points) | LNHB data, LNHB analysis (210 points) | LNHB data, PTB analysis (210 points) |
+|---|---:|---:|---:|---:|
+| BetaShape 2.2 | 6.47 | 14.22 | 21.95 | 16.84 |
+| `bspc`: DHFS, no exchange | 4.72 | 2.17 | 3.06 | 2.31 |
+| `bspc`: Molière, Mougeot exchange (`standard_dirac`) | 2.19 | 0.65 | 1.13 | 0.98 |
+| `bspc`: Molière, Löwdin exchange (`high_precision`) | 2.18 | 0.65 | 1.12 | 0.97 |
+| `bspc`: DHFS, Mougeot exchange | 2.17 | 0.65 | 1.14 | 0.98 |
+| `bspc`: DHFS, Löwdin exchange (`dhfs`) | 2.16 | 0.65 | 1.13 | 0.97 |
+
+### Best endpoint (keV)
+
+| Model | PTB data, LNHB analysis (240 points) | PTB data, PTB analysis (240 points) | LNHB data, LNHB analysis (210 points) | LNHB data, PTB analysis (210 points) |
+|---|---:|---:|---:|---:|
+| BetaShape 2.2 | 298.07 ± 0.09 | 298.86 ± 0.08 | 299.03 ± 0.07 | 298.94 ± 0.08 |
+| `bspc`: DHFS, no exchange | 294.54 ± 0.09 | 295.27 ± 0.08 | 295.31 ± 0.07 | 295.24 ± 0.08 |
+| `bspc`: Molière, Mougeot exchange (`standard_dirac`) | 294.95 ± 0.09 | 295.69 ± 0.08 | 295.71 ± 0.07 | 295.65 ± 0.08 |
+| `bspc`: Molière, Löwdin exchange (`high_precision`) | 294.95 ± 0.09 | 295.69 ± 0.08 | 295.71 ± 0.07 | 295.65 ± 0.08 |
+| `bspc`: DHFS, Mougeot exchange | 294.96 ± 0.09 | 295.70 ± 0.08 | 295.73 ± 0.07 | 295.66 ± 0.08 |
+| `bspc`: DHFS, Löwdin exchange (`dhfs`) | 294.96 ± 0.09 | 295.70 ± 0.08 | 295.73 ± 0.07 | 295.67 ± 0.08 |
+
+- Not independent: the shape factor q² + 0.644p² in `bspc` comes from fits of the authors to these measurements above 70 keV. The spectrum from 10 to 70 keV tests the exchange correction and the shape factor outside its fitted range.
+- The measurement needs the exchange correction: without it, χ² is much larger for each data set.
+- The LNHB analysis of the PTB data does not agree with the other three data sets, and no model describes it well. The authors say that the PTB measurement stopped and was started again, which caused inconsistencies in the data. PTB corrected them. LNHB used only the largest continuous part, about three quarters of the data.
+- BetaShape 2.2 does not agree with these measurements. It uses q² + 0.54p² from a measurement of 1974 (55 to 250 keV), and an endpoint of 297.5 keV. The authors conclude that this shape is obsolete.
+- The article gives no errors. They are calculated here from the counts in the figure. For the PTB analysis of the PTB data they are too large, because χ² per point is smaller than 1.
+- The errors of the endpoints are statistical only.
+
+### Measured excess below 10 keV (percent)
+
+Difference between the counts and a calculated spectrum, which has the published endpoint and its scale from 10 to 280 keV. The four models with exchange differ by less than 0.5 points, so the table shows only one of them. A dash shows a range without usable bins, because of calibration lines or because the figure is cut off.
+
+| Model | Data set | 1–2 keV | 2–4 keV | 4–6 keV | 6–10 keV |
+|---|---|---:|---:|---:|---:|
+| BetaShape 2.2 | PTB data, LNHB analysis | +10.3 | +5.3 | +3.0 | -1.7 |
+| BetaShape 2.2 | PTB data, PTB analysis | +18.0 | +3.1 | -0.4 | -3.9 |
+| BetaShape 2.2 | LNHB data, LNHB analysis | – | – | +2.6 | -1.5 |
+| BetaShape 2.2 | LNHB data, PTB analysis | – | – | -2.3 | -4.2 |
+| `bspc`: DHFS, no exchange | PTB data, LNHB analysis | +22.8 | +16.9 | +14.1 | +8.2 |
+| `bspc`: DHFS, no exchange | PTB data, PTB analysis | +31.3 | +14.5 | +10.4 | +5.8 |
+| `bspc`: DHFS, no exchange | LNHB data, LNHB analysis | – | – | +13.5 | +8.6 |
+| `bspc`: DHFS, no exchange | LNHB data, PTB analysis | – | – | +8.0 | +5.6 |
+| `bspc`: DHFS, Mougeot exchange | PTB data, LNHB analysis | +8.5 | +6.7 | +6.0 | +3.3 |
+| `bspc`: DHFS, Mougeot exchange | PTB data, PTB analysis | +16.1 | +4.5 | +2.6 | +1.0 |
+| `bspc`: DHFS, Mougeot exchange | LNHB data, LNHB analysis | – | – | +5.9 | +3.1 |
+| `bspc`: DHFS, Mougeot exchange | LNHB data, PTB analysis | – | – | +0.8 | +0.2 |
+
+- The excess below 6 keV depends more on the analysis than on the detector. From 4 to 6 keV it is about 6% in both analyses of LNHB, and 1% to 3% in both analyses of PTB. These data thus do not show clearly that the calculation is too low.
+- The authors also find an excess below 6 keV with their own calculation, and a similar one for ¹⁵¹Sm. They suggest that the calculation of the exchange correction can be the cause. The ²¹⁰Pb measurement above does not show such an excess.
+- BetaShape is nearer to zero in part of this range because its shape factor gives more electrons at low energy. It does not describe the spectrum above 10 keV.
+
 ## ¹⁴C: a prediction without beta data
 
 The shape factor of ¹⁴C is 1 + aE. The slope comes from weak magnetism, which is strong here because the Gamow–Teller matrix element almost cancels. `bspc` calculates it from the conserved vector current: the width of the 2313 keV gamma transition of ¹⁴N gives the magnetic matrix element, and the half-life of ¹⁴C gives the Gamow–Teller matrix element. The sign comes from published shell-model calculations. No measured beta spectrum is used.
@@ -151,7 +207,8 @@ Mougeot (2015) calculated the published values from the same formulas, without t
 - E. Aprile et al. (XENON), Phys. Rev. C 113, 044303 (2026), <https://doi.org/10.1103/b3r7-6ff4>.
 - Shape factors: compiled by X. Mougeot, Phys. Rev. C 91, 055504 (2015), <https://doi.org/10.1103/PhysRevC.91.055504>, from the measurements that `crates/bspc-nuclear/data/shape_factors.json` names.
 - ¹⁴C: V. Singh et al., Nucl. Instrum. Methods A 1053, 168354 (2023), <https://doi.org/10.1016/j.nima.2023.168354>. J. Gehrlein et al., arXiv:2612.10633.
-- ⁹⁹Tc: M. Paulsen et al., arXiv:2309.14014. ¹³⁷Cs: DDEP evaluation, LNE-LNHB.
+- M. Paulsen et al., Phys. Rev. C 110, 055503 (2024), <https://doi.org/10.1103/PhysRevC.110.055503>, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: the counts are read from the vector figure of the spectra in arXiv:2309.14014v3, and averaged over bins of 1 keV (`tools/tc99_figure.py`).
+- ¹³⁷Cs: DDEP evaluation, LNE-LNHB.
 - BetaShape 2.2 spectra: [IAEA LiveChart](https://www-nds.iaea.org/relnsd/vcharthtml/VChartHTML.html). See [BETASHAPE.md](BETASHAPE.md).
 - Terms: [DATA_NOTICE.md](../benchmarks/golden/DATA_NOTICE.md).
 

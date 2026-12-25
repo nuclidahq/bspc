@@ -16,14 +16,14 @@ arXiv:2503.18350v5, CC BY 4.0.
 
 from __future__ import annotations
 
-import io
 import json
 import math
 import re
-import tarfile
 import zlib
 from bisect import bisect_left
 from dataclasses import dataclass
+
+from arxiv_figure import FigureError, figure_file
 
 ARCHIVE_URL = "https://arxiv.org/e-print/2503.18350v5"
 FIGURE = "figures/ch0_nll_global_fit.pdf"
@@ -50,10 +50,6 @@ X_AT_RIGHT_EDGE = 431.0
 COUNTS_START = "28.378011 "
 # Largest accepted difference between a rebuilt and a drawn count (standard deviations).
 MAX_COUNT_DIFFERENCE = 0.3
-
-
-class FigureError(ValueError):
-    """The figure does not have the expected content."""
 
 
 @dataclass(frozen=True)
@@ -170,9 +166,7 @@ def read_components(commands: str, bins: list[int]) -> dict[str, list[float]]:
 
 def read_figure(archive: bytes) -> Figure:
     """Read all values from the figure in the arXiv source archive."""
-    with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
-        member = tar.extractfile(FIGURE)
-        commands = drawing_commands(member.read() if member else b"")
+    commands = drawing_commands(figure_file(archive, FIGURE))
     residuals = read_residuals(commands)
     return Figure(
         residuals=residuals,

@@ -1,0 +1,74 @@
+\clearpage
+\section{Assumptions and input data}\label{sec:assumptions}
+
+\Cref{tab:assumptions} lists the assumptions of the physics models, with our estimate of their importance.
+\Cref{tab:inputs} lists all input data and says if an input comes from a beta-decay experiment. This is
+necessary to judge if a comparison is an independent test.
+
+\begin{small}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.17\textwidth}>{\raggedright\arraybackslash}p{0.42\textwidth}>{\raggedright\arraybackslash}p{0.34\textwidth}@{}}
+\caption{Assumptions of the models and their effect.}\label{tab:assumptions}\\
+\toprule Topic & Assumption & Effect \\ \midrule \endfirsthead
+\toprule Topic & Assumption & Effect \\ \midrule \endhead
+\bottomrule \endfoot
+Nuclear charge & Uniform sphere or Fermi distribution with the measured radius; no deformation &
+Small for the shape of the spectrum \\
+Atom & Neutral, isolated atom in its ground state, spherical potential, local exchange potential; no chemical effects &
+Important only below about \SI{1}{keV}. The two atoms differ by up to 0.6 points in $\eta_1$ at $Z=83$ \\
+Exchange scheme & First-order overlaps (first scheme) or complete overlap matrix (second scheme) & About 2~points in
+$\eta_1$ at \SI{0.1}{keV} \\
+Atomic overlap & All leptons lose the same mean energy $\Eex$; no spectrum of the excited states & Matters near the
+endpoint of decays with a low endpoint \\
+Radiative correction & Photons escape; the soft-photon divergence at the endpoint is not summed & Matters for
+calorimeters and near the endpoint \\
+Nuclear volume & Uniform weak density; transitions that are not pure Fermi are treated as Gamow--Teller & Slope of up to
+about \SI{1.3}{\percent} per MeV at $Z=83$; the error is a part of this \\
+Weak magnetism & One nucleon changes its spin: $b/Ac=3.69$ for all allowed decays except \nuc{14}{C}; no induced tensor term &
+Slope of \SI{0.5}{\percent} per MeV with an unknown error of similar size \\
+Mixed decays & Mixed Fermi and Gamow--Teller decays use the Gamow--Teller formulas for recoil, volume and weak
+magnetism & Below about \SI{1}{\percent} per MeV \\
+Unique forbidden decays & Only the leading matrix element; no weak magnetism or other small terms & Estimated below
+\SI{1}{\percent} per MeV \\
+Non-unique decays with a measured shape & The measurement is correct, also outside its energy range. Some authors
+used other Fermi functions or corrections than this program & From below \SI{1}{\percent} to several percent \\
+Non-unique decays without a measured shape & $C(W)=1$ & \textbf{Can be large} (tens of percent). The result has
+a warning \\
+Electron capture & First-order exchange and overlap; no double ionization & Below 0.005 in $P_K$ except for light atoms \\
+\end{longtable}
+\end{small}
+
+\begin{table}[tbp]\centering\small
+\caption{Input data of the program.}\label{tab:inputs}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\textwidth}>{\raggedright\arraybackslash}p{0.42\textwidth}>{\raggedright\arraybackslash}p{0.22\textwidth}@{}}
+\toprule
+Input & Source & From beta spectra? \\ \midrule
+Endpoints, level energies, intensities, half-lives, spins & ENSDF~\cite{ensdf}, or the values of the user &
+Some endpoints \\
+Decay energies & AME2020~\cite{ame2020} & Some \\
+Charge radii & Angeli and Marinova~\cite{angeli2013}, Elton~\cite{elton1961} & No \\
+Constants & CODATA~2022~\cite{codata2022} & No ($g_A$: neutron decay) \\
+Binding energies & X-ray data~\cite{xray}, calculations~\cite{huang1976} & No \\
+Shape factors of 54 transitions & \cref{tab:shapes} & \textbf{Yes} \\
+Weak magnetism of \nuc{14}{C} & Gamma width of \nuc{14}{N}, half-life of \nuc{14}{C} & No \\
+Pion exchange, Woods--Saxon parameters & \cref{sec:onenucleon} & No \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:presets} gives the combinations of models that the program offers.
+
+\begin{table}[tbp]\centering\small
+\caption{Presets. All of them except \texttt{bare\_fermi} include the atomic overlap, recoil, the
+average over the nucleus, and weak magnetism. The preset \texttt{standard\_dirac} is the default of the
+command-line tool. The comparisons in this report use it unless the text says otherwise.}\label{tab:presets}
+\begin{tabular}{@{}llllll@{}}
+\toprule
+Preset & Electron waves & Nucleus & Atom & Exchange & Radiative \\ \midrule
+\texttt{standard\_dirac} & Dirac & Sphere & Moli\`ere & First scheme & All orders \\
+\texttt{high\_precision} & Dirac & Fermi & Moli\`ere & Complete matrix & All orders \\
+\texttt{dhfs} & Dirac & Sphere & DHFS & Complete matrix & All orders \\
+\texttt{analytical} & Closed formulas & Sphere & Rose & None & First order \\
+\texttt{bare\_fermi} & Closed formulas & Point & None & None & None \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,94 @@
+\section{Forbidden decays}\label{sec:forbidden}
+
+The spins and parities of the levels give the type of each branch. A decay is allowed when the nuclear
+spin changes by 0 or 1 without a change of parity. Other decays are forbidden. The change of the spin
+and parity gives the order. A \emph{unique} forbidden decay has only one nuclear matrix element, so its shape
+does not depend on the nuclear structure. A \emph{non-unique} decay has several matrix elements, and its
+shape depends on their ratios.
+
+\subsection{Unique forbidden decays}
+For the order $L$ (first forbidden: $L=1$), theory gives~\cite{behrens1982}
+\begin{equation}\label{eq:unique}
+C(W)=(2L+1)!\sum_{k=1}^{L+1}\frac{q^{2(L+1-k)}\,p^{2(k-1)}}{(2k-1)!\,\bigl(2(L+1-k)+1\bigr)!}\;
+\lambda_k(W)\,\bigl[1+\eta_k(W)\bigr].
+\end{equation}
+For the first order this is $q^2(1+\eta_1)+\lambda_2p^2(1+\eta_2)$. The program always uses this formula, also when
+there is a measured shape factor, because the older measurements of unique decays do not agree with
+each other. For \nuc{204}{Tl}, the measured relative factor of $q^2$ is between 1.08 and
+1.16. \Cref{fig:unique} shows the shape factor for three orders.
+
+\fullfigure{unique_shapes}{unique}{Shape factors of unique forbidden decays with and without the Coulomb
+ratios $\lambda_k$. The effect of $\lambda_k$ increases with the nuclear charge and is large at low
+energy.}
+
+\subsection{Non-unique forbidden decays}\label{sec:nonunique}
+The program selects the first available source in this list:
+\begin{enumerate}
+\item matrix elements or a shape factor from the user. For first-forbidden decays, the program accepts the nine
+matrix elements of Ref.~\cite{zhi2013}, for example from a shell-model code;
+\item a measured shape factor from the internal list of 54~transitions in 46~nuclides
+(\cref{tab:shapes});
+\item the one-nucleon model of \cref{sec:onenucleon}, if the user selects it. It is off in all presets;
+\item $C(W)=1$, called the $\xi$ approximation. It assumes that the Coulomb energy at the nuclear surface,
+$\xi=\aZ/2R$, is much larger than the decay energy. The result then has the warning
+\texttt{SHAPE\_XI\_APPROXIMATION}.
+\end{enumerate}
+The measured shape factors have one of three forms:
+\begin{equation}\label{eq:measuredshapes}
+\begin{aligned}
+\text{(P)}\quad&C=1+aW+b/W+cW^2+dW^3,\\
+\text{(M)}\quad&C=k+q^2\,(\dots)+p^2(\dots)+q^4(\dots)+q^2p^2(\dots)+p^4(\dots),\\
+\text{(S)}\quad&C=c_0q^2+c_1\lambda_2p^2+k .
+\end{aligned}
+\end{equation}
+The exchange correction $\eta_1$ is a common factor for these shapes. When the measurement covers
+less than half of the spectrum, the result has the warning \texttt{SHAPE\_EXTRAPOLATED}. Most of the measurements are from 1956 to 1976, and come from the
+compilation of Mougeot~\cite{mougeot2015}. Newer measurements replace them for
+\nuc{99}{Tc}~\cite{paulsen2024}, \nuc{144}{Pr}~\cite{derbin2025} and
+\nuc{210}{Bi}~\cite{alekseev2020}.
+
+\subsection{A one-nucleon model of first-forbidden decays}\label{sec:onenucleon}
+To examine how much of a shape can be predicted, \bspc{} contains a model with no input from beta
+decay. One nucleon changes its orbital in the spherical shell model.
+
+\paragraph{Weak interaction.} The transition amplitude is
+\begin{equation}
+\mathcal T=\int\bigl(J_0\,\ell_0-\bm J\cdot\bm\ell\bigr)\,\dd^3r ,
+\end{equation}
+with the nuclear current $J$ and the lepton current $\ell$. The electron waves with $|\kappa|\le2$ are the
+numerical solutions of \cref{eq:dirac} in the complete volume of the nucleus, and the neutrino waves are free
+waves. There is no expansion in powers of $R$. The shape factor is the sum of the
+squared amplitudes over all spins and over the ranks 0, 1 and 2. The nuclear current contains the charge, the convection
+current, the magnetization ($\mu_v=4.706$), the spin current, and the axial charge $g_A\gamma_5$. The
+conserved vector current gives the convection part from the charge part, with the Coulomb displacement
+energy of Ref.~\cite{antony1997}.
+
+\paragraph{Nuclear waves.} The orbitals are solutions in a Woods--Saxon potential with the depth
+$51\pm33(N-Z)/A$~MeV, the radius $1.27A^{1/3}$~fm, the diffuseness \SI{0.67}{fm}, and a spin--orbit
+term. The measured spins of the two levels select the orbitals.
+
+\paragraph{Exchange of pions.} Two nucleons can exchange a pion while one of them decays. This
+increases the axial charge. Chiral symmetry fixes the operator~\cite{kubodera1978}:
+\begin{equation}
+A_0=\frac{g_A\,m_\pi^2}{16\pi f_\pi^2}\,(\bm\tau_1\times\bm\tau_2)\,(\bm\sigma_1+\bm\sigma_2)\cdot
+\hat{\bm r}\;Y(m_\pi r),\qquad Y(x)=\Bigl(1+\frac1x\Bigr)\frac{e^{-x}}x ,
+\end{equation}
+with $m_\pi=\SI{138.04}{MeV}$ and $f_\pi=\SI{92.1}{MeV}$. The factor $1-j_0(q_cr)$ with
+$q_c=\SI{3.93}{fm^{-1}}$ keeps the nucleons apart~\cite{towner1992}. The axial charge of the decays
+in \cref{tab:firstforbidden} increases by a factor of 1.44 to 1.52. Heavier mesons would increase it
+more~\cite{warburton1992}; they are not included.
+
+\paragraph{Result.} \Cref{fig:ffshapes,fig:ffsummary} compare the predictions with 25 measured shape
+factors. The model is better than a flat shape in 10~decays, equal in 1, and worse in 14. It works well when
+one configuration dominates, for example in \nuc{141}{Ce} and \nuc{199}{Au}. It fails when the
+nucleus is deformed or when the terms of one configuration cancel, as in \nuc{210}{Bi}. An independent
+direct sum over all spin directions confirms the lepton part of the model to \SI{0.4}{\percent}. The
+disagreement thus comes from the nuclear structure (or, in some cases, from the old measurements). For this
+reason, the model is not used by default, and the measured shape factors stay an input.
+
+\fullfigure{first_forbidden_shapes}{ffshapes}{Shape factors of six first-forbidden decays in the measured
+energy range. The one-nucleon model has no adjusted parameter. For \nuc{210}{Bi} (other scale), it gives a slope of the
+wrong sign.}
+\fullfigure{first_forbidden_summary}{ffsummary}{Largest difference between the calculated and the measured
+shape factor in the measured range, for 25 decays and the energy of the daughter level. At the top, the model is better than a flat shape. Points at the left edge are
+\SI{0.0}{\percent}, where the published shape is flat within the measurement error.}

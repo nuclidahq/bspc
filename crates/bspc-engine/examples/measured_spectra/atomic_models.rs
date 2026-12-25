@@ -41,6 +41,8 @@ pub const MODELS: [AtomicModel; 5] = [
     },
 ];
 
+/// Position in [`MODELS`] of the model without the exchange correction.
+pub const MODEL_WITHOUT_EXCHANGE: usize = 0;
 /// Position in [`MODELS`] of the model that must stay within the limits.
 pub const CHECKED_MODEL: usize = 3;
 

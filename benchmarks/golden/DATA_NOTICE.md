@@ -48,7 +48,13 @@ These files are derived from this data: [`docs/BETASHAPE.md`](../../docs/BETASHA
 - **Terms:** [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/), for the article and for the arXiv version (read 2026-12-24).
 - **Changes made by the harvester:** the authors give no data file. [`tools/pu241_figure.py`](../../tools/pu241_figure.py) reads the counts and the fitted components of Channel 0 from the vector figure of the fit, fills bins that the plotting program left out, and scales the components to the published fit.
 
-[`docs/MEASURED.md`](../../docs/MEASURED.md) is derived from the data in sections 3 and 4. It also uses measured shape-factor coefficients from the literature, with a citation for each one.
+### 5. Measured ⁹⁹Tc beta spectra
+- **File:** `measured/tc99_paulsen2024.json`
+- **Source:** M. Paulsen et al., *Phys. Rev. C* **110**, 055503 (2024), https://doi.org/10.1103/PhysRevC.110.055503; source files of arXiv:2309.14014v3
+- **Terms:** [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) for the article in the journal (read 2026-12-25). The arXiv version has the arXiv non-exclusive license, which does not permit redistribution of its files. This repository does not contain them.
+- **Changes made by the harvester:** the authors give no data file. [`tools/tc99_figure.py`](../../tools/tc99_figure.py) reads the counts of the four data sets from the vector figure of the spectra, averages them over bins of 1 keV, and calculates statistical errors.
+
+[`docs/MEASURED.md`](../../docs/MEASURED.md) is derived from the data in sections 3, 4, and 5. It also uses measured shape-factor coefficients from the literature, with a citation for each one.
 
 ## No Endorsement
 `bspc` is an independent project. The IAEA, CEA, LNE-LNHB, DDEP, NNDC, the author of BetaShape, and the authors of the measurements do not endorse it, and they are not responsible for the comparisons made here.

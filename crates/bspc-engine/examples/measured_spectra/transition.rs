@@ -13,13 +13,19 @@ pub fn nuclide(z: u8, a: u16) -> Nuclide {
     Nuclide::new(AtomicNumber::new(z).expect("atomic number"), mass).expect("nuclide")
 }
 
-/// A dataset with one first-forbidden non-unique electron branch.
-pub fn first_forbidden_branch(z: u8, a: u16, level_kev: f64, endpoint_kev: f64) -> DecayDataset {
+/// A dataset with one non-unique electron branch of the given order of forbiddenness.
+pub fn non_unique_branch(
+    parent: Nuclide,
+    forbiddenness: u8,
+    level_kev: f64,
+    endpoint_kev: f64,
+) -> DecayDataset {
+    let daughter = nuclide(parent.z().value() + 1, parent.a().value());
     DecayDataset {
         dsid: "measured".to_string(),
-        daughter: nuclide(z + 1, a),
+        daughter,
         parent: ParentRecord {
-            nuclide: nuclide(z, a),
+            nuclide: parent,
             level_energy_kev: Uncertain::exact(0.0),
             energy_offset: None,
             spin_parities: Vec::new(),
@@ -35,7 +41,7 @@ pub fn first_forbidden_branch(z: u8, a: u16, level_kev: f64, endpoint_kev: f64) 
             endpoint_kev: Some(Uncertain::exact(endpoint_kev)),
             intensity_percent: Some(Uncertain::exact(100.0)),
             log_ft: None,
-            transition_class: TransitionClass::NonUniqueForbidden(1),
+            transition_class: TransitionClass::NonUniqueForbidden(forbiddenness),
             ensdf_uniqueness: None,
             continuation: BranchContinuation::default(),
             diagnostics: Vec::new(),

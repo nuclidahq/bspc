@@ -9,17 +9,17 @@ use rayon::prelude::*;
 use serde::Deserialize;
 
 use crate::atomic_models::{AtomicModel, CHECKED_MODEL, MODELS};
-use crate::betashape::BetaShape;
+use crate::betashape::{BetaShape, SpectrumProperties};
 use crate::detector::Detector;
 use crate::fit::{EndpointScan, FittedEndpoint, Measurement, chi_square};
-use crate::transition::{CalculatedSpectrum, SpectrumModel, first_forbidden_branch};
+use crate::transition::{CalculatedSpectrum, SpectrumModel, non_unique_branch, nuclide};
 
 /// Data file below `benchmarks/golden/`.
 pub const FILE: &str = "measured/pb210_zhang2026.json";
 /// `BetaShape` 2.2 spectrum below `benchmarks/golden/`.
 pub const BETASHAPE_FILE: &str = "livechart/210pb.json";
 /// The `BetaShape` spectrum ends at 63.19 keV, but `LiveChart` gives an endpoint of 63.5 keV.
-pub const BETASHAPE_ENDPOINT_CORRECTION_KEV: f64 = -0.31;
+const BETASHAPE_ENDPOINT_CORRECTION_KEV: f64 = -0.31;
 /// Energy of the `210Bi` level (keV). The detector adds it to the energy of each beta particle.
 const LEVEL_KEV: f64 = 46.539;
 /// Endpoint of the branch to that level (keV), measured in the same experiment: 16.80(20) keV.
@@ -46,6 +46,14 @@ const CHI2_LIMIT: f64 = 250.0;
 const EXCHANGE_LIMIT: f64 = 0.3;
 /// Energies (keV) at which the exchange correction is compared.
 const EXCHANGE_AT: [f64; 7] = [0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0];
+
+/// Properties of the `BetaShape` spectrum.
+pub fn betashape_properties() -> SpectrumProperties {
+    SpectrumProperties {
+        endpoint_correction_kev: BETASHAPE_ENDPOINT_CORRECTION_KEV,
+        ..SpectrumProperties::default()
+    }
+}
 
 #[derive(Debug, Deserialize)]
 struct PublishedData {
@@ -198,7 +206,7 @@ fn exchange_correction(model: &AtomicModel, radii: &Arc<ReferenceTable>) -> Vec<
 }
 
 fn pb210_decay(endpoint_kev: f64) -> DecayDataset {
-    first_forbidden_branch(82, 210, LEVEL_KEV, endpoint_kev)
+    non_unique_branch(nuclide(82, 210), 1, LEVEL_KEV, endpoint_kev)
 }
 
 /// Comparison of all models with the measurement.

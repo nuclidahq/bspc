@@ -1,0 +1,85 @@
+\section{Numerical methods and verification}\label{sec:numerics}
+
+\subsection{Methods}
+\paragraph{Dirac equation.} A Runge--Kutta method of the fourth order solves \cref{eq:dirac}. The solution starts from a power series
+at the center (extended nucleus) or from the exact exponent $\gamma$ (point nucleus). For the continuum, there are
+160~steps in the nucleus, about 40~steps for each factor $e$ in the radius up to $r\approx1/p$, and about
+25~steps for each radian of the wave after that. At the last radius $r_m$ the solution is
+compared with the Dirac--Coulomb waves of the ionic charge, which gives the normalization and the phase. $r_m$ is
+the radius at which $p\,r=\max(60,\,12|y|+8|\kappa|,\,25p)$. For bound states, the program
+integrates from both sides, counts the nodes, and finds the energy with the method of Brent.
+
+\paragraph{Tables.} The Dirac equation is not solved at each energy of the output. $F_0L_0$ and
+$\lambda_k$ come from cubic splines through 20~energies, equally spaced in $\sqrt{W-1}$, after
+multiplication by functions that remove the strong energy dependence. The exchange correction is a spline
+through 24~energies, equally spaced in $\ln(W-1)$.
+
+\subsection{Verification against exact and independent results}
+\Cref{tab:verification} gives the tests that check the implementation. Automatic tests check these quantities for each change of the program. A
+test compares with an exact formula, with an independent calculation (a different method or a different program), or with a published
+number.
+
+\begin{table}[tbp]\centering\small
+\caption{Verification of the implementation. ``Found'' is the largest difference found for this report or, with ``$<$'', the
+limit of the automatic test.}\label{tab:verification}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.31\textwidth}>{\raggedright\arraybackslash}p{0.45\textwidth}r@{}}
+\toprule
+Quantity & Compared with & Found \\
+\midrule
+Continuum waves, point charge, $Z\le92$, \SI{1}{keV} to \SI{5}{MeV} & Exact Fermi function & \num{5e-5} \\
+Binding energies, point charge, 10 orbitals, $Z\le92$ & Exact Sommerfeld formula & \num{1e-5} \\
+$\lambda_2$, $Z=40$ and 82 & Independent solution with another integrator (SciPy, DOP853) & $<\num{2e-4}$ \\
+$F_0L_0$, uniform sphere, $Z=29$ & Formula of Wilkinson & $<\num{1e-3}$ \\
+Average over the nucleus & Numerical Dirac waves in a sphere, both decay types & $<\num{1.6e-4}$ \\
+Table of $F_0L_0$, $Z=39$ & Direct solutions & $<\num{5e-4}$ \\
+Excitation energy of the atom, $Z=16$ & Orbitals of the DHFS atom & $<\SI{3}{\percent}$ \\
+Lepton part of the one-nucleon model, $Z=40$ and 83, electrons and positrons & Direct sum over all spins without a
+multipole expansion & $<\num{4e-3}$ \\
+Axial charge from pions near \nuc{16}{O} & Published values~\cite{warburton1994}, five transitions & 0.003 \\
+Exchange correction of \nuc{210}{Pb}, \SIrange{0.1}{10}{keV} & Published calculation~\cite{zhang2025} & 0.2 points \\
+Energy conservation, 78 spectra & Sum of electron, neutrino and atom & \SI{2e-13}{keV} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Accuracy of the waves}\label{sec:matching}
+\Cref{fig:verification} shows the numerical errors in detail. For a point charge, the errors are below
+\num{e-4} in all cases (panels a and b).
+
+\fullfigure{verification}{verification}{Numerical errors. (a, b)~Comparison with the exact solutions
+for a point charge. Values below \num{e-15} are drawn at this limit. (c)~Error of $F_0L_0$ in a screened atom that comes from the radius at which the wave is
+normalized. (d)~Error of the spline table of the exchange correction as a function of its size.}
+
+Panel~(c) shows the largest numerical error that we found. We found it during the preparation of this report. For kinetic energies above about \SI{5}{keV}, the
+radius $r_m$ is still inside the atom, where the potential is not yet that of an ion. The normalization
+of the wave is then not exact. We compared the result with a normalization at $15\,a_0$, outside the atom. The error of
+$F_0L_0$ oscillates with the energy. Its largest value is \SI{0.08}{\percent} for $Z=29$,
+\SI{0.14}{\percent} for $Z=54$ and \SI{0.18}{\percent} for $Z=83$, near \SI{100}{keV}. The distance that this
+error causes between two spectra (\cref{eq:tv}) is below \SI{0.1}{\percent}. It is smaller than the differences in the comparisons below, but
+it is larger than the other numerical errors, and it can be removed. Version 0.1.0 still has it. The fluctuations above \SI{1}{MeV} in
+panel~(c), below \num{5e-4}, come partly from the comparison solution.
+
+\subsection{Uncertainty of the input data}
+The program propagates the uncertainties of the endpoints and intensities to the spectrum, with numerical
+derivatives or with a Monte Carlo method. The two methods agree (\cref{fig:uncertainty}). The result does not contain
+the uncertainty of the physics models.
+
+\fullfigure{uncertainty}{uncertainty}{Relative standard uncertainty of the spectrum from the
+uncertainties of the evaluated endpoints and intensities. The Monte Carlo method uses 1000~samples. The minimum for
+\nuc{63}{Ni} is the energy at which a change of the endpoint does not change the normalized density.}
+
+\subsection{Software quality and speed}
+The program consists of nine Rust packages with separate tasks: types and constants, mathematics, atomic
+physics, nuclear structure, decay physics, the ENSDF reader, the calculation engine, a command-line tool
+and the Python interface. Each correction is a separate module with a common interface, so that a model can be
+replaced alone. The unit tests execute every line of the library code, and an automatic check
+requires this for each change. Other automatic checks repeat the comparisons with BetaShape and with the measured
+spectra, and stop a change that makes one of them worse than a fixed limit. Unsafe Rust code is not permitted in the
+core packages.
+
+\Cref{fig:performance} gives the times on four cores of a server processor (Intel Xeon). A spectrum from closed
+formulas takes less than \SI{1}{ms}. The complete calculation for \nuc{63}{Ni} takes \SI{75}{ms}, which is
+slower than the goal of the project, \SI{15}{ms}.
+
+\fullfigure{performance}{performance}{Time for a calculation with 500 output energies. The last two
+bars are 104~decay data sets calculated in parallel.}

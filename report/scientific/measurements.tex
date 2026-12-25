@@ -1,0 +1,112 @@
+\section{Comparison with measured spectra}\label{sec:measurements}
+
+A comparison with a measured spectrum is the most important test. It needs data with a low
+threshold, a known detector response, and published numbers. We found three data sets of this type with an open
+licence. In each case the spectrum of \bspc{} is folded with the energy resolution of the detector and fitted to the
+counts. The scale of the spectrum is always free. The model in this section is the DHFS atom with the first exchange
+scheme, but all combinations of the atom and the exchange scheme give almost the same result (\cref{tab:allmodels}).
+The BetaShape curve is the LiveChart spectrum with the same treatment.
+
+\begin{table}[tbp]\centering\small
+\caption{$\chi^2$ of the fits to measured spectra. ``Authors'' is the model that the experimental group
+published. The errors of the \nuc{99}{Tc} data are our estimates from the counts.}\label{tab:chisquares}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Data & Points & Authors & BetaShape 2.2 & No exchange & \bspc{} \\ \midrule
+\tablerows{chi_squares}
+\bottomrule
+\end{tabular}
+\end{table}
+\fullfigure{chi_squares}{chisquares}{$\chi^2$ per point for the six data sets. A value near 1 means agreement
+within the errors.}
+
+\subsection{\texorpdfstring{\nuc{210}{Pb}}{210Pb} from zero energy}\label{sec:pb210}
+Zhang et al.~\cite{zhang2025} measured the branch to the \SI{46.5}{keV} level of \nuc{210}{Bi} with a cryogenic
+calorimeter. The detector adds the level energy to the energy of the electron, so the spectrum has no threshold.
+It is the best test of the exchange correction, which is largest at the lowest energies. The endpoint in the fit is
+\SI{16.80(20)}{keV}, from the same experiment. The only free parameter is the scale. The shape factor is $C=1$.
+
+\Cref{fig:pb210} shows the result: $\chi^2=216$ for 193~points, compared with 215 for the authors' model.
+Without exchange, $\chi^2$ is 301. Below \SI{1}{keV}, the
+values are 12 with exchange and 63 without it. The LiveChart spectrum has the same
+$\chi^2$ as our calculation without exchange. With a free endpoint, we find \SI{16.59(8)}{keV} (statistical error only) and
+$\chi^2=208$.
+
+\fullfigure{pb210}{pb210}{Beta spectrum of \nuc{210}{Pb} measured by Zhang et al.~\cite{zhang2025}, with
+three calculations. Only the scale is fitted. The gap near \SI{13}{keV} is a calibration line that the authors left out. Lower
+panels: differences in standard deviations. Data: CC~BY~4.0; we subtracted the level energy.}
+
+\subsection{\texorpdfstring{\nuc{241}{Pu}}{241Pu}}\label{sec:pu241}
+The MAGNETO-$\nu$ collaboration measured \nuc{241}{Pu} with a magnetic calorimeter~\cite{lee2026}. The complete
+spectrum has 104~million decays. We use the energies from \SIrange{6.5}{35}{keV}; the authors report systematic
+effects below this range. As in the published analysis, the scales of the signal and of three backgrounds are free,
+and the endpoint is free. We took the data from the figure of the article (vector graphics).
+
+\bspc{} gives $\chi^2=383$ for 285~points, with the shape factor $C=1$. The model of the authors gives 372, and the four \bspc{} models with exchange give 359 to
+383 (\cref{tab:allmodels}). Without exchange, $\chi^2$ is 1364. The LiveChart spectrum gives 1124 (\cref{fig:pu241}). It uses the shape factor of an older measurement, which increases the
+density near the endpoint by \SI{17}{\percent}. The new data do not show this increase. Our endpoint is
+\SI{22.243(7)}{keV} (statistical error), and the authors find \SI{22.273(33)}{keV}. The endpoint is not an
+independent test, because the authors calibrated the energy with their own model.
+
+\fullfigure{pu241}{pu241}{Spectrum of \nuc{241}{Pu} measured by the MAGNETO-$\nu$
+collaboration~\cite{lee2026}, and the fit with \bspc{}. The events above \SI{22}{keV} are simultaneous decays. Lower
+panels: differences in standard deviations. Data: CC~BY~4.0, read from the published figure.}
+
+\subsection{\texorpdfstring{\nuc{99}{Tc}}{99Tc}}\label{sec:tc99}
+Paulsen et al.~\cite{paulsen2024} measured \nuc{99}{Tc} in two laboratories, PTB and LNHB, with different detectors.
+Each laboratory analysed both measurements, which gives four data sets. We use bins of \SI{1}{keV} from
+\SIrange{10}{280}{keV}, without the lines of the calibration sources, and fit the scale and the endpoint.
+
+\textbf{This comparison is not completely independent.} The shape factor $q^2+0.644\,p^2$ in \bspc{} comes from
+the fit of the authors to these data above \SI{70}{keV}. The range from \SIrange{10}{70}{keV} tests the
+exchange correction and the extrapolation of the shape factor.
+
+In three of the four data sets, $\chi^2$ per point is 0.65, 1.14 and 0.98 (\cref{fig:tc99}). No calculation describes the
+fourth one, the LNHB analysis of the PTB data, for which we find 2.17. The authors explain that this measurement had an
+interruption. The value 0.65 shows that our error estimate for that data set is too large. The LiveChart spectrum does
+not agree with any of the data sets (6.5 to 22). It uses $q^2+0.54\,p^2$ from 1974~\cite{reich1974}, which the authors call obsolete. The
+fitted endpoints of the two analyses that a laboratory made of its own data are \SI{295.70(8)}{keV} and
+\SI{295.73(7)}{keV}. The published value is \SI{295.82(16)}{keV}.
+
+\fullfigure{tc99}{tc99}{The four data sets of \nuc{99}{Tc}~\cite{paulsen2024} with three calculations. The lower
+panels show the ratio of the data to each fit, as a running mean over five bins. Data: CC~BY~4.0, read from the
+published figure and grouped in bins of \SI{1}{keV}; the errors are our estimates.}
+
+\paragraph{Low energies.} Below \SI{6}{keV} the counts are higher than the calculation (\cref{fig:tc99low}).
+The authors also find this with their own calculation. The excess depends on the analysis: from \SIrange{4}{6}{keV} it is about
+\SI{6}{\percent} in both analyses by LNHB, and \SIrange{1}{3}{\percent} in both analyses by PTB. It is thus not
+clear if the calculation is too low or if the data contain an effect of the detector. The \nuc{210}{Pb} data do not
+show an excess of this type.
+
+\fullfigure{low_energy_excess}{tc99low}{Excess of the measured counts over the calculation at low energy in
+\nuc{99}{Tc}, with the published endpoint and with the scale from \SIrange{10}{280}{keV}. Two data sets have no usable
+bins below \SI{4}{keV}.}
+
+\subsection{\texorpdfstring{\nuc{14}{C}}{14C}: a prediction}\label{sec:c14}
+The shape factor of \nuc{14}{C} is $1+aE$. The slope $a$ comes from weak magnetism (\cref{sec:magnetism}). \bspc{}
+predicts $a=\SI{-0.50}{MeV^{-1}}$ without data from a beta spectrum. The measured values are
+\SI{-0.430(37)}{MeV^{-1}}~\cite{singh2023}, \SI{-0.526(30)}{MeV^{-1}} from a new analysis of the same data with
+atomic screening, and \SI{-0.45(4)}{MeV^{-1}} from a germanium detector~\cite{gehrlein2026}. The prediction is within the
+range of these values (\cref{fig:c14}). The measured values differ from each other by more than their errors,
+so the test has a precision of about \SI{20}{\percent}.
+
+\naturalfigure{c14}{c14}{Slope of the shape factor of \nuc{14}{C}. The prediction uses the gamma width of \nuc{14}{N} and
+the half-life of \nuc{14}{C}.}
+
+\subsection{\texorpdfstring{\nuc{210}{Bi}}{210Bi}}\label{sec:bi210}
+Alekseev et al.~\cite{alekseev2020} published two descriptions of their measured spectrum. One is the measured spectrum itself,
+as a formula with the Fermi function of a point nucleus. The other is a shape factor for a calculation
+with all corrections. \bspc{} uses the second one, and we compare the result with the first one from
+\SIrange{120}{1150}{keV}. The distance is \SI{0.10}{\percent}, and \SI{0.66}{\percent} for BetaShape~2.2
+(\cref{fig:bi210}). This tests the corrections in \bspc{}, but it is not a prediction, because both descriptions
+come from the same data.
+
+\fullfigure{bi210}{bi210}{Spectrum of \nuc{210}{Bi}: measured spectrum as published by Alekseev et
+al.~\cite{alekseev2020}, and two calculations.}
+
+\subsection{A known disagreement}
+The XENONnT collaboration measured the decay of \nuc{214}{Bi} to the ground state of
+\nuc{214}{Po}~\cite{xenon2026}. For the allowed shape, they find $\chi^2$ per degree of freedom of 2.21, which excludes it.
+For this non-unique decay \bspc{} has no measured shape factor and uses the allowed shape, with a warning. A
+calculation with nuclear-structure theory describes these data. This is an example of the limit in
+\cref{sec:nonunique}.

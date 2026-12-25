@@ -1,0 +1,69 @@
+\section{Discussion and conclusions}\label{sec:conclusions}
+
+\subsection{What the comparisons show}
+\begin{enumerate}
+\item \textbf{The implementation is correct within known numerical errors.} It agrees with exact solutions and with independent
+calculations (\cref{tab:verification}). The largest numerical error of the present version is
+\SI{0.18}{\percent} in $F_0L_0$.
+\item \textbf{Allowed and unique forbidden decays are reliable.} The calculation uses only theory and decay data. The
+median distance from BetaShape~2.2 is \SI{0.23}{\percent} for allowed decays and \SI{0.42}{\percent} for
+unique ones. A part of the second value comes from measured factors that BetaShape uses and \bspc{} does not.
+\item \textbf{Atomic exchange is necessary at low energy.} The data of \nuc{210}{Pb}, \nuc{241}{Pu} and \nuc{99}{Tc} all
+show this. The calculated correction describes \nuc{210}{Pb} down to zero energy.
+\item \textbf{For the three nuclides with recent calorimeter data, \bspc{} agrees with the measurements better than the
+BetaShape~2.2 spectra in LiveChart.} The reasons are the exchange correction for non-unique decays and newer
+shape factors. This is not a general statement on BetaShape. Later versions have newer atomic corrections, and we
+could not test them.
+\item \textbf{Non-unique forbidden decays need data or nuclear-structure theory.} A measured shape factor from the
+internal list gives a good spectrum, but it is an input and not a prediction. A simple one-nucleon model is not
+sufficient.
+\end{enumerate}
+
+\subsection{Limits of the program}
+A user must know these limits:
+\begin{itemize}
+\item A non-unique forbidden decay without a measured shape factor uses $C(W)=1$. The error can be tens of percent. The
+result contains a warning.
+\item Many of the measured shape factors are more than 50~years old. Their errors are often not published, and the
+program does not propagate them.
+\item The calculated uncertainty contains only the endpoints and the intensities, not the models.
+\item Weak magnetism is an estimate for all decays except \nuc{14}{C}, and is not included for forbidden decays.
+\item The numerical normalization error of \cref{sec:matching} is present in version 0.1.0.
+\item The atom is isolated and neutral. Chemical effects, ions and multiple ionization are not included.
+\item The radiative correction is for an electron spectrum, not for a calorimeter that also absorbs the photons.
+\item The number of precise open data sets is small. The most precise tests are for $Z=43$, 83 and 95, and all of them
+are \bminus{} decays. We have no comparison of this quality for allowed decays or positrons.
+\end{itemize}
+
+\subsection{Next steps}
+The next steps are the correction of the normalization radius, more measured spectra (for example \nuc{171}{Tm} and
+\nuc{151}{Sm}), a comparison with the newest version of BetaShape, and nuclear matrix elements from large
+shell-model calculations for the important non-unique decays.
+
+\subsection{How to repeat this work}
+The source code is at \url{https://github.com/nuclidahq/bspc}. The benchmark data are not part of the
+program. A script downloads them from the original sources and verifies their checksums:
+\begin{small}
+\begin{verbatim}
+python tools/harvest_benchmarks.py
+cargo run --release -p bspc-engine --example betashape_comparison -- --check
+cargo run --release -p bspc-engine --example measured_spectra -- --check
+cargo run --release -p bspc-engine --example validation_report -- --check
+cargo run --release -p bspc-engine --example first_forbidden_shapes
+bash report/make_scientific_report.sh
+\end{verbatim}
+\end{small}
+The last command calculates the data for all figures and tables of this report, draws them, and creates this document.
+
+\subsection*{Data sources and licences}
+The spectra and branch data for the comparison with BetaShape are from the IAEA Nuclear Data Section, LiveChart of
+Nuclides~\cite{livechart}, based on ENSDF~\cite{ensdf}. The measured spectra are from Zhang et
+al.~\cite{zhang2025,zhangdata}, Lee et al.~\cite{lee2026} and Paulsen et al.~\cite{paulsen2024}. The authors published
+them under the licence Creative Commons Attribution~4.0 (\url{https://creativecommons.org/licenses/by/4.0/}). We changed the data as follows: we removed the calibration
+lines and energies outside the fitted range; for \nuc{210}{Pb} we subtracted the level energy; for \nuc{241}{Pu} and
+\nuc{99}{Tc} we read the numbers from vector figures; for \nuc{99}{Tc} we grouped them in bins of \SI{1}{keV} and
+estimated the errors. Evaluated values from DDEP~\cite{ddep} appear only as comparison values.
+
+\subsection*{Acknowledgements}
+We thank the experimental groups that publish their data with an open licence, and the evaluators of ENSDF, DDEP, AME and
+the IAEA. The program and this report were prepared with the assistance of an AI system (Claude, Anthropic).

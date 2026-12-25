@@ -1,0 +1,56 @@
+\section{Electron capture and secondary radiation}\label{sec:capture}
+
+\subsection{Capture probabilities}
+In electron capture, the nucleus takes an electron from an orbital $x$, and one neutrino with a fixed
+energy leaves the atom. The rate for each orbital is proportional to~\cite{bambynek1977}
+\begin{equation}
+f_x=\frac\pi2\,\frac{n_x}{2|\kappa_x|}\,q_x^2\,\beta_x^2\,B_x\,S_x(q_x),
+\qquad q_x=Q-E_\mathrm{level}-B_x^\mathrm{exp}.
+\end{equation}
+$n_x$ is the number of electrons, $\beta_x$ the Coulomb amplitude of the bound state at the nucleus, and
+$B_x^\mathrm{exp}$ the binding energy in the daughter atom from experiment~\cite{xray} or, for the outer
+shells, from the calculated orbital. $S_x$ is 1 for allowed decays and, for unique forbidden decays,
+\begin{equation}
+S_x=\frac{(2L+1)!\,[(2k-1)!!]^2}{(2k-1)!\,\bigl(2(L+1-k)+1\bigr)!}\;q_x^{2(L+1-k)},\qquad k=|\kappa_x| .
+\end{equation}
+The factor for exchange and overlap follows from the completeness of the final
+states~\cite{vatai1970,bambynek1977}:
+\begin{equation}
+B_x=\left[1-\sum_{m\ne x}\frac{\langle m'|x\rangle}{\langle m'|m\rangle}\,\frac{\beta_m}{\beta_x}\right]^2 .
+\end{equation}
+\Cref{fig:capture} shows the probabilities as a function of the transition energy, and
+\cref{fig:captureexchange} shows $B_x$.
+
+The ratio of electron capture to \bplus{} emission is $f_\mathrm{EC}/f_{\beta^+}$, with the positron waves
+in the same atom. Both rates contain the same nuclear matrix element in allowed and unique decays, so it
+cancels.
+
+\fullfigure{capture}{capture}{Probabilities of capture from each shell for allowed decays. A shell
+contributes only when the transition energy is larger than its binding energy.}
+\fullfigure{capture_exchange}{captureexchange}{Left: factor for exchange and overlap for the K, L1 and M1
+shells (DHFS atom). It decreases the K~capture by \SIrange{1}{3}{\percent} and increases the capture from outer shells.
+Right: fluorescence yields.}
+
+\subsection{X-rays and Auger electrons}
+A vacancy in the K~shell causes X-rays or Auger electrons. The program uses semi-empirical
+yields~\cite{bambynek1972,krause1979,hubbell1994},
+\begin{align}
+\left(\frac{\omega_K}{1-\omega_K}\right)^{1/4}&=0.015+0.0327Z-\num{6.4e-7}Z^3,\\
+\left(\frac{\bar\omega_L}{1-\bar\omega_L}\right)^{1/4}&=-0.06+0.0110Z-\num{1.35e-7}Z^3 ,
+\end{align}
+and a simple formula for the ratio of the K$\beta$ and K$\alpha$ intensities, which follows the values of Ref.~\cite{scofield1974}. It gives mean
+energies for groups of lines, not a complete spectrum. This part is a convenience for the user, not a precise
+calculation.
+
+\subsection{Internal bremsstrahlung}
+The accelerated electron can emit a photon. The photon spectrum
+is~\cite{knipp1936,bloch1936,lewis1957}
+\begin{equation}
+\frac{\dd N}{\dd k}=\frac{\alpha}{\pi k}\int N_\beta(E)\,\Phi(E,k)\,F_\mathrm{LF}\,\dd E,\qquad
+\Phi=\frac{p_f}{p_i}\left[\frac{W_i^2+W_f^2}{W_i\,p_f}\ln(W_f+p_f)-2\right],
+\end{equation}
+where $i$ and $f$ are the electron before and after the emission. $F_\mathrm{LF}$ is an approximate Coulomb factor. \Cref{fig:ib} shows three
+examples. The Coulomb factor is approximate for heavy nuclei, and we did not compare this part with a precise
+measurement.
+
+\naturalfigure{internal_bremsstrahlung}{ib}{Internal bremsstrahlung of three pure beta emitters.}

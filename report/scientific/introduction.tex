@@ -1,0 +1,69 @@
+\section{Introduction}\label{sec:introduction}
+
+The shape of a beta spectrum is necessary input for many tasks. In radionuclide metrology, the activity
+of a pure beta emitter comes from a liquid-scintillation measurement and a calculated spectrum. In
+nuclear medicine and radiation protection, the spectrum gives the dose. Dark-matter and neutrino
+experiments need the low-energy part of the spectra of \nuc{210}{Pb}, \nuc{212}{Pb},
+\nuc{214}{Pb} and \nuc{85}{Kr}, which are part of their background~\cite{haselschwardt2020}. Decay heat
+and reactor antineutrino spectra are sums of thousands of beta branches.
+
+For many years, tables contained mean energies from calculations that treat most forbidden decays as
+allowed and neglect atomic exchange. Two developments changed this. Theory now
+gives the allowed spectrum with a precision of about \num{e-4} to \num{e-3}
+where the nuclear structure is simple~\cite{hayen2018}. Cryogenic calorimeters now measure complete
+spectra with thresholds below \SI{1}{keV}~\cite{zhang2025,paulsen2024,lee2026}. The reference program for evaluators is
+BetaShape~\cite{mougeot2015,mougeot2019,mougeot2023}, which supplies the spectra in the IAEA LiveChart of
+Nuclides~\cite{livechart}.
+
+\bspc{} is an independent implementation, written in Rust with an interface for Python, under the MIT
+licence. It has three aims:
+\begin{enumerate}
+\item to calculate the spectra from theory, with as few adjusted parameters as possible;
+\item to make every assumption visible, in the documentation and in a warning with each result;
+\item to test the result against exact solutions, other programs and measurements that everyone can
+      download and repeat.
+\end{enumerate}
+
+We did not adjust a parameter of the program to improve agreement with a benchmark. A difference from a
+benchmark is a result, and we report it.
+
+\Cref{fig:pipeline} shows the steps of a calculation. \Cref{sec:formalism} gives the general
+formulas. \Cref{sec:corrections,sec:atom,sec:forbidden,sec:capture} describe the corrections, the
+atom, the forbidden decays and electron capture. \Cref{sec:numerics} gives the numerical methods and
+their errors. \Cref{sec:assumptions} is a complete list of the assumptions and of the data that the
+program uses. \Cref{sec:evaluations} compares \bspc{} with BetaShape and with evaluated data, and
+\cref{sec:measurements} compares it with measurements. \Cref{sec:conclusions} gives the limits of the
+program and the conclusions.
+
+\begin{figure}[tbp]\centering
+\begin{tikzpicture}[
+  font=\small, node distance=7mm and 6mm,
+  box/.style={draw=accent, fill=panel, rounded corners=2pt, align=center, text width=33mm,
+              minimum height=13mm, inner sep=3pt},
+  data/.style={draw=softink, align=center, text width=33mm, minimum height=13mm, inner sep=3pt},
+  arrow/.style={-{Stealth[length=2mm]}, draw=softink, line width=0.6pt}]
+\node[data] (ensdf) {ENSDF decay data\\ \footnotesize endpoints, intensities, spins};
+\node[data, right=of ensdf] (radii) {Nuclear charge radii\\ \footnotesize Angeli--Marinova};
+\node[data, right=of radii] (shapes) {Measured shape factors\\ \footnotesize 54 transitions};
+\node[box, below=of radii] (atom) {Atomic potential\\ \footnotesize Moli\`ere or DHFS};
+\node[box, below=of ensdf] (class) {Type of each branch\\ \footnotesize from spins and parities};
+\node[box, below=of shapes] (shape) {Shape factor $C(W)$\\ \footnotesize theory or measurement};
+\node[box, below=of atom] (waves) {Dirac waves\\ \footnotesize $F_0L_0$, $\lambda_k$, exchange, $\beta_x^2$};
+\node[box, below=of class] (corr) {Corrections\\ \footnotesize overlap, radiative, recoil, weak
+magnetism, volume};
+\node[box, below=of shape] (spec) {Spectrum of each branch\\ \footnotesize electron, positron, neutrino, capture};
+\node[box, below=of waves] (out) {Results\\ \footnotesize spectra, means, $\log ft$, uncertainties,
+warnings};
+\draw[arrow] (ensdf) -- (class);
+\draw[arrow] (radii) -- (atom);
+\draw[arrow] (shapes) -- (shape);
+\draw[arrow] (class) -- (corr);
+\draw[arrow] (atom) -- (waves);
+\draw[arrow] (shape) -- (spec);
+\draw[arrow] (waves) -- (spec);
+\draw[arrow] (corr) |- (out);
+\draw[arrow] (spec) |- (out);
+\end{tikzpicture}
+\caption{Steps of a calculation. White boxes are input data, and blue boxes are calculations.}
+\label{fig:pipeline}
+\end{figure}
