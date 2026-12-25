@@ -1,0 +1,92 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=25.4mm,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{siunitx}
+\usepackage{graphicx,booktabs,longtable,array,caption}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyhdr,titlesec,flafter}
+\usepackage[titles]{tocloft}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[colorlinks,linkcolor=accent,citecolor=accent,urlcolor=accent]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\definecolor{accent}{HTML}{175CAA}
+\definecolor{softink}{HTML}{666666}
+\definecolor{panel}{HTML}{EEF4FC}
+
+\graphicspath{{build/scientific/}}
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+\setlength{\LTcapwidth}{\textwidth}
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.7em}{}
+\setlist{itemsep=0.2em,topsep=0.4em}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{softink}\bspc: physics, assumptions and validation}
+\rhead{\small\color{softink}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\emergencystretch=1.5em
+\setlength{\cftbeforesecskip}{3pt}
+\renewcommand{\cftsecfont}{\bfseries}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.7}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+
+\newcommand{\bspc}{\texttt{bspc}}
+\newcommand{\nuc}[2]{\ensuremath{{}^{#1}\mathrm{#2}}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\me}{m_\mathrm{e}}
+\newcommand{\aZ}{\alpha Z}
+\newcommand{\Eex}{\Delta E_\mathrm{ex}}
+\newcommand{\bminus}{\ensuremath{\beta^-}}
+\newcommand{\bplus}{\ensuremath{\beta^+}}
+\newcommand{\fullfigure}[3]{%
+  \begin{figure}[tbp]\centering
+  \includegraphics[width=\textwidth]{#1}
+  \caption{#3}\label{fig:#2}
+  \end{figure}}
+\makeatletter
+\newcommand{\tablerows}[1]{\@@input build/scientific/#1.tex }
+\makeatother
+\newcommand{\naturalfigure}[3]{%
+  \begin{figure}[tbp]\centering
+  \includegraphics{#1}
+  \caption{#3}\label{fig:#2}
+  \end{figure}}
+
+\hypersetup{pdftitle={bspc: physics, assumptions and validation of a beta-spectrum program},
+  pdfauthor={The bspc project}}
+
+\raggedbottom
+\begin{document}
+\input{scientific/title}
+{\small\setlength{\parskip}{0pt}\tableofcontents}
+\clearpage
+\input{scientific/introduction}
+\input{scientific/formalism}
+\input{scientific/corrections}
+\input{scientific/atom}
+\input{scientific/forbidden}
+\input{scientific/capture}
+\input{scientific/numerics}
+\input{scientific/assumptions}
+\input{scientific/evaluations}
+\input{scientific/measurements}
+\input{scientific/conclusions}
+\bibliographystyle{unsrtnat}
+\bibliography{scientific/references}
+\clearpage
+\appendix
+\input{scientific/appendices}
+\end{document}

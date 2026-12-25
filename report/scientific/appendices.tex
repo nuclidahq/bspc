@@ -1,0 +1,82 @@
+\section{Complete tables}\label{sec:alltables}
+
+\begin{table}[htbp]\centering\small
+\caption{Fits to the measured spectra with all combinations of the atom and of the exchange scheme. For \nuc{99}{Tc}, the
+table gives $\chi^2$ per point for the analysis that each laboratory made of its own data. The errors of the endpoints are statistical
+only.}\label{tab:allmodels}
+\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & \multicolumn{1}{c}{\nuc{210}{Pb}} & \multicolumn{2}{c}{\nuc{241}{Pu}} & \multicolumn{2}{c}{\nuc{99}{Tc} ($\chi^2$ per
+point)} \\
+Model & $\chi^2$ (193) & $\chi^2$ (285) & endpoint (keV) & PTB & LNHB \\ \midrule
+Authors & 215 & 372 & 22.273(33) & -- & -- \\
+BetaShape 2.2 & 301 & 1124 & 21.850(6) & 14.22 & 21.95 \\
+DHFS, no exchange & 301 & 1364 & 22.144(7) & 2.17 & 3.06 \\
+Moli\`ere, first scheme (\texttt{standard\_dirac}) & 216 & 372 & 22.244(7) & 0.65 & 1.13 \\
+Moli\`ere, complete matrix (\texttt{high\_precision}) & 218 & 359 & 22.246(7) & 0.65 & 1.12 \\
+DHFS, first scheme & 216 & 383 & 22.243(7) & 0.65 & 1.14 \\
+DHFS, complete matrix (\texttt{dhfs}) & 218 & 369 & 22.245(7) & 0.65 & 1.13 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]\centering\small
+\caption{Capture probabilities compared with evaluated values. $P_M$ is the calculated value.}\label{tab:capture}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & Level & \multicolumn{2}{c}{$P_K$} & \multicolumn{2}{c}{$P_L$} & $P_M$ \\
+Nuclide & (keV) & evaluated & \bspc{} & evaluated & \bspc{} & \bspc{} \\ \midrule
+\tablerows{capture}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{footnotesize}
+\begin{longtable}{@{}llrrr@{\hspace{2.2em}}llrrr@{}}
+\caption{All 96 spectra compared with BetaShape~2.2, sorted by the distance TV. Type: A, allowed; $n$U, unique
+forbidden of the order $n$; $n$NU, non-unique. $\Delta\langle E\rangle$: difference of the mean energies. Bulk: largest
+difference at one energy where the density is above \SI{10}{\percent} of the maximum. All values in percent.}\label{tab:allspectra}\\
+\toprule Decay & Type & TV & $\Delta\langle E\rangle$ & Bulk & Decay & Type & TV & $\Delta\langle E\rangle$ & Bulk \\
+\midrule \endfirsthead
+\toprule Decay & Type & TV & $\Delta\langle E\rangle$ & Bulk & Decay & Type & TV & $\Delta\langle E\rangle$ & Bulk \\
+\midrule \endhead
+\bottomrule \endfoot
+\tablerows{betashape}
+\end{longtable}
+
+\begin{longtable}{@{}lrrr@{\hspace{3em}}lrrr@{}}
+\caption{Mean energies of 78 spectra compared with evaluated values from ENSDF and DDEP.}\label{tab:allmeans}\\
+\toprule Decay & Evaluated & \bspc{} & Difference & Decay & Evaluated & \bspc{} & Difference \\
+ & (keV) & (keV) & (\si{\percent}) & & (keV) & (keV) & (\si{\percent}) \\ \midrule \endfirsthead
+\toprule Decay & Evaluated & \bspc{} & Difference & Decay & Evaluated & \bspc{} & Difference \\
+ & (keV) & (keV) & (\si{\percent}) & & (keV) & (keV) & (\si{\percent}) \\ \midrule \endhead
+\bottomrule \endfoot
+\tablerows{evaluated_means}
+\end{longtable}
+
+\begin{longtable}{@{}lrlrrrrr@{}}
+\caption{One-nucleon model of first-forbidden decays compared with measured shape factors. The orbitals have the notation
+$n\ell_j$ with $n$ from 0. Pions: factor by which the exchange of pions increases the axial charge, for decays with an operator of
+rank 0. The slopes are for $C(W)$ divided by its mean. The last columns give the largest difference from the measured shape for the model and
+for a flat shape.}\label{tab:firstforbidden}\\
+\toprule Decay & Level & Orbitals & Pions & \multicolumn{2}{c}{Slope (MeV$^{-1}$)} & \multicolumn{2}{c}{Difference} \\
+ & (keV) & & & model & measured & model & flat \\ \midrule \endfirsthead
+\toprule Decay & Level & Orbitals & Pions & \multicolumn{2}{c}{Slope (MeV$^{-1}$)} & \multicolumn{2}{c}{Difference} \\
+ & (keV) & & & model & measured & model & flat \\ \midrule \endhead
+\bottomrule \endfoot
+\tablerows{first_forbidden}
+\end{longtable}
+
+\begin{longtable}{@{}lrl>{\raggedright\arraybackslash}p{0.25\textwidth}l>{\raggedright\arraybackslash}p{0.34\textwidth}@{}}
+\caption{Measured shape factors in the program. The forms P, M and S are defined in
+\cref{eq:measuredshapes}. Coefficients that are zero are not given; an empty field means that the measured shape is flat. In form P the constant term is~1 unless the table gives
+another value of $k$. Range: energies of the measurement.}\label{tab:shapes}\\
+\toprule Parent & Level & Form & Coefficients & Range & Reference \\
+ & (keV) & & & (keV) & \\ \midrule \endfirsthead
+\toprule Parent & Level & Form & Coefficients & Range & Reference \\
+ & (keV) & & & (keV) & \\ \midrule \endhead
+\bottomrule \endfoot
+\tablerows{shape_factors}
+\end{longtable}
+\end{footnotesize}

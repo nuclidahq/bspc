@@ -1,0 +1,115 @@
+\section{Comparison with BetaShape and evaluated data}\label{sec:evaluations}
+
+\subsection{Method}
+The IAEA LiveChart gives beta spectra that were calculated with BetaShape~2.2, and also the endpoints, intensities and
+types of all branches~\cite{livechart}. We calculate each spectrum again from the same input data. A difference
+thus comes from the models and not from the decay data. We compare the shapes of the normalized
+spectra $f$ and $g$ with the total-variation distance
+\begin{equation}\label{eq:tv}
+\mathrm{TV}=\frac12\int|f(E)-g(E)|\,\dd E ,
+\end{equation}
+which is the fraction of the decays that one spectrum puts at a different energy. A second measure is the
+difference of the mean energies.
+
+Three points are important for the interpretation:
+\begin{itemize}
+\item BetaShape is also a calculation. Agreement shows that two independent programs give the same result. It does not
+prove that the result is correct.
+\item LiveChart uses version~2.2. Newer versions have an improved exchange correction and the atomic overlap. The results
+here do not describe these versions. We switch the overlap off in \bspc{} for this comparison.
+\item The options that were used for the LiveChart spectra are not published. A difference can come from a different
+measured shape factor.
+\end{itemize}
+
+\Cref{fig:chart} shows the nuclides, and \cref{fig:gallery} shows 12 of the 96 spectra. The table of all
+spectra is in \cref{sec:alltables}.
+
+\fullfigure{nuclide_chart}{chart}{Nuclides in the comparisons with BetaShape (\bminus{} and \bplus{}) and with
+evaluated capture probabilities (electron capture).}
+\fullfigure{gallery}{gallery}{Twelve of the 96 spectra calculated with \bspc{} and with BetaShape~2.2 from
+the same input data. TV is the distance of \cref{eq:tv}. The largest visible differences are the
+exchange correction at low energy and the shape factor of \nuc{99}{Tc}.}
+
+\subsection{Results for the spectra}
+\Cref{tab:betashape} and \cref{fig:distances} give the distances. The median is \SI{0.32}{\percent}. The distance is below
+\SI{0.5}{\percent} for 58 of the 96~spectra and below \SI{1}{\percent} for 82~of them.
+
+\begin{table}[tbp]\centering\small
+\caption{Median distance (TV, \si{\percent}) from BetaShape~2.2 for three versions of the calculation.}
+\label{tab:betashape}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Main type of transition & Spectra & Closed formulas & Dirac, no exchange & \texttt{standard\_dirac} \\ \midrule
+Allowed & 39 & 0.37 & 0.40 & 0.23 \\
+Non-unique forbidden & 39 & 0.23 & 0.23 & 0.42 \\
+Unique forbidden & 18 & 0.34 & 0.40 & 0.42 \\ \midrule
+All & 96 & 0.30 & 0.37 & 0.32 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\fullfigure{distances}{distances}{Distance between the spectra of \bspc{} and BetaShape~2.2. Left: each
+spectrum, for its main type of transition. The vertical position within a group has no meaning. Right: cumulative
+distribution.}
+\fullfigure{mean_energies}{means}{Difference of the mean energies of \bspc{} and BetaShape~2.2.}
+
+\paragraph{Exchange.} For allowed decays, the exchange correction decreases the median distance from
+\SI{0.40}{\percent} to \SI{0.23}{\percent}. For non-unique decays it has the opposite effect: the calculation
+without exchange is nearer to BetaShape~2.2. \Cref{fig:exchangeratio} shows the first case. The LiveChart spectra of allowed
+decays thus contain an exchange correction, and those of the non-unique decays do not. The measurements in
+\cref{sec:measurements} show that the correction is necessary there also.
+
+\fullfigure{exchange_in_betashape}{exchangeratio}{Ratio of the \bspc{} spectra to the BetaShape~2.2 spectra for 31
+allowed \bminus{} decays. Each grey line is one nuclide. The large deviations of single lines are near the endpoints of
+branches, where the density is small. With exchange, the median agrees to a few tenths of a percent at all energies.}
+
+\paragraph{Unique decays.} \bspc{} uses the theoretical shape. An analysis of the BetaShape spectra shows that
+several of them contain an additional measured factor $1+aW$ (for example \nuc{42}{K}, \nuc{76}{As}, \nuc{86}{Rb} and
+\nuc{90}{Y}). For \nuc{85}{Kr}, which has no measured factor, the slopes of the two calculations agree.
+
+\paragraph{Largest differences.} Six spectra differ by more than \SI{1.55}{\percent}:
+\begin{itemize}
+\item \nuc{172}{Tm} (\SI{7.9}{\percent}) and \nuc{124}{Sb} (\SI{3.2}{\percent}): the programs use different
+shape factors. The published formulas for these nuclides have inconsistencies in print, and we could not find which
+version the LiveChart spectra use.
+\item \nuc{207}{Bi} \bplus{} (\SI{3.8}{\percent}): a branch with a very small intensity. We do not know the reason.
+\item \nuc{166}{Ho} (\SI{2.3}{\percent}): the shape of the main branches is different. We do not know which one is
+better.
+\item \nuc{99}{Tc} (\SI{1.8}{\percent}): BetaShape~2.2 uses an old shape factor. \Cref{sec:tc99} compares both with
+new data.
+\item \nuc{154}{Eu} (\SI{1.6}{\percent}): many branches with different types.
+\end{itemize}
+
+\subsection{Evaluated mean energies}
+\Cref{fig:evaluated} compares the mean energies of 78~spectra with the evaluated values in ENSDF and
+DDEP~\cite{ensdf,ddep}. The median of the absolute difference is \SI{0.69}{\percent}, and 66 of
+78~values agree within \SI{2}{\percent}. With closed formulas and no exchange, the median is
+\SI{0.35}{\percent}. This does not show that the simpler model is better. The evaluated values are also
+calculations, and most of them have no exchange correction. The more
+complete calculation gives mean energies that are lower than the evaluated ones by \SI{0.6}{\percent} (median), because
+exchange adds electrons at low energy.
+
+All differences above \SI{5}{\percent} are for non-unique forbidden decays. There are two groups:
+\begin{itemize}
+\item For \nuc{129}{I} (\SI{-11}{\percent}), \nuc{141}{Ce} (\SI{-7}{\percent}), \nuc{144}{Ce} (\SI{-6}{\percent}) and
+\nuc{147}{Nd} (\SI{-6}{\percent}), the evaluated value is that of an allowed shape: a calculation with $C(W)=1$ agrees with it
+within \SI{2}{\percent}. \bspc{} uses a measured shape factor.
+\item For \nuc{94}{Nb} (\SI{-43}{\percent}) and \nuc{241}{Pu} (\SI{-13}{\percent}), an allowed shape does not give the evaluated
+value either. It gives \SI{146}{keV} for \nuc{94}{Nb} (evaluated: \SI{164.9}{keV}) and \SI{5.2}{keV} for \nuc{241}{Pu}
+(evaluated: \SI{5.8}{keV}). We do not know the origin of these two evaluated values. For \nuc{94}{Nb}, \bspc{} also uses a
+measured shape factor. For \nuc{241}{Pu} it uses $C(W)=1$, and the measured spectrum in \cref{sec:pu241} confirms this shape.
+\end{itemize}
+
+\fullfigure{evaluated_means}{evaluated}{Mean energies compared with evaluated values. The labelled
+nuclides are non-unique forbidden decays; the text gives the reasons for the differences.}
+
+\subsection{Electron capture}
+\Cref{fig:capturebenchmark} compares the capture probabilities of 18~nuclides with evaluated values. For
+16~nuclides, $P_K$ agrees within 0.004. The exceptions are \nuc{64}{Cu} (0.005) and \nuc{22}{Na} (0.015). In light
+atoms the correction $B_x$ is large, and the simple formula for it is less accurate.
+
+\fullfigure{capture_benchmark}{capturebenchmark}{Difference of the capture probabilities $P_K$ and $P_L$ from
+the evaluated values. One point is \SI{1}{\percent} of all captures.}
+
+The ratio of capture to positron emission is 0.107 for \nuc{22}{Na} (evaluated: 0.108), 2.47 for
+\nuc{64}{Cu} (2.49), and 5.56 for \nuc{58}{Co} (5.71). The difference for \nuc{58}{Co} is \SI{2.7}{\percent}.

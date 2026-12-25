@@ -1,0 +1,45 @@
+\thispagestyle{empty}
+\begin{center}
+\vspace*{8mm}
+{\color{accent}\rule{\textwidth}{1.2pt}}\\[6mm]
+{\LARGE\bfseries \bspc: physics, assumptions and validation\\[2mm]
+of an open-source program for beta spectra\\[2mm]
+and electron capture\par}
+\vspace{5mm}
+{\color{accent}\rule{\textwidth}{1.2pt}}\\[8mm]
+{\large The \bspc{} project}\\[1mm]
+\url{https://github.com/nuclidahq/bspc}\\[4mm]
+Scientific report on version 0.1.0 (source commit \texttt{c420b61})\\[1mm]
+25 December 2026
+\end{center}
+\vspace{6mm}
+
+\begin{abstract}
+\noindent
+\bspc{} is an open-source program that calculates the energy spectra of electrons, positrons and
+neutrinos from nuclear beta decay, and the probabilities of electron capture. This report gives all
+physics models of the program, their assumptions, and the evidence for their accuracy. The electron
+and positron waves are numerical solutions of the Dirac equation for an extended nucleus in a screened
+atom. The program includes atomic exchange, atomic overlap, radiative corrections of the orders
+$\alpha$, $Z\alpha^2$ and $Z^2\alpha^3$, nuclear recoil, weak magnetism, and the average of the lepton
+waves over the nucleus. Unique forbidden decays are calculated from theory. For 54 transitions, a
+published measured shape factor is an input. We compare the results with exact solutions, with 96 spectra
+calculated by BetaShape~2.2 from the same input data, with 78 evaluated mean energies, with 18
+electron-capture decays, and with published measured spectra. The median distance from the BetaShape
+spectra is \SI{0.32}{\percent}. For the measured spectra of \nuc{210}{Pb} (from 0 to
+\SI{17.5}{keV}), \nuc{241}{Pu} and \nuc{99}{Tc}, the calculation with atomic exchange agrees with the
+data much better than a calculation without exchange, and much better than the BetaShape~2.2 spectra
+that the IAEA distributes. For \nuc{210}{Pb} and \nuc{241}{Pu} the quality of the fit is about that of
+the models that the experimental groups published. We also show where the program is not reliable: non-unique forbidden
+decays without a measured shape factor, a normalization error of up to \SI{0.18}{\percent} in the
+present numerical waves, and some decays for which two calculations differ by several percent for a
+reason that we do not know.
+\end{abstract}
+
+\vspace{4mm}
+\noindent\fcolorbox{accent}{panel}{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule}{\small
+\textbf{Status of this document.} This is a technical report of the project. It is not
+peer-reviewed. \bspc{} is independent of the organizations and authors whose data or programs it uses for
+comparison. The IAEA, CEA/LNE-LNHB, the author of BetaShape and the authors of the measurements do not
+endorse \bspc{} or this report.}}
+\clearpage
