@@ -35,6 +35,8 @@ from typing import Any
 from xml.etree import ElementTree
 
 import pu241_figure
+import tc99_figure
+from arxiv_figure import FigureError
 
 USER_AGENT = "bspc-benchmark-harvester/0.1 (+https://github.com/nuclidahq/bspc)"
 IAEA_BASE = "https://www-nds.iaea.org/relnsd/v1/data"
@@ -44,6 +46,7 @@ GROUND_STATES = "ground_states_ame_am2013.csv"
 PB210_BASE = "https://zenodo.org/api/records/24352767/files"
 PB210_MEASURED = "measured/pb210_zhang2026.json"
 PU241_MEASURED = "measured/pu241_lee2026.json"
+TC99_MEASURED = "measured/tc99_paulsen2024.json"
 XLSX_NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 RETRIES = 4
 # A small number of parallel requests, to be gentle with the public servers.
@@ -207,6 +210,9 @@ class DataFile:
         if self.path == PU241_MEASURED:
             archive = fetch(pu241_figure.ARCHIVE_URL)
             return pu241_figure.pu241_json(archive) if archive else b""
+        if self.path == TC99_MEASURED:
+            archive = fetch(tc99_figure.ARCHIVE_URL)
+            return tc99_figure.tc99_json(archive) if archive else b""
         if self.nuclide is None:
             return fetch(f"{IAEA_BASE}?fields=ground_states&nuclides=all")
         if self.path.startswith("ensdf/"):
@@ -218,7 +224,8 @@ class DataFile:
 
 def data_files() -> list[DataFile]:
     """List every benchmark file."""
-    files = [DataFile(p) for p in (GROUND_STATES, PB210_MEASURED, PU241_MEASURED)]
+    without_nuclide = (GROUND_STATES, PB210_MEASURED, PU241_MEASURED, TC99_MEASURED)
+    files = [DataFile(path) for path in without_nuclide]
     for nuc in GOLDEN_MATRIX:
         files.append(DataFile(f"ensdf/{nuc.lnhb_name}.ens", nuc))
         files.append(DataFile(f"livechart/{nuc.iaea_id}.json", nuc))
@@ -353,7 +360,7 @@ def sync_file(file: DataFile, out: Path, expected: str) -> str:
         return ""
     try:
         content = file.download()
-    except (HarvestError, pu241_figure.FigureError) as exc:
+    except (HarvestError, FigureError) as exc:
         return str(exc)
     if not content:
         return f"{file.path}: no longer available at the source"
@@ -408,6 +415,7 @@ def update(out: Path) -> int:
             "lnhb_ddep": LNHB_BASE,
             "zenodo_pb210": PB210_BASE,
             "arxiv_pu241": pu241_figure.ARCHIVE_URL,
+            "arxiv_tc99": tc99_figure.ARCHIVE_URL,
         },
         "files": known,
         "nuclides": [

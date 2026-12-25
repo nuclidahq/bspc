@@ -2,15 +2,16 @@
 //!
 //! 1. `210Pb`, measured from 0 keV with a cryogenic micro-calorimeter (Zhang et al.).
 //! 2. `241Pu`, measured with a magnetic micro-calorimeter (Lee et al., MAGNETO-ν).
-//! 3. The same fits with `BetaShape` 2.2.
-//! 4. The slope of the `14C` shape factor, predicted without beta data.
-//! 5. Mean energies of transitions with a measured shape factor, compared with published values.
+//! 3. `99Tc`, measured by two laboratories with magnetic calorimeters (Paulsen et al.).
+//! 4. The same fits with `BetaShape` 2.2.
+//! 5. The slope of the `14C` shape factor, predicted without beta data.
+//! 6. Mean energies of transitions with a measured shape factor, compared with published values.
 //!
-//! The spectra are open data under CC BY 4.0. Each calculated spectrum is folded with the detector
+//! The articles or data sets of the spectra are open under CC BY 4.0. Each calculated spectrum is folded with the detector
 //! resolution and fitted to the measured counts.
 //!
 //! ```bash
-//! # Fail when a result is worse than the limits in `pb210.rs` and `pu241.rs`
+//! # Fail when a result is worse than the limits in `pb210.rs`, `pu241.rs`, and `tc99.rs`
 //! cargo run --release -p bspc-engine --example measured_spectra -- --check
 //! # Rewrite docs/MEASURED.md
 //! cargo run --release -p bspc-engine --example measured_spectra -- --write
@@ -26,6 +27,7 @@ mod livechart;
 mod means;
 mod pb210;
 mod pu241;
+mod tc99;
 mod transition;
 
 use std::fs;
@@ -65,7 +67,12 @@ const SOURCES: &str = "## Sources\n\n\
     `crates/bspc-nuclear/data/shape_factors.json` names.\n\
     - ¹⁴C: V. Singh et al., Nucl. Instrum. Methods A 1053, 168354 (2023), \
     <https://doi.org/10.1016/j.nima.2023.168354>. J. Gehrlein et al., arXiv:2612.10633.\n\
-    - ⁹⁹Tc: M. Paulsen et al., arXiv:2309.14014. ¹³⁷Cs: DDEP evaluation, LNE-LNHB.\n\
+    - M. Paulsen et al., Phys. Rev. C 110, 055503 (2024), \
+    <https://doi.org/10.1103/PhysRevC.110.055503>, licensed under \
+    [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: the counts are read from \
+    the vector figure of the spectra in arXiv:2309.14014v3, and averaged over bins of 1 keV \
+    (`tools/tc99_figure.py`).\n\
+    - ¹³⁷Cs: DDEP evaluation, LNE-LNHB.\n\
     - BetaShape 2.2 spectra: [IAEA LiveChart](https://www-nds.iaea.org/relnsd/vcharthtml/VChartHTML.html). \
     See [BETASHAPE.md](BETASHAPE.md).\n\
     - Terms: [DATA_NOTICE.md](../benchmarks/golden/DATA_NOTICE.md).\n\n\
@@ -97,10 +104,16 @@ fn main() -> ExitCode {
         &betashape(pu241::BETASHAPE_FILE, 0.0),
         &radii,
     );
+    let tc99 = tc99::Comparison::new(
+        &read_data(tc99::FILE),
+        &betashape(tc99::BETASHAPE_FILE, 0.0),
+        &radii,
+    );
     let sections = [
         HEADER.to_string(),
         pb210.render(),
         pu241.render(),
+        tc99.render(),
         c14::render(),
         BI214.to_string(),
         means::Comparison::new(&radii).render(),
@@ -112,8 +125,12 @@ fn main() -> ExitCode {
     if has_flag("--write") {
         fs::write(root.join("docs/MEASURED.md"), &report).expect("write MEASURED.md");
     }
-    // Run both checks, so that each one prints its result.
-    let checks = [pb210.is_within_limits(), pu241.is_within_limits()];
+    // Run all checks, so that each one prints its result.
+    let checks = [
+        pb210.is_within_limits(),
+        pu241.is_within_limits(),
+        tc99.is_within_limits(),
+    ];
     if has_flag("--check") && checks.contains(&false) {
         return ExitCode::FAILURE;
     }

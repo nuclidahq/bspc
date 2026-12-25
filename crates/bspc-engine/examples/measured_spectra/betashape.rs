@@ -18,6 +18,10 @@ use crate::transition::{CalculatedSpectrum, SpectrumModel};
 /// densities go to zero and rounding errors are large.
 const USED_PART_OF_SPECTRUM: f64 = 0.95;
 
+/// Branches with a smaller intensity (percent) do not change the spectrum. Their endpoints do not
+/// limit the range of the ratio.
+const NEGLIGIBLE_INTENSITY_PERCENT: f64 = 0.01;
+
 pub struct BetaShape {
     bspc: SpectrumEngine,
     /// Ratio of the `BetaShape` density to the `bspc` density.
@@ -51,6 +55,10 @@ impl BetaShape {
         let lowest_endpoint_kev = decay
             .branches
             .iter()
+            .filter(|branch| {
+                let intensity = branch.intensity_percent.as_ref();
+                intensity.is_some_and(|i| i.value > NEGLIGIBLE_INTENSITY_PERCENT)
+            })
             .filter_map(|branch| branch.endpoint_kev.as_ref())
             .map(|endpoint| endpoint.value)
             .fold(f64::INFINITY, f64::min);

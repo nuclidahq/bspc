@@ -12,7 +12,7 @@ use crate::atomic_models::{AtomicModel, CHECKED_MODEL, MODELS};
 use crate::betashape::BetaShape;
 use crate::detector::Detector;
 use crate::fit::{EndpointScan, FittedEndpoint, Measurement, chi_square};
-use crate::transition::{CalculatedSpectrum, SpectrumModel, first_forbidden_branch};
+use crate::transition::{CalculatedSpectrum, SpectrumModel, non_unique_branch, nuclide};
 
 /// Data file below `benchmarks/golden/`.
 pub const FILE: &str = "measured/pb210_zhang2026.json";
@@ -198,7 +198,7 @@ fn exchange_correction(model: &AtomicModel, radii: &Arc<ReferenceTable>) -> Vec<
 }
 
 fn pb210_decay(endpoint_kev: f64) -> DecayDataset {
-    first_forbidden_branch(82, 210, LEVEL_KEV, endpoint_kev)
+    non_unique_branch(nuclide(82, 210), 1, LEVEL_KEV, endpoint_kev)
 }
 
 /// Comparison of all models with the measurement.

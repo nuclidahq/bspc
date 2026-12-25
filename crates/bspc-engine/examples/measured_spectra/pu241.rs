@@ -12,7 +12,7 @@ use crate::atomic_models::{CHECKED_MODEL, MODELS};
 use crate::betashape::BetaShape;
 use crate::detector::Detector;
 use crate::fit::{EndpointScan, FittedEndpoint, Measurement, chi_square};
-use crate::transition::{SpectrumModel, first_forbidden_branch};
+use crate::transition::{SpectrumModel, non_unique_branch, nuclide};
 
 /// Data file below `benchmarks/golden/`.
 pub const FILE: &str = "measured/pu241_lee2026.json";
@@ -96,7 +96,7 @@ struct FitResult {
 impl FitResult {
     fn new(name: String, model: &dyn SpectrumModel, measurement: &Measurement) -> Self {
         let chi_square_at = |endpoint_kev: f64| {
-            let decay = first_forbidden_branch(94, 241, 0.0, endpoint_kev);
+            let decay = non_unique_branch(nuclide(94, 241), 1, 0.0, endpoint_kev);
             let spectrum = DETECTOR.measured_spectrum(model, &decay, &measurement.energies_kev);
             chi_square(&measurement.fit_residuals(&spectrum))
         };
