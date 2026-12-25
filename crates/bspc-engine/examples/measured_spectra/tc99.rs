@@ -6,6 +6,7 @@ use std::ops::Range;
 use std::sync::Arc;
 
 use bspc_ensdf::ReferenceTable;
+use bspc_nuclear::ExperimentalShapeRegistry;
 use rayon::prelude::*;
 use serde::Deserialize;
 
@@ -23,13 +24,11 @@ pub const BETASHAPE_FILE: &str = "livechart/99tc.json";
 const FITTED_ENERGIES: Range<f64> = 10.0..280.0;
 /// Energy ranges (keV) below the fitted energies in which the counts are compared.
 const LOW_ENERGY_RANGES: [Range<f64>; 5] = [1.0..2.0, 2.0..3.0, 3.0..4.0, 4.0..6.0, 6.0..10.0];
-/// The laboratory without calibration lines at low energy.
-const LABORATORY_FOR_LOW_ENERGIES: &str = "PTB";
 /// Endpoint (keV) and its error that the authors find.
 const PUBLISHED_ENDPOINT_KEV: f64 = 295.82;
 const PUBLISHED_ENDPOINT_ERROR_KEV: f64 = 0.16;
 /// Largest accepted chi-square of the checked model for each measured point. It is larger than 1
-/// because the LNHB counts between 12 and 16 keV are 1% to 2% larger than the PTB counts.
+/// because the LNHB counts between 12 and 20 keV are about 2% larger than the PTB counts.
 const CHI2_PER_POINT_LIMIT: f64 = 1.5;
 /// Endpoints for the fit of the endpoint.
 const ENDPOINT_SCAN: EndpointScan = EndpointScan {
@@ -40,15 +39,16 @@ const ENDPOINT_SCAN: EndpointScan = EndpointScan {
 
 /// A 1 keV bin is left out if its center is nearer than this (keV) to a calibration line.
 const LINE_DISTANCE_KEV: f64 = 1.0;
-/// Lines (keV) of the `57Co` source at PTB.
-const COBALT_LINES_KEV: [f64; 3] = [14.41, 122.06, 136.47];
-/// Lines (keV) of the `133Ba` source at LNHB: the X-rays of caesium and the gamma rays, then the
-/// X-rays of the gold absorber and of lead, then the 302.9 and 356.0 keV gamma rays without the
+/// Lines (keV) in both spectra: X-rays of gold and lead near the detectors.
+const X_RAY_LINES_KEV: [f64; 7] = [66.99, 68.80, 77.98, 72.80, 74.97, 84.94, 87.3];
+/// Lines (keV) in the PTB spectrum: gamma rays of `57Co`, then lines without the energy of a gold
+/// X-ray that left the absorber.
+const PTB_LINES_KEV: [f64; 8] = [14.42, 122.06, 136.47, 6.47, 6.96, 16.13, 53.26, 55.07];
+/// Lines (keV) in the LNHB spectrum: caesium X-rays and gamma rays of `133Ba`, then lines without the
 /// energy of a gold X-ray that left the absorber.
-const BARIUM_LINES_KEV: [f64; 23] = [
-    30.8, 35.0, 36.0, 53.16, 79.61, 81.00, 160.61, 223.24, 276.40, // 133Ba
-    66.99, 68.80, 77.98, 72.80, 74.97, 84.9, 87.3, // Au, Pb
-    224.87, 234.05, 235.86, 278.03, 287.21, 289.02, 302.85, // escape of Au X-rays
+const LNHB_LINES_KEV: [f64; 16] = [
+    30.63, 30.97, 35.05, 36.0, 53.16, 79.61, 81.00, 160.61, 223.24, 276.40, //
+    224.87, 234.05, 235.86, 278.03, 287.21, 289.02,
 ];
 
 #[derive(Debug, Deserialize)]
@@ -67,8 +67,10 @@ struct Histogram {
 impl Histogram {
     /// The bins in an energy range that have no calibration line.
     fn measurement(&self, energies: &Range<f64>, lines_kev: &[f64]) -> Measurement {
-        let is_free_of_lines =
-            |energy: f64| (lines_kev.iter()).all(|line| (energy - line).abs() >= LINE_DISTANCE_KEV);
+        let is_free_of_lines = |energy: f64| {
+            let mut lines = lines_kev.iter().chain(&X_RAY_LINES_KEV);
+            lines.all(|line| (energy - line).abs() >= LINE_DISTANCE_KEV)
+        };
         let bins: Vec<usize> = (0..self.energy_kev.len())
             .filter(|&i| energies.contains(&self.energy_kev[i]))
             .filter(|&i| is_free_of_lines(self.energy_kev[i]))
@@ -127,47 +129,64 @@ impl FitResult {
     }
 }
 
+/// Results of one calculation for the spectrum of one laboratory.
+struct LaboratoryResult {
+    fit: FitResult,
+    /// Measured excess (percent) over the calculation in each of [`LOW_ENERGY_RANGES`], where there
+    /// are data.
+    low_energy_excess: Vec<Option<f64>>,
+}
+
 /// Results of one calculation.
 struct ModelResult {
     name: String,
-    /// Fits to the spectra of the laboratories, in the order of their names.
-    fits: Vec<FitResult>,
-    /// Measured excess (percent) over the calculation in each of [`LOW_ENERGY_RANGES`].
-    low_energy_excess: Vec<f64>,
+    /// In the order of the names of the laboratories.
+    laboratories: Vec<LaboratoryResult>,
 }
 
 impl ModelResult {
     fn new(name: String, model: &dyn SpectrumModel, published: &PublishedData) -> Self {
         let laboratories = published.laboratories.iter();
-        let fits = laboratories
+        let laboratories = laboratories
             .map(|(laboratory, histogram)| {
                 let lines = calibration_lines(laboratory);
-                FitResult::new(model, &histogram.measurement(&FITTED_ENERGIES, lines))
+                LaboratoryResult {
+                    fit: FitResult::new(model, &histogram.measurement(&FITTED_ENERGIES, lines)),
+                    low_energy_excess: low_energy_excess(model, histogram, lines),
+                }
             })
             .collect();
-        let histogram = &published.laboratories[LABORATORY_FOR_LOW_ENERGIES];
-        Self {
-            name,
-            fits,
-            low_energy_excess: low_energy_excess(model, histogram),
-        }
+        Self { name, laboratories }
     }
+}
+
+/// The shape factor q² + 0.54p² (Reich and Schüpferling, 1974) that `BetaShape` 2.2 uses. It
+/// contains the neutrino momentum q, so it depends on the endpoint.
+pub fn betashape_shape_factors() -> ExperimentalShapeRegistry {
+    let json = r#"{"entries": [{
+        "parent_z": 43, "parent_a": 99, "daughter_level_kev": 0.0, "reference": "Reich (1974)",
+        "param": {"Momentum": {"q2": 1.0, "p2": 0.54, "q4": 0.0, "q2p2": 0.0, "p4": 0.0}}
+    }]}"#;
+    ExperimentalShapeRegistry::from_json(json).expect("99Tc shape factor")
 }
 
 fn calibration_lines(laboratory: &str) -> &'static [f64] {
     match laboratory {
-        "PTB" => &COBALT_LINES_KEV,
-        "LNHB" => &BARIUM_LINES_KEV,
+        "PTB" => &PTB_LINES_KEV,
+        "LNHB" => &LNHB_LINES_KEV,
         _ => panic!("no calibration lines for {laboratory}"),
     }
 }
 
 /// Measured excess (percent) over the calculation in each of [`LOW_ENERGY_RANGES`]. The scale of
 /// the calculation comes from [`FITTED_ENERGIES`], and the endpoint is the published one.
-fn low_energy_excess(model: &dyn SpectrumModel, histogram: &Histogram) -> Vec<f64> {
+fn low_energy_excess(
+    model: &dyn SpectrumModel,
+    histogram: &Histogram,
+    lines_kev: &[f64],
+) -> Vec<Option<f64>> {
     let energies = LOW_ENERGY_RANGES[0].start..FITTED_ENERGIES.end;
-    let lines = calibration_lines(LABORATORY_FOR_LOW_ENERGIES);
-    let measurement = histogram.measurement(&energies, lines);
+    let measurement = histogram.measurement(&energies, lines_kev);
     let spectrum = density(model, PUBLISHED_ENDPOINT_KEV, &measurement.energies_kev);
     // Ratio of the measured to the calculated number of counts.
     let ratio_in = |range: &Range<f64>| {
@@ -176,12 +195,12 @@ fn low_energy_excess(model: &dyn SpectrumModel, histogram: &Histogram) -> Vec<f6
         let (measured, calculated) = bins.fold((0.0, 0.0), |(measured, calculated), (i, _)| {
             (measured + measurement.counts[i], calculated + spectrum[i])
         });
-        measured / calculated
+        (calculated > 0.0).then_some(measured / calculated)
     };
-    let scale = ratio_in(&FITTED_ENERGIES);
+    let scale = ratio_in(&FITTED_ENERGIES).expect("data in the fitted range");
     LOW_ENERGY_RANGES
         .iter()
-        .map(|range| 100.0 * (ratio_in(range) / scale - 1.0))
+        .map(|range| ratio_in(range).map(|ratio| 100.0 * (ratio / scale - 1.0)))
         .collect()
 }
 
@@ -210,8 +229,8 @@ impl Comparison {
 
     /// Whether the checked model is within the limits for both laboratories.
     pub fn is_within_limits(&self) -> bool {
-        let fits = &self.models[CHECKED_MODEL].fits;
-        for (laboratory, fit) in self.laboratories.iter().zip(fits) {
+        let results = &self.models[CHECKED_MODEL].laboratories;
+        for (laboratory, LaboratoryResult { fit, .. }) in self.laboratories.iter().zip(results) {
             eprintln!(
                 "99Tc gate, {laboratory}: chi2 per point {:.2} (limit {CHI2_PER_POINT_LIMIT}), \
                  endpoint difference {:.2} keV (limit {PUBLISHED_ENDPOINT_ERROR_KEV})",
@@ -219,7 +238,7 @@ impl Comparison {
                 fit.endpoint_difference()
             );
         }
-        fits.iter().all(FitResult::is_within_limits)
+        results.iter().all(|result| result.fit.is_within_limits())
     }
 
     fn all_models(&self) -> impl Iterator<Item = &ModelResult> {
@@ -235,8 +254,8 @@ impl Comparison {
         let points: Vec<String> = self
             .laboratories
             .iter()
-            .zip(&self.betashape.fits)
-            .map(|(laboratory, fit)| format!("{} for {laboratory}", fit.points))
+            .zip(&self.betashape.laboratories)
+            .map(|(laboratory, result)| format!("{} for {laboratory}", result.fit.points))
             .collect();
         let mut md = format!(
             "## ⁹⁹Tc\n\n\
@@ -260,7 +279,7 @@ impl Comparison {
         md.push_str(&"---:|---:|".repeat(self.laboratories.len()));
         for model in self.all_models() {
             let _ = write!(md, "\n| {} |", model.name);
-            for fit in &model.fits {
+            for LaboratoryResult { fit, .. } in &model.laboratories {
                 let endpoint = &fit.best_endpoint;
                 let _ = write!(
                     md,
@@ -277,7 +296,7 @@ impl Comparison {
              - BetaShape 2.2 does not agree with these measurements. It uses q² + 0.54p² from a \
              measurement of 1974 (55 to 250 keV), and an endpoint of 297.5 keV. The authors \
              conclude that this shape is obsolete.\n\
-             - The LNHB counts between 12 and 16 keV are 1% to 2% larger than the PTB counts. This \
+             - The LNHB counts between 12 and 20 keV are about 2% larger than the PTB counts. This \
              increases χ² for LNHB in all models.\n\
              - χ² for PTB is smaller than the number of points, thus the errors are too large. The \
              article gives no errors. They are calculated here from the counts in the figure.\n\
@@ -289,28 +308,35 @@ impl Comparison {
     fn render_low_energies(&self) -> String {
         let mut md = format!(
             "### Measured excess below {} keV (percent)\n\n\
-             Difference between the {LABORATORY_FOR_LOW_ENERGIES} counts and each calculated \
-             spectrum, which has the published endpoint and its scale from {} to {} keV.\n\n\
-             | Energy (keV) |",
+             Difference between the counts and each calculated spectrum, which has the published \
+             endpoint and its scale from {} to {} keV. LNHB has no usable counts below 3 keV, \
+             because the figure is cut off there.\n\n\
+             | Model | Laboratory |",
             FITTED_ENERGIES.start, FITTED_ENERGIES.start, FITTED_ENERGIES.end
         );
         for range in &LOW_ENERGY_RANGES {
-            let _ = write!(md, " {}–{} |", range.start, range.end);
+            let _ = write!(md, " {}–{} keV |", range.start, range.end);
         }
-        md.push_str("\n|---|");
+        md.push_str("\n|---|---|");
         md.push_str(&"---:|".repeat(LOW_ENERGY_RANGES.len()));
         for model in self.all_models() {
-            let _ = write!(md, "\n| {} |", model.name);
-            for excess in &model.low_energy_excess {
-                let _ = write!(md, " {excess:+.1} |");
+            for (laboratory, result) in self.laboratories.iter().zip(&model.laboratories) {
+                let _ = write!(md, "\n| {} | {laboratory} |", model.name);
+                for excess in &result.low_energy_excess {
+                    let excess = excess.map_or("–".into(), |percent| format!("{percent:+.1}"));
+                    let _ = write!(md, " {excess} |");
+                }
             }
         }
         md.push_str(
-            "\n\nBelow 6 keV the measured spectrum is higher than each `bspc` spectrum. The authors \
-             find the same with their own calculation, for ⁹⁹Tc and for ¹⁵¹Sm. They suspect the \
-             calculation of the exchange correction. The ²¹⁰Pb measurement above does not show such an excess. The BetaShape \
-             values are nearer to zero in part of this range only because its shape factor is too \
-             high at low energy.\n",
+            "\n\n- Both measured spectra are higher than each `bspc` spectrum below 6 keV. The \
+             authors find the same with their own calculation, for ⁹⁹Tc and for ¹⁵¹Sm. They \
+             suspect the calculation of the exchange correction.\n\
+             - The size of the excess is not certain: between 3 and 9 keV the LNHB counts are 2% to \
+             4% larger than the PTB counts. This difference is as large as the excess for PTB.\n\
+             - The ²¹⁰Pb measurement above does not show such an excess.\n\
+             - BetaShape is nearer to zero in part of this range because its shape factor gives \
+             more electrons at low energy. It does not describe the spectrum above 10 keV.\n",
         );
         md
     }

@@ -88,25 +88,35 @@ fn main() -> ExitCode {
     let radii = ReferenceTable::from_livechart_csv(&read_data("ground_states_ame_am2013.csv"));
     let radii = Arc::new(radii.expect("parse csv"));
 
-    let betashape = |file, endpoint_correction_kev| {
-        BetaShape::new(&read_data(file), endpoint_correction_kev, &radii)
+    let betashape = |file, endpoint_correction_kev, shape_factors| {
+        BetaShape::new(
+            &read_data(file),
+            endpoint_correction_kev,
+            shape_factors,
+            &radii,
+        )
     };
     let pb210 = pb210::Comparison::new(
         &read_data(pb210::FILE),
         &betashape(
             pb210::BETASHAPE_FILE,
             pb210::BETASHAPE_ENDPOINT_CORRECTION_KEV,
+            None,
         ),
         &radii,
     );
     let pu241 = pu241::Comparison::new(
         &read_data(pu241::FILE),
-        &betashape(pu241::BETASHAPE_FILE, 0.0),
+        &betashape(pu241::BETASHAPE_FILE, 0.0, None),
         &radii,
     );
     let tc99 = tc99::Comparison::new(
         &read_data(tc99::FILE),
-        &betashape(tc99::BETASHAPE_FILE, 0.0),
+        &betashape(
+            tc99::BETASHAPE_FILE,
+            0.0,
+            Some(tc99::betashape_shape_factors()),
+        ),
         &radii,
     );
     let sections = [

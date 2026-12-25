@@ -3,13 +3,15 @@
 //! `LiveChart` gives the `BetaShape` spectra only for the evaluated endpoints. The Coulomb and atomic
 //! effects in a spectrum depend on the energy of the electron and not on the endpoint. Thus the ratio
 //! of a `BetaShape` spectrum to a `bspc` spectrum with the same endpoints changes `bspc` spectra with
-//! other endpoints into `BetaShape` spectra.
+//! other endpoints into `BetaShape` spectra. A shape factor with the neutrino momentum depends on the
+//! endpoint, so the `bspc` spectra must have the same shape factor as `BetaShape`.
 
 use std::sync::Arc;
 
 use bspc_engine::{PhysicsConfig, RadiativeKind, SpectrumEngine};
 use bspc_ensdf::{DecayDataset, ReferenceTable};
 use bspc_math::CubicSpline;
+use bspc_nuclear::ExperimentalShapeRegistry;
 
 use crate::livechart::LiveChartFile;
 use crate::transition::{CalculatedSpectrum, SpectrumModel};
@@ -32,13 +34,22 @@ pub struct BetaShape {
 
 impl BetaShape {
     /// `endpoint_correction_kev` is the difference between the endpoints of the `LiveChart` spectrum
-    /// and those in the `LiveChart` table.
+    /// and those in the `LiveChart` table. `shape_factors` are those in `BetaShape` that depend on the
+    /// endpoint, if there are any.
     pub fn new(
         livechart_json: &str,
         endpoint_correction_kev: f64,
+        shape_factors: Option<ExperimentalShapeRegistry>,
         radii: &Arc<ReferenceTable>,
     ) -> Self {
-        let engine = |config| SpectrumEngine::new(config).with_reference_table(Arc::clone(radii));
+        let shape_factors = shape_factors.map(Arc::new);
+        let engine = |config| {
+            let engine = SpectrumEngine::new(config).with_reference_table(Arc::clone(radii));
+            match &shape_factors {
+                Some(shape_factors) => engine.with_nme_provider(shape_factors.clone()),
+                None => engine,
+            }
+        };
         // These are the corrections that BetaShape 2.2 also has in its spectra.
         let like_betashape = engine(PhysicsConfig {
             atomic_overlap: false,
