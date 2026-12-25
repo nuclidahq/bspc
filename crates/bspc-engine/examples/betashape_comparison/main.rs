@@ -292,7 +292,7 @@ fn render(
          comparison, but on in all presets except `bare_fermi`.\n\
          - For allowed decays, `bspc` averages the lepton waves over the nuclear volume and includes \
          weak magnetism. These effects come from theory and are not fitted to a spectrum. They \
-         increased the median difference from BetaShape for allowed decays from 0.21% to 0.23%, \
+         increased the median difference from BetaShape for allowed decays from 0.22% to 0.25%, \
          which suggests that the LiveChart spectra do not contain them.\n\n\
          ## Sources\n\n\
          - Spectra and branch data: IAEA Nuclear Data Section, LiveChart of Nuclides, based on ENSDF.\n\

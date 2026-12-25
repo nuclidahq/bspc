@@ -33,8 +33,7 @@ pub fn solve_continuum_dirac(
 ///
 /// The returned grid covers $[r_0, \max(r_{\text{match}}, r_{\text{extent}})]$, so overlap
 /// integrals with bound orbitals that reach far into the atom are not truncated. Matching to the
-/// asymptotic Dirac-Coulomb pair occurs at the end of the grid, where the screened potential has
-/// reached its asymptotic $-Z_\infty \alpha / r$ form.
+/// asymptotic Dirac-Coulomb pair occurs at the end of the grid.
 pub fn solve_continuum_dirac_to_radius(
     pot: &dyn RadialPotential,
     w: f64,
@@ -119,7 +118,12 @@ fn asymptotic_coupling(equation: &RadialEquation<'_>) -> f64 {
     equation.charge_sign * equation.potential.z_asymptotic() * FINE_STRUCTURE_ALPHA
 }
 
-/// Radius at which the solution is in the asymptotic Coulomb region:
+/// $\alpha Z(r)$ of the point charge that has the same potential as the atom at the radius `r`.
+fn local_coupling(equation: &RadialEquation<'_>, r: f64) -> f64 {
+    -equation.charge_sign * equation.potential.potential_electron(r) * r
+}
+
+/// Radius at which the wave has many oscillations in a slowly changing potential:
 /// $p\,r \ge 60$ and $p\,r \ge 12 |y| + 8 |\kappa|$ with the Sommerfeld parameter $y$.
 fn matching_radius(equation: &RadialEquation<'_>, momentum: f64) -> f64 {
     let sommerfeld_parameter = asymptotic_coupling(equation) * equation.energy_w / momentum;
@@ -131,6 +135,10 @@ fn matching_radius(equation: &RadialEquation<'_>, momentum: f64) -> f64 {
 
 /// Amplitude and phase shift of the solution relative to the energy-normalized regular and
 /// irregular Dirac-Coulomb waves at the last grid point.
+///
+/// A fast electron is still inside the atom there. In a slowly changing potential, the amplitude of
+/// a wave with unit flux depends only on the local potential (WKB approximation). Thus the Coulomb
+/// waves are those of the charge that gives the potential at this radius, and not of the ion.
 fn match_to_coulomb_waves(
     equation: &RadialEquation<'_>,
     solution: &RadialSolution,
@@ -140,7 +148,7 @@ fn match_to_coulomb_waves(
     let waves = dirac_coulomb_asymptotic(
         equation.energy_w,
         equation.kappa,
-        asymptotic_coupling(equation),
+        local_coupling(equation, r_match),
         r_match,
     )?;
     let regular_part = PI * (p * waves.q_irreg - q * waves.p_irreg);

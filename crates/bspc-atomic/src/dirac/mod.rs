@@ -36,7 +36,8 @@ pub struct ContinuumWavefunction {
     pub energy_w: f64,
     /// Relativistic angular momentum quantum number $\kappa = \mp(j + 1/2) \ne 0$.
     pub kappa: i32,
-    /// Inner non-Coulomb phase shift $\delta_\kappa$ in radians.
+    /// Phase shift $\delta_\kappa$ in radians, relative to the Coulomb wave of the charge that gives
+    /// the same potential at the end of the grid.
     pub inner_phase_shift: f64,
     /// Normalized upper component $P_\kappa(R)$ at the nuclear radius $R$.
     pub p_at_r_nuc: f64,
@@ -84,8 +85,10 @@ pub struct BoundWavefunction {
 mod tests {
     use std::f64::consts::PI;
 
+    use bspc_types::constants::{ELECTRON_MASS_KEV, FINE_STRUCTURE_ALPHA};
     use bspc_types::{AtomicNumber, DecayMode};
 
+    use crate::atomic_potential::MoliereScreenedPotential;
     use crate::nuclear_potential::{NuclearChargeModel, PointCoulombNucleus, UniformSphereNucleus};
 
     use super::*;
@@ -142,6 +145,39 @@ mod tests {
         assert!(solve_bound_dirac(&pot, 0, -1).is_err());
         assert!(solve_bound_dirac(&pot, 1, 0).is_err());
         assert!(solve_bound_dirac(&pot, 1, 1).is_err());
+    }
+
+    #[test]
+    fn normalization_in_an_atom_does_not_depend_on_the_end_of_the_grid() {
+        const OUTSIDE_ATOM_BOHR: f64 = 15.0;
+        let outside_atom = OUTSIDE_ATOM_BOHR / FINE_STRUCTURE_ALPHA;
+
+        for (z, radius_fm) in [(29, 5.0), (83, 7.1)] {
+            let z = AtomicNumber::new(z).expect("z");
+            let nucleus = UniformSphereNucleus::new(z, radius_fm).expect("nucleus");
+            let atom = MoliereScreenedPotential::new(nucleus);
+            for kinetic_energy_kev in [10.0, 30.0, 100.0, 300.0] {
+                let w = 1.0 + kinetic_energy_kev / ELECTRON_MASS_KEV;
+                for (kappa, mode) in [
+                    (-1, DecayMode::BetaMinus),
+                    (1, DecayMode::BetaMinus),
+                    (-2, DecayMode::BetaMinus),
+                    (-1, DecayMode::BetaPlus),
+                ] {
+                    let amplitude_with_grid_to = |least_radius: f64| {
+                        solve_continuum_dirac_to_radius(&atom, w, kappa, mode, least_radius)
+                            .expect("wave")
+                            .amplitude
+                    };
+                    let error =
+                        amplitude_with_grid_to(0.0) / amplitude_with_grid_to(outside_atom) - 1.0;
+                    assert!(
+                        error.abs() < 3.0e-5,
+                        "Z={z:?}, {kinetic_energy_kev} keV, kappa={kappa}: {error:.1e}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
@@ -219,11 +255,11 @@ mod tests {
         assert!(wf_f1.inner_phase_shift.sin().abs() < 1e-4);
         assert!(wf_f2.inner_phase_shift.sin().abs() < 1e-4);
 
-        // Supercritical asymptotic charge triggers MathError propagation
+        // Supercritical charge at the end of the grid triggers MathError propagation
         let supercrit = CustomPot {
             z_orig: 1.0,
-            z_asymp: 200.0,
-            v_const: 0.0,
+            z_asymp: 1.0,
+            v_const: -1.0,
         };
         assert!(solve_continuum_dirac(&supercrit, 2.0, -1, DecayMode::BetaMinus).is_err());
 

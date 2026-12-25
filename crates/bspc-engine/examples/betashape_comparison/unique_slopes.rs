@@ -167,7 +167,7 @@ pub fn render(slopes: &[UniqueSlope]) -> String {
     }
     md.push_str(
         "\n- K-42, As-76, Rb-86, and Y-90 agree with the published slope to 0.003, with residuals of \
-         0.01% or less, but only without the radiative correction. This shows that these BetaShape \
+         about 0.01% or less, but only without the radiative correction. This shows that these BetaShape \
          spectra contain the measured factor, and no radiative correction. It is a conclusion from \
          the spectra: the options that IAEA used are not published.\n\
          - Sr-89, Sr-90, and Y-91 also contain a slope, but they do not show clearly if the radiative \
