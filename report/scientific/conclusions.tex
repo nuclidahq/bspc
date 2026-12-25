@@ -3,10 +3,10 @@
 \subsection{What the comparisons show}
 \begin{enumerate}
 \item \textbf{The implementation is correct within known numerical errors.} It agrees with exact solutions and with independent
-calculations (\cref{tab:verification}). The largest numerical error of the present version is
-\SI{0.18}{\percent} in $F_0L_0$.
+calculations (\cref{tab:verification}). The largest
+numerical error that we know in $F_0L_0$ is \num{8e-4}.
 \item \textbf{Allowed and unique forbidden decays are reliable.} The calculation uses only theory and decay data. The
-median distance from BetaShape~2.2 is \SI{0.23}{\percent} for allowed decays and \SI{0.42}{\percent} for
+median distance from BetaShape~2.2 is \SI{0.25}{\percent} for allowed decays and \SI{0.42}{\percent} for
 unique ones. A part of the second value comes from measured factors that BetaShape uses and \bspc{} does not.
 \item \textbf{Atomic exchange is necessary at low energy.} The data of \nuc{210}{Pb}, \nuc{241}{Pu} and \nuc{99}{Tc} all
 show this. The calculated correction describes \nuc{210}{Pb} down to zero energy.
@@ -28,7 +28,6 @@ result contains a warning.
 program does not propagate them.
 \item The calculated uncertainty contains only the endpoints and the intensities, not the models.
 \item Weak magnetism is an estimate for all decays except \nuc{14}{C}, and is not included for forbidden decays.
-\item The numerical normalization error of \cref{sec:matching} is present in version 0.1.0.
 \item The atom is isolated and neutral. Chemical effects, ions and multiple ionization are not included.
 \item The radiative correction is for an electron spectrum, not for a calorimeter that also absorbs the photons.
 \item The number of precise open data sets is small. The most precise tests are for $Z=43$, 83 and 95, and all of them
@@ -36,7 +35,7 @@ are \bminus{} decays. We have no comparison of this quality for allowed decays o
 \end{itemize}
 
 \subsection{Next steps}
-The next steps are the correction of the normalization radius, more measured spectra (for example \nuc{171}{Tm} and
+The next steps are more measured spectra (for example \nuc{171}{Tm} and
 \nuc{151}{Sm}), a comparison with the newest version of BetaShape, and nuclear matrix elements from large
 shell-model calculations for the important non-unique decays.
 
